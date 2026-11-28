@@ -27,7 +27,6 @@ to end: the file was read, not run.
 
 - Today, `service install` and the SSH runtime fallback cannot fetch a build. The desktop app
   still carries its own bundled server, and `service install` must be made to use it (milestone 1).
-- The interim value rests on an open decision (guide 13.1). If the repository is named
-  differently, one value changes (ADR-0003).
+- The owner confirmed the repository name on 2026-11-28 (ADR-0003).
 - Milestone 1 replaces this record with one that removes the download paths and tightens the guard
   to "names no repository".

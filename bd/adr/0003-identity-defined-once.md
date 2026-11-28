@@ -24,7 +24,7 @@ rebrand tool.
 | CLI binary   | `bdcode`                    | Interim, pending the owner (guide 13.2) |
 | Data folder  | `~/.bdcode`, `BDCODE_HOME`  | Decided by the guide                    |
 | Link scheme  | `bdcode`, `bdcode-dev`      | Follows the CLI name                    |
-| Release page | `BColsey/bd-code` on GitHub | Interim, pending the owner (guide 13.1) |
+| Release page | `BColsey/bd-code` on GitHub | Decided by the owner on 2026-11-28      |
 
 The app id is a reverse-DNS name under `bcolsey.github.io`, a subdomain the repository owner
 controls, so that it is his to register with Apple and Google later.

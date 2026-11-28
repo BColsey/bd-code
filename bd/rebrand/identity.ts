@@ -29,7 +29,7 @@ export const BD_IDENTITY = {
   previewUrlScheme: "bdcode-preview",
   mobileSlug: "bd-code",
 
-  /** Open decision 1: repository owner and name. Until it publishes releases, downloads fail. */
+  /** Decided by the owner on 2026-11-28. Until it publishes releases, downloads fail. */
   releasesRepository: "BColsey/bd-code",
 
   gitIdentity: {
