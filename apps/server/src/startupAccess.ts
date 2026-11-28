@@ -273,7 +273,7 @@ export const formatHeadlessServeOutput = (accessInfo: HeadlessServeAccessInfo): 
     ...(usesHttps
       ? [
           "",
-          "Transport: local mTLS (TLS 1.3 mutual authentication). Issue client certs with `t3 auth mtls issue`.",
+          "Transport: local mTLS (TLS 1.3 mutual authentication). Issue client certs with `bdcode auth mtls issue`.",
         ]
       : isLoopbackHost(parsedUrl.hostname)
         ? []

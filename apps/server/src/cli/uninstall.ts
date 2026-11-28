@@ -221,7 +221,7 @@ export const findDesktopShimLaunchers = Effect.fn("cli.uninstall.find_desktop_sh
       : platform === "win32"
         ? [path.join(homeDir, ".local", "bin")]
         : [path.join(homeDir, ".local", "bin"), path.join(homeDir, "bin")];
-  const names = platform === "win32" ? ["m3.cmd", "t3.cmd"] : ["m3", "t3"];
+  const names = platform === "win32" ? ["bdcode.cmd"] : ["bdcode"];
   const found: Array<string> = [];
   for (const dir of dirs) {
     for (const name of names) {
@@ -260,7 +260,7 @@ export const findOwnedLauncher = Effect.fn("cli.uninstall.find_launcher")(functi
   return yield* findPosixLauncher({ launchedAs: input.launchedAs, versionsDir: input.versionsDir });
 });
 
-/** Whether `launcher` is a link, unedited `t3` script, or unedited `t3.cmd` into this home's runtime/versions. */
+/** Whether `launcher` is a link, unedited `bdcode` script, or unedited `t3.cmd` into this home's runtime/versions. */
 const ownsLauncher = Effect.fn("cli.uninstall.owns_launcher")(function* (
   launcher: string,
   versionsDir: string,
@@ -302,7 +302,7 @@ const ownsLauncher = Effect.fn("cli.uninstall.owns_launcher")(function* (
 });
 
 /**
- * Launchers recorded in `runtime/launchers` by the install scripts and `t3 install` that still
+ * Launchers recorded in `runtime/launchers` by the install scripts and `bdcode install` that still
  * point into this home's runtime/versions. npx can run a different version than the installed
  * one, so the launcher this process started from does not always name them.
  */
@@ -322,7 +322,7 @@ export const findRecordedLaunchers = Effect.fn("cli.uninstall.find_recorded_laun
 });
 
 // cmd.exe needs verbatim quoting and literal paths, with delayed expansion disabled. The shell
-// starts in System32 and runs ping from there, whatever directory `t3 uninstall` was run in.
+// starts in System32 and runs ping from there, whatever directory `bdcode uninstall` was run in.
 export function spawnWindowsRemoval(environment: NodeJS.ProcessEnv, dir: string) {
   const ping = windowsSystem32Path(environment, "ping.exe");
   return NodeChildProcess.spawn(

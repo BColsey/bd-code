@@ -12,6 +12,7 @@ required=(
   bd/rebrand/identity.ts
   bd/rebrand/rebrand.ts
   bd/specs/implementation-guide.md
+  apps/server/src/cli/import.ts
   packages/provider-omp
   packages/provider-noname
   apps/server/src/inference

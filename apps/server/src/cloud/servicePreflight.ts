@@ -47,13 +47,13 @@ export function runServicePreflight(input: {
     return {
       status: "blocked",
       version,
-      // A stale `t3` earlier on PATH (an old npm/nvm global) makes `t3 service install`
+      // A stale `bdcode` earlier on PATH (an old npm/nvm global) makes `bdcode service install`
       // reinstall itself and report success, so name the exact install and the path check.
       reason: [
         `The installed service launcher speaks protocol ${launcherProtocol}, but t3@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
         `On the server machine, install this exact CLI: \`curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=${version} sh\`.`,
-        `Check that \`t3 --version\` prints ${version} and that \`which -a t3\` lists no older t3 (such as an npm or nvm install) first, then run \`~/.local/bin/t3 service install\` (the installer's default path).`,
-        "Updating the desktop app does not update this CLI, and `t3 service update` only repairs the service with whichever CLI runs it.",
+        `Check that \`bdcode --version\` prints ${version} and that \`which -a bdcode\` lists no older t3 (such as an npm or nvm install) first, then run \`~/.local/bin/bdcode service install\` (the installer's default path).`,
+        "Updating the desktop app does not update this CLI, and `bdcode service update` only repairs the service with whichever CLI runs it.",
       ].join(" "),
     };
   }

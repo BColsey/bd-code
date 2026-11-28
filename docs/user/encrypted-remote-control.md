@@ -32,7 +32,7 @@ client also checks the host's identity, so someone in the middle cannot pose as 
 
 - **Devices have to pair again.** Devices paired before you turned it on stay unencrypted.
   They keep working because the setting only asks for encryption, it does not demand it.
-- **Use Create link.** Links from `t3 pair` and the headless startup URL do not carry the key
+- **Use Create link.** Links from `bdcode pair` and the headless startup URL do not carry the key
   yet, so a device paired that way is not encrypted.
 - **It cannot fail open.** A device with a saved key either encrypts or does not connect. If you
   see "identity changed", the host's key changed. Re-pair only if you expected that, for

@@ -98,7 +98,7 @@ describe("t3 theme", () => {
   it.effect("sets the theme of a dev server running in the default home", () =>
     Effect.gen(function* () {
       const home = makeBaseDir();
-      const devStateDir = NodePath.join(home, ".t3", "dev");
+      const devStateDir = NodePath.join(home, ".bdcode", "dev");
       NodeFS.mkdirSync(devStateDir, { recursive: true });
       NodeFS.writeFileSync(
         NodePath.join(devStateDir, "server-runtime.json"),
@@ -114,12 +114,14 @@ describe("t3 theme", () => {
 
       const result = yield* runCli(["theme", "set", "ocean"]).pipe(
         Effect.provideService(HostProcess.HomeDirectory, home),
+        // Run from a plain folder: a linked worktree would otherwise claim the default home.
+        Effect.provideService(HostProcess.WorkingDirectory, home),
         Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
         Effect.result,
       );
 
       assert.equal(
-        NodeFS.existsSync(NodePath.join(home, ".t3", "userdata", "settings.json")),
+        NodeFS.existsSync(NodePath.join(home, ".bdcode", "userdata", "settings.json")),
         false,
       );
       if (result._tag === "Success") {
