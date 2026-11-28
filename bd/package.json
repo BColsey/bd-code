@@ -8,10 +8,21 @@
     "rebrand": "node rebrand/rebrand.ts"
   },
   "dependencies": {
-    "effect": "catalog:"
+    "@noble/hashes": "catalog:",
+    "effect": "catalog:",
+    "hast-util-to-html": "^9.0.5",
+    "rehype-sanitize": "catalog:",
+    "remark-gfm": "catalog:",
+    "remark-parse": "catalog:",
+    "remark-rehype": "catalog:",
+    "unified": "catalog:",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
     "@types/node": "catalog:",
     "vite-plus": "catalog:"
   }

@@ -1,0 +1,21 @@
+{
+  "id": "sanitiser",
+  "name": "Sanitiser",
+  "version": "0.1.0",
+  "runtime": {
+    "type": "static",
+    "entry": "index.html"
+  },
+  "slots": [
+    "right-panel"
+  ],
+  "subscriptions": [],
+  "apiVersion": 2,
+  "permissions": [],
+  "network": [],
+  "generatedBy": {
+    "tool": "bdcode-plugin-compiler",
+    "version": "0.1.0",
+    "sourceSha256": "fa6a6d0c832d70b2b8a8fade88c4dbccd25cff7f94f19bdd7114000f5d365c17"
+  }
+}
