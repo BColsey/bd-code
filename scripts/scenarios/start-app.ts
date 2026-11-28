@@ -53,6 +53,8 @@ const encodeSettings = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown)
 export const prepareHome = Effect.fn("startApp.prepareHome")(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  // The egress session (bd/specs/egress-test.md) runs once with Provider update checks off.
+  const hostEnvironment = yield* HostProcess.Environment;
   yield* fs.remove(home, { recursive: true, force: true });
   yield* fs.makeDirectory(path.join(home, "userdata"), { recursive: true });
   yield* fs.makeDirectory(path.join(home, "bin"));
@@ -80,6 +82,7 @@ export const prepareHome = Effect.fn("startApp.prepareHome")(function* (home: st
           },
         ]),
       ),
+      ...(hostEnvironment.BD_EGRESS_SETTING === "off" ? { enableProviderUpdateChecks: false } : {}),
     }),
   );
 });
