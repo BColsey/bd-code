@@ -106,6 +106,29 @@ const backupDatabase = (source: string, destination: string) =>
     catch: (cause) => new ImportFailedError({ step: `copy the database from ${source}`, cause }),
   });
 
+/** Bytes in a file; 0 when it does not exist or is empty. */
+const sizeOf = Effect.fn("cli.import.sizeOf")(function* (path: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs.stat(path).pipe(
+    Effect.map((info) => Number(info.size)),
+    Effect.orElseSucceed(() => 0),
+  );
+});
+
+/**
+ * A closed database is one file with an empty write-ahead log. It is copied without being opened,
+ * which leaves the source folder exactly as it was: opening a WAL database, even read-only, puts
+ * its -wal and -shm beside it. A database with a log is live, and its consistent copy is the
+ * backup below.
+ */
+const copyDatabase = Effect.fn("cli.import.copyDatabase")(function* (
+  source: string,
+  destination: string,
+) {
+  if ((yield* sizeOf(`${source}-wal`)) === 0) return yield* copyFile(source, destination);
+  yield* backupDatabase(source, destination);
+});
+
 const copyFile = Effect.fn("cli.import.copyFile")(function* (source: string, destination: string) {
   const fs = yield* FileSystem.FileSystem;
   if (!(yield* exists(source))) return false;
@@ -164,7 +187,7 @@ const runImport = Effect.fn("cli.import.run")(function* (input: ImportInput) {
 
   const copied: Array<string> = [];
   if (sourceDatabase.value.name === V2_DATABASE) {
-    yield* backupDatabase(sourceDatabase.value.path, path.join(destinationUserdata, V2_DATABASE));
+    yield* copyDatabase(sourceDatabase.value.path, path.join(destinationUserdata, V2_DATABASE));
     copied.push(`userdata/${V2_DATABASE}`);
   } else {
     // Only the legacy database and its write-ahead log: the first launch makes statev2.sqlite from them.
@@ -213,7 +236,7 @@ export const importCommand = Command.make("import", {
   baseDir: baseDirFlag,
   from: Flag.String("from").pipe(
     Flag.withDescription(
-      "Another install's data folder, for example ~/.t3. Its userdata is copied; nothing there is changed.",
+      "Another install's data folder, for example ~/.t3. Its userdata is copied; nothing there is moved or deleted.",
     ),
   ),
   withSecrets: Flag.Boolean("with-secrets").pipe(

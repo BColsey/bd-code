@@ -1,5 +1,4 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
 import {
   buildEnvironmentCaptureCommand,
   extractEnvironmentValues,
@@ -262,9 +261,6 @@ export const expandHomePath = Effect.fn(function* (input: string) {
 export const resolveBaseDir = Effect.fn(function* (raw: string | undefined) {
   const { join, resolve } = yield* Path.Path;
   if (!raw || raw.trim().length === 0) {
-    // A linked worktree keeps its own state before falling back to the shared home.
-    const worktreeHome = yield* resolveWorktreeT3Home(yield* HostProcess.WorkingDirectory);
-    if (worktreeHome !== undefined) return worktreeHome;
     return join(yield* HostProcess.HomeDirectory, ".bdcode");
   }
   return resolve(yield* expandHomePath(raw.trim()));

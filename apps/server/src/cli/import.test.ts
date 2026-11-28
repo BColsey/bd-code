@@ -301,4 +301,24 @@ describe("bdcode import", () => {
       assert.include(help, "OAuth tokens");
     }).pipe(Effect.provide(testLayer)),
   );
+  it.effect("leaves a closed source exactly as it was: no sidecar file appears", () =>
+    Effect.gen(function* () {
+      const source = makeHome("bdcode-import-closed-");
+      NodeFS.mkdirSync(NodePath.join(source, "userdata"));
+      const database = new NodeSqlite.DatabaseSync(
+        NodePath.join(source, "userdata", "statev2.sqlite"),
+      );
+      database.exec("PRAGMA journal_mode=WAL; CREATE TABLE threads(id INTEGER PRIMARY KEY)");
+      database.exec("INSERT INTO threads VALUES (1), (2)");
+      database.close();
+      populateUserdata(source);
+      const before = yield* listFiles(source);
+      const destination = makeHome("bdcode-import-destination-");
+
+      yield* runCli(["import", "--from", source, "--base-dir", destination]);
+
+      assert.deepEqual(yield* listFiles(source), before);
+      assert.equal(yield* countRows(NodePath.join(destination, "userdata", "statev2.sqlite")), 2);
+    }).pipe(Effect.provide(testLayer)),
+  );
 });
