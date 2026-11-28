@@ -17,6 +17,8 @@
   // The release and store workflows that ran these are switched off in this fork (see
   // .github/workflows). The scripts stay, so an upstream merge keeps applying.
   "ignoreFiles": [
+    // The CI runner pool: a Dockerfile, its entry point, its manager and compose files.
+    "bd/ci-runner/**",
     ".github/scripts/mirror-play-apk.cjs",
     "scripts/resolve-nightly-release.ts",
     "scripts/smoke-cli-archive.ts",

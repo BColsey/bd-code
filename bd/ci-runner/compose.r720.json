@@ -1,0 +1,96 @@
+{
+  "name": "bdcode-runners",
+  "services": {
+    "runner-01": {
+      "image": "local/bdcode-actions-runner:2.337.0-node26-20261128",
+      "build": {
+        "context": "."
+      },
+      "container_name": "bdcode-r720-01",
+      "hostname": "bdcode-r720-01",
+      "user": "1001:1001",
+      "init": true,
+      "restart": "unless-stopped",
+      "cpus": 4,
+      "mem_limit": "16g",
+      "memswap_limit": "16g",
+      "pids_limit": 2048,
+      "shm_size": "512m",
+      "cap_drop": ["ALL"],
+      "security_opt": ["no-new-privileges:true"],
+      "environment": {
+        "RUNNER_URL": "https://github.com/BColsey/bd-code",
+        "RUNNER_NAME": "bdcode-r720-01",
+        "RUNNER_LABELS": "bdcode,bdcode-linux,r720,bdcode-r720-01"
+      },
+      "volumes": ["bdcode-r720-01-home:/home/runner"],
+      "networks": ["runners"],
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "test -s /home/runner/.runner && pgrep -f '[R]unner.Listener run' >/dev/null"
+        ],
+        "interval": "30s",
+        "timeout": "10s",
+        "start_period": "90s",
+        "retries": 3
+      }
+    },
+    "runner-02": {
+      "image": "local/bdcode-actions-runner:2.337.0-node26-20261128",
+      "build": {
+        "context": "."
+      },
+      "container_name": "bdcode-r720-02",
+      "hostname": "bdcode-r720-02",
+      "user": "1001:1001",
+      "init": true,
+      "restart": "unless-stopped",
+      "cpus": 4,
+      "mem_limit": "16g",
+      "memswap_limit": "16g",
+      "pids_limit": 2048,
+      "shm_size": "512m",
+      "cap_drop": ["ALL"],
+      "security_opt": ["no-new-privileges:true"],
+      "environment": {
+        "RUNNER_URL": "https://github.com/BColsey/bd-code",
+        "RUNNER_NAME": "bdcode-r720-02",
+        "RUNNER_LABELS": "bdcode,bdcode-linux,r720,bdcode-r720-02"
+      },
+      "volumes": ["bdcode-r720-02-home:/home/runner"],
+      "networks": ["runners"],
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "test -s /home/runner/.runner && pgrep -f '[R]unner.Listener run' >/dev/null"
+        ],
+        "interval": "30s",
+        "timeout": "10s",
+        "start_period": "90s",
+        "retries": 3
+      }
+    }
+  },
+  "volumes": {
+    "bdcode-r720-01-home": {},
+    "bdcode-r720-02-home": {}
+  },
+  "networks": {
+    "runners": {}
+  }
+}
