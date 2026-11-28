@@ -1,0 +1,28 @@
+{
+  "id": "release-checklist",
+  "name": "Release checklist",
+  "version": "0.1.0",
+  "description": "Steps and prompts for cutting a release",
+  "icon": "rocket",
+  "runtime": {
+    "type": "static",
+    "entry": "index.html"
+  },
+  "slots": [
+    "right-panel"
+  ],
+  "subscriptions": [],
+  "apiVersion": 2,
+  "permissions": [
+    "prompt:inject",
+    "threads:create",
+    "files:open",
+    "storage"
+  ],
+  "network": [],
+  "generatedBy": {
+    "tool": "bdcode-plugin-compiler",
+    "version": "0.1.0",
+    "sourceSha256": "4c8ca4f6706fbcd091cb7e1cd9127a69f2c3910cb8ac47926e19e019f30e3629"
+  }
+}

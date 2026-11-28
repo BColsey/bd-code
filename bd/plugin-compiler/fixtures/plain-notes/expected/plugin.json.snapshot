@@ -1,0 +1,21 @@
+{
+  "id": "plain-notes",
+  "name": "Plain notes",
+  "version": "0.1.0",
+  "runtime": {
+    "type": "static",
+    "entry": "index.html"
+  },
+  "slots": [
+    "right-panel"
+  ],
+  "subscriptions": [],
+  "apiVersion": 2,
+  "permissions": [],
+  "network": [],
+  "generatedBy": {
+    "tool": "bdcode-plugin-compiler",
+    "version": "0.1.0",
+    "sourceSha256": "1b6d759b1e485dbcf296eeeb6b935fb3bf79126996ff1f49244f7427c5ab175a"
+  }
+}

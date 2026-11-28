@@ -1,0 +1,46 @@
+{
+  "id": "deploy-guide",
+  "name": "Deploy guide",
+  "version": "0.1.0",
+  "description": "Steps, prompts and files for shipping a build",
+  "author": "BD Code",
+  "icon": "package",
+  "runtime": {
+    "type": "static",
+    "entry": "index.html"
+  },
+  "slots": [
+    "sidebar-tab"
+  ],
+  "subscriptions": [],
+  "apiVersion": 2,
+  "permissions": [
+    "prompt:inject",
+    "threads:create",
+    "files:open",
+    "storage"
+  ],
+  "network": [],
+  "contributes": {
+    "commands": [
+      {
+        "id": "deploy-guide.prompt",
+        "title": "Summarise open incidents from the last 24 hours.",
+        "prompt": "Summarise open incidents from the last 24 hours."
+      },
+      {
+        "id": "deploy-guide.plan-the-rollouts",
+        "title": "Plan the rollouts",
+        "prompt": "Draft a rollout plan for three regions with a pause after each.",
+        "thread": true,
+        "provider": "codex",
+        "mode": "plan"
+      }
+    ]
+  },
+  "generatedBy": {
+    "tool": "bdcode-plugin-compiler",
+    "version": "0.1.0",
+    "sourceSha256": "4b51650db421caf6116f08b91e24615f19e23771c0460316e4602e3cd9d41eba"
+  }
+}
