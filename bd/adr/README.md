@@ -1,0 +1,17 @@
+# Architecture decision records for BD Code
+
+Decisions that shape this fork, newest last. Each record is short on purpose: the context that
+forced a decision, the decision, and what it costs. A decision is changed by writing a new record
+that supersedes it, never by editing the old one.
+
+Status: `Accepted` unless the record says otherwise. `Proposed` means it is being tried.
+
+| ADR                                                     | Title                                                        | Status              |
+| ------------------------------------------------------- | ------------------------------------------------------------ | ------------------- |
+| [0001](0001-rename-through-an-anchored-tool.md)         | Rename through an idempotent, anchored tool and a guard      | Accepted            |
+| [0002](0002-one-workspace-package-for-fork-code.md)     | One workspace package, `bd/`, for the fork's own code        | Accepted            |
+| [0003](0003-identity-defined-once.md)                   | Identity values are defined once, with interim values        | Accepted            |
+| [0004](0004-runtime-downloads-name-our-own-releases.md) | Runtime downloads name BD Code's own releases, until none do | Accepted, temporary |
+| [0005](0005-translation-catalogs-are-rekeyed.md)        | Translation catalogs are rekeyed, never retranslated         | Accepted            |
+
+The plan these decisions serve is [bd/specs/implementation-guide.md](../specs/implementation-guide.md).

@@ -8,7 +8,7 @@
 > - The product is **BD Code**, with its own data folder, `~/.bdcode`. Never start a server against, open read-write, move or delete `~/.t3`, `~/.m3` or `~/.bdcode` user data.
 > - After an upstream merge, run `node bd/rebrand/rebrand.ts` instead of renaming anything by hand. It fails and names the file when upstream moved something it edits.
 > - `README.md`, `LICENSE` and `TRADEMARK.md` are BD Code's own. When an upstream merge conflicts on them, keep this side.
-> - `scripts/check-fork-invariants.sh` must pass before every push. The fork's plan and rules are in `bd/specs/implementation-guide.md`.
+> - `scripts/check-fork-invariants.sh` must pass before every push. The fork's plan and rules are in `bd/specs/implementation-guide.md`, and its decisions in `bd/adr/`.
 
 <!-- END BD CODE -->
 
