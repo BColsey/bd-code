@@ -36,7 +36,10 @@ export interface CompiledPlugin {
 
 export function compile(source: string, options?: CompileOptions): CompileResult;
 /** Writes a compiled plugin to a folder. Returns the paths it wrote. */
-export function emit(directory: string, plugin: CompiledPlugin): Promise<ReadonlyArray<string>>;
+export const emit: (
+  directory: string,
+  plugin: CompiledPlugin,
+) => Effect.Effect<ReadonlyArray<string>, EmitError, FileSystem.FileSystem | Path.Path>;
 ```
 
 The stages in guide 6.4 (`parse.ts`, `validate.ts`, `render.ts`, `emit.ts`) are how the package is
@@ -59,8 +62,10 @@ laid out; only `index.ts` is the public interface.
    author never writes a permission list, and the manifest never grants one the body does not need.
 6. **No network.** `index.html` makes no network request of any kind: styles and script are
    inline, and the bridge client is embedded, never fetched.
-7. **Free of the app.** The package imports no Effect module and nothing from `apps/` or
-   `packages/` except the markdown libraries it declares. It runs in plain Node.
+7. **Free of the app.** `compile` is pure: no I/O, no Effect, no Node builtins, nothing from
+   `apps/` or `packages/` beyond the markdown libraries the package declares. Only `emit` touches
+   the filesystem, and it uses Effect's `FileSystem` and `Path`, because the repository's type
+   checker rejects Node builtins in TypeScript.
 8. **Version 1 compatibility.** `compat: "m3-v1"` omits `apiVersion`, `permissions` and the other
    version 2 fields, reads its plugin id from the `m3_plugin_id` query parameter, and keeps
    checkbox state in browser storage, exactly as guide 6.3 says. `compat: "bd"` sends version 2
@@ -97,8 +102,8 @@ In `bd/plugin-compiler/`, run from the repository root with `vp test run bd/plug
   source with none of them gets none.
 - **Compatibility.** The `m3-v1` output of the example fixture has no `apiVersion`, no
   `permissions`, and no version 2 command in its script.
-- **Emit.** `emit` into a folder that already holds a file leaves that file untouched when the
-  compile result is an error, and replaces the folder only with a compiled plugin.
+- **Emit.** `emit` into a folder that already holds a file replaces the folder's contents only
+  with the compiled plugin's files; when writing fails part-way, the folder is as it was.
 
 Out of scope here, because they need the host: installing a compiled plugin and clicking it in the
 app (guide 6.6, end to end). They are checked when milestone 2 provides the bridge.
