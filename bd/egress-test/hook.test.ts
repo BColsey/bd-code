@@ -122,7 +122,7 @@ describe("hook", () => {
     assert.isUndefined(process.env.BD_EGRESS_LOG);
   });
 
-  it("refuses a connection in a child process and records host, port and stack", () => {
+  it("blocks every connection off loopback in a child process, allow-listed or not, and records host, port and stack", () => {
     const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "bd-egress-hook-"));
     const log = NodePath.join(dir, "hook.jsonl");
     const script = NodePath.join(dir, "try.mjs");
@@ -149,6 +149,8 @@ describe("hook", () => {
         "  positional: await fail(positional()),",
         '  lookup: await lookup("example.com"),',
         '  promisedLookup: await dns.promises.lookup("example.com").then(() => "ok", (e) => e.code),',
+        '  permitted: await fail(get(https, "https://example.invalid/")),',
+        '  permittedLookup: await lookup("example.invalid"),',
         '  loopbackLookup: await lookup("localhost"),',
         '  loopback: await fail(get(http, "http://127.0.0.1:9/")).then((code) => code === "ECONNREFUSED" ? "refused by the OS" : code),',
         "}));",
@@ -159,7 +161,7 @@ describe("hook", () => {
         process.execPath,
         [`--import=${new URL("./hook.mjs", import.meta.url).pathname}`, script],
         {
-          env: { PATH: process.env.PATH, BD_EGRESS_LOG: log, BD_EGRESS_ALLOWED: "" },
+          env: { PATH: process.env.PATH, BD_EGRESS_LOG: log, BD_EGRESS_ALLOWED: "example.invalid" },
           encoding: "utf8",
           timeout: 20_000,
         },
@@ -170,6 +172,8 @@ describe("hook", () => {
         positional: "ECONNREFUSED",
         lookup: "ENOTFOUND",
         promisedLookup: "ENOTFOUND",
+        permitted: "ECONNREFUSED",
+        permittedLookup: "ENOTFOUND",
         loopbackLookup: "ok",
         loopback: "refused by the OS",
       });
@@ -185,18 +189,25 @@ describe("hook", () => {
           ["connect", "1.1.1.1", 443],
           ["lookup", "example.com", null],
           ["lookup", "example.com", null],
+          ["connect", "example.invalid", 443],
+          ["lookup", "example.invalid", null],
         ],
       );
-      const [start, https, positional, lookup, promised] = records;
+      const [start, https, positional, lookup, promised, permitted, permittedLookup] = records;
       assert.strictEqual(start.entry, script);
-      assert.deepStrictEqual(start.allowed, []);
+      assert.deepStrictEqual(start.allowed, ["example.invalid"]);
       assert.isTrue(https.refused);
+      assert.isFalse(https.permitted);
       assert.isTrue(https.stack.some((frame: string) => frame.includes("try.mjs")));
       assert.isTrue(positional.refused);
       assert.isTrue(positional.stack.some((frame: string) => frame.includes("try.mjs")));
       assert.isTrue(lookup.refused);
       assert.isTrue(lookup.stack.some((frame: string) => frame.includes("try.mjs")));
       assert.isTrue(promised.stack.some((frame: string) => frame.includes("try.mjs")));
+      // An allow-listed host is a permitted attempt, not a connection the test makes.
+      assert.isTrue(permitted.refused);
+      assert.isTrue(permitted.permitted);
+      assert.isTrue(permittedLookup.permitted);
       assert.strictEqual(new Set(records.map((record) => record.pid)).size, 1);
     } finally {
       NodeFS.rmSync(dir, { recursive: true, force: true });

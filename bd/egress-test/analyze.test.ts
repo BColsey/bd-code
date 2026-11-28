@@ -95,9 +95,9 @@ describe("analyze", () => {
     assert.include(report, "0 failure(s)");
     assert.include(
       report,
-      "Allow-listed hosts contacted: registry.npmjs.org (1), releases.openai.com (1)",
+      "Allow-listed hosts attempted: registry.npmjs.org (1), releases.openai.com (1)",
     );
-    assert.include(report, "Allow-listed hosts never contacted: none");
+    assert.include(report, "Allow-listed hosts never attempted: none");
   });
 
   it("ignores loopback the proxy tunnelled, and names a lookup as one", () => {

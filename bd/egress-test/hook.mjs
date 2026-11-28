@@ -92,7 +92,7 @@ const portNumber = (port) =>
       ? Number(port)
       : null;
 
-/** What the hook does with a connect call: lets a pipe or loopback through, and records the rest. */
+/** What a connect call points at: a pipe, loopback, or a host the allow-list permits or does not. */
 export const decide = (args, allowed) => {
   const { host, port, path } = destination(args);
   if (typeof path === "string") return { kind: "pipe" };
@@ -114,7 +114,12 @@ export const parseAllowed = (value) =>
 
 const now = () => new Date().toISOString();
 
-/** Wraps `net.Socket.prototype.connect`, `dns.lookup` and `dns.promises.lookup`. */
+/**
+ * Wraps `net.Socket.prototype.connect`, `dns.lookup` and `dns.promises.lookup`. Nothing off
+ * loopback leaves the machine: an allow-listed host is a permitted attempt, recorded and then
+ * blocked like any other, so the test is hermetic and the allow-list only decides what is a
+ * failure. A refused lookup is answered here instead of asking a resolver.
+ */
 export const install = ({ log, allowed }) => {
   const about = { pid: process.pid, ppid: process.ppid, entry: process.argv[1] ?? "" };
   const write = (record) =>
@@ -138,20 +143,19 @@ export const install = ({ log, allowed }) => {
         kind: "connect",
         host: verdict.host,
         port: verdict.port,
-        refused: verdict.kind === "refused",
+        refused: true,
+        permitted: verdict.kind === "allowed",
         stack: stack(),
       });
-      if (verdict.kind === "refused") {
-        const error = new Error(`Egress refused: ${verdict.host}:${verdict.port}`);
-        Object.assign(error, {
-          code: "ECONNREFUSED",
-          syscall: "connect",
-          address: verdict.host,
-          port: verdict.port,
-        });
-        process.nextTick(() => this.destroy(error));
-        return this;
-      }
+      const error = new Error(`Egress refused: ${verdict.host}:${verdict.port}`);
+      Object.assign(error, {
+        code: "ECONNREFUSED",
+        syscall: "connect",
+        address: verdict.host,
+        port: verdict.port,
+      });
+      process.nextTick(() => this.destroy(error));
+      return this;
     }
     return connect.apply(this, args);
   };
@@ -162,13 +166,21 @@ export const install = ({ log, allowed }) => {
       syscall: "getaddrinfo",
       hostname,
     });
-  const refusedName = (hostname) =>
-    typeof hostname === "string" && !isLoopback(hostname) && !allowed.has(hostname.toLowerCase());
-  // A lookup is a request too, so a refused name is answered here instead of asking a resolver.
+  const offLoopback = (hostname) => typeof hostname === "string" && !isLoopback(hostname);
+  const permitted = (hostname) => allowed.has(hostname.toLowerCase());
+  // A lookup is a request too, so every name off loopback is answered here, whatever the list
+  // says, instead of asking a resolver.
   const lookup = dns.lookup;
   dns.lookup = function (hostname, options, callback) {
-    if (refusedName(hostname)) {
-      write({ kind: "lookup", host: hostname, port: null, refused: true, stack: stack() });
+    if (offLoopback(hostname)) {
+      write({
+        kind: "lookup",
+        host: hostname,
+        port: null,
+        refused: true,
+        permitted: permitted(hostname),
+        stack: stack(),
+      });
       const done = typeof options === "function" ? options : callback;
       process.nextTick(() => done?.(refusedLookup(hostname)));
       return;
@@ -180,8 +192,15 @@ export const install = ({ log, allowed }) => {
   // The namespace holds the same `promises` object, so patching through it reaches callers.
   const promisedLookup = NodeDns.promises.lookup;
   NodeDns.promises.lookup = async (hostname, options) => {
-    if (refusedName(hostname)) {
-      write({ kind: "lookup", host: hostname, port: null, refused: true, stack: stack() });
+    if (offLoopback(hostname)) {
+      write({
+        kind: "lookup",
+        host: hostname,
+        port: null,
+        refused: true,
+        permitted: permitted(hostname),
+        stack: stack(),
+      });
       throw refusedLookup(hostname);
     }
     return promisedLookup(hostname, options);

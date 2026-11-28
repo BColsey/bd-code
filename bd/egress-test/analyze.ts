@@ -53,6 +53,7 @@ export const HookRecord = Schema.Struct({
   host: Schema.optionalKey(Schema.String),
   port: Schema.optionalKey(Schema.NullOr(Schema.Number)),
   refused: Schema.optionalKey(Schema.Boolean),
+  permitted: Schema.optionalKey(Schema.Boolean),
   stack: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type HookRecord = typeof HookRecord.Type;
@@ -220,9 +221,9 @@ export const render = (analysis: Analysis, options: { readonly root?: string } =
     .filter((entry) => !contacted.has(entry.host))
     .map((entry) => entry.host);
   lines.push(
-    `Allow-listed hosts contacted: ${[...contacted].map(([host, count]) => `${host} (${count})`).join(", ") || "none"}`,
+    `Allow-listed hosts attempted: ${[...contacted].map(([host, count]) => `${host} (${count})`).join(", ") || "none"}`,
   );
-  lines.push(`Allow-listed hosts never contacted: ${never.join(", ") || "none"}`);
+  lines.push(`Allow-listed hosts never attempted: ${never.join(", ") || "none"}`);
   lines.push(`Processes the hook reached (${analysis.processes.length}):`);
   for (const { entry, process, pids } of analysis.processes)
     lines.push(`  ${process}: ${relative(entry)} (pid ${pids.join(", ")})`);
