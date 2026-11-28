@@ -556,7 +556,10 @@ jobs:
   mobile_native_static_analysis:
     name: Mobile Native Static Analysis
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
+    # GitHub's macOS runners bill at ten times the Linux rate, and a push to main runs the
+    # detection in --full mode. Until BD Code has mobile work (milestone 7), only a pull request
+    # that touches native mobile sources pays for it.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.mobile_native != 'false' }}
     runs-on: macos-15
     timeout-minutes: 10
     steps:
