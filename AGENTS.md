@@ -1,3 +1,17 @@
+<!-- BEGIN BD CODE -->
+
+> ## This is BD Code
+>
+> BD Code is an unofficial fork of M3 Code, which is a fork of T3 Code. The guidance below this block is upstream's and still applies, with these rules on top of it.
+>
+> - BD-only code lives under `bd/` or in a new file. A change to an upstream file stays as small as possible, ideally one line that calls into `bd/`.
+> - The product is **BD Code**, with its own data folder, `~/.bdcode`. Never start a server against, open read-write, move or delete `~/.t3`, `~/.m3` or `~/.bdcode` user data.
+> - After an upstream merge, run `node bd/rebrand/rebrand.ts` instead of renaming anything by hand. It fails and names the file when upstream moved something it edits.
+> - `README.md`, `LICENSE` and `TRADEMARK.md` are BD Code's own. When an upstream merge conflicts on them, keep this side.
+> - `scripts/check-fork-invariants.sh` must pass before every push. The fork's plan and rules are in `bd/specs/implementation-guide.md`.
+
+<!-- END BD CODE -->
+
 # T3 Code
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.

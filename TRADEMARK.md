@@ -1,5 +1,9 @@
 # Trademark and Branding Policy
 
+> **BD Code** is an unofficial fork of M3 Code and of T3 Code. It is not affiliated with, endorsed
+> by, or maintained by T3 Tools, Inc. or MiaAI-Lab, and it uses their names only to state what it
+> is derived from. The policy below is T3 Tools, Inc.'s and governs their marks.
+
 The [MIT License](./LICENSE) in this repository applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, service marks, trade names, trade dress, or branding.
 
 ## Protected marks and brand assets

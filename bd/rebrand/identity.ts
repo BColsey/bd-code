@@ -29,8 +29,8 @@ export const BD_IDENTITY = {
   previewUrlScheme: "bdcode-preview",
   mobileSlug: "bd-code",
 
-  /** Open decision 1: repository owner and name. */
-  releasesUrl: "https://github.com/BColsey/bd-code/releases",
+  /** Open decision 1: repository owner and name. Until it publishes releases, downloads fail. */
+  releasesRepository: "BColsey/bd-code",
 
   gitIdentity: {
     name: "BD Code",

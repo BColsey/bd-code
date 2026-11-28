@@ -13,7 +13,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { BD_IDENTITY as id } from "./identity.ts";
 
 /**
- * Rewrites M3 Code's product name and identity to BD Code's. Idempotent: run it on a fresh
+ * Rewrites the upstream product name and identity to BD Code's. Idempotent: run it on a fresh
  * checkout and again after every upstream merge (`node bd/rebrand/rebrand.ts`, `--check` to
  * verify). Every identity edit is an exact anchor, so an upstream change that moves one fails the
  * run and names the file instead of being skipped.
@@ -25,6 +25,7 @@ const KEEP_UPSTREAM_NAMES = [
   "TRADEMARK.md",
   "MIA_CHANGELOG.md",
   "README.md",
+  "AGENTS.md",
   "third-party-licenses.config.json",
   "pnpm-lock.yaml",
   "bd/",
@@ -252,6 +253,31 @@ const ANCHORS: Anchor[] = [
     to: `const DESKTOP_APP_ID = "${id.appId}";`,
   },
   {
+    file: "packages/shared/src/cliRelease.ts",
+    from: 'const CLI_RELEASE_REPOSITORY = "MiaAI-Lab/m3code";',
+    to: `const CLI_RELEASE_REPOSITORY = "${id.releasesRepository}";`,
+  },
+
+  // The Windows installer asks the user to close a running copy of this app, not of another one.
+  {
+    file: "apps/desktop/resources/installer.nsh",
+    from: lines(
+      '      ${If} $1 == "T3 Code (Alpha)"',
+      '      ${OrIf} $1 == "T3 Code (Beta)"',
+      '      ${OrIf} $1 == "T3 Code (Nightly)"',
+    ),
+    to: lines(
+      '      ${If} $1 == "' + id.productName + ' (Beta)"',
+      '      ${OrIf} $1 == "' + id.productName + ' (Nightly)"',
+      '      ${OrIf} $1 == "' + id.productName + ' (Dev)"',
+    ),
+  },
+  {
+    file: "apps/desktop/resources/installer.nsh",
+    from: "Where-Object { $$_ -in 'T3 Code (Alpha)', 'T3 Code (Beta)', 'T3 Code (Nightly)' }",
+    to: `Where-Object { $$_ -in '${id.productName} (Beta)', '${id.productName} (Nightly)', '${id.productName} (Dev)' }`,
+  },
+  {
     file: "scripts/build-desktop-artifact.ts",
     from: '          StartupWMClass: "com.t3tools.T3Code",',
     to: `          StartupWMClass: "${id.linuxDesktopStem}",`,
@@ -348,17 +374,17 @@ const ANCHORS: Anchor[] = [
   {
     file: "apps/web/src/branding.ts",
     from: 'export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";',
-    to: `export const DESKTOP_DOWNLOAD_URL = "${id.releasesUrl}";`,
+    to: `export const DESKTOP_DOWNLOAD_URL = "https://github.com/${id.releasesRepository}/releases";`,
   },
   {
     file: "apps/web/src/branding.ts",
     from: 'export const MOBILE_APP_URL = "https://t3.codes/mobile";',
-    to: `export const MOBILE_APP_URL = "${id.releasesUrl}";`,
+    to: `export const MOBILE_APP_URL = "https://github.com/${id.releasesRepository}/releases";`,
   },
   {
     file: "apps/desktop/src/app/DesktopStartupRecovery.ts",
     from: 'const RELEASES_URL = "https://github.com/pingdotgg/t3code/releases";',
-    to: `const RELEASES_URL = "${id.releasesUrl}";`,
+    to: `const RELEASES_URL = "https://github.com/${id.releasesRepository}/releases";`,
   },
 
   // Data folder. Internal names and the T3CODE_* variables are left alone.

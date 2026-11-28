@@ -14,6 +14,13 @@
     "packages/shared/src/socketE2ee.ts": ["exports"],
     "packages/source-control-github/src/server/GitHubAppSignIn.ts": ["exports"],
   },
+  // The release and store workflows that ran these are switched off in this fork (see
+  // .github/workflows). The scripts stay, so an upstream merge keeps applying.
+  "ignoreFiles": [
+    ".github/scripts/mirror-play-apk.cjs",
+    "scripts/resolve-nightly-release.ts",
+    "scripts/smoke-cli-archive.ts",
+  ],
   "workspaces": {
     ".": {
       // Keep vendored reference repositories outside the root project.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that what this fork added is still there and what it removed has not come back.
-# Run after merging upstream. Edit the lists below when the fork changes.
+# Run after merging upstream and before every push. Edit the lists below when the fork changes.
 set -u
 cd "$(git rev-parse --show-toplevel)"
 bad=0
@@ -8,6 +8,10 @@ bad=0
 # Fork-only paths that must keep existing.
 required=(
   MIA_CHANGELOG.md
+  bd/package.json
+  bd/rebrand/identity.ts
+  bd/rebrand/rebrand.ts
+  bd/specs/implementation-guide.md
   packages/provider-omp
   packages/provider-noname
   apps/server/src/inference
@@ -17,17 +21,51 @@ for p in "${required[@]}"; do
   if [ -z "$(git ls-files -- "$p")" ]; then echo "Missing fork path: $p"; bad=1; fi
 done
 
-# Telemetry removed by this fork must not return.
-pkgs='@clerk/|@sentry/|posthog|@opentelemetry/|@effect/opentelemetry'
-hits=$(git ls-files -- 'package.json' '**/package.json' 'pnpm-workspace.yaml' ':!:.repos/**' | xargs grep -nE "\"?($pkgs)" 2>/dev/null)
+# The product is BD Code. The rename tool fails when upstream's name is back anywhere outside
+# the licence and attribution files, or when upstream moved one of the identity values it edits.
+if ! node bd/rebrand/rebrand.ts --check > /dev/null 2>&1; then
+  echo "Rename pending, or an identity anchor moved. Run: node bd/rebrand/rebrand.ts"; bad=1
+fi
+
+# Upstream's name is allowed in factual comments and attribution, never in copy a user reads.
+visible=$(git grep -l "T3 Code" -- \
+  'apps/web/src/i18n' 'apps/mobile/src/i18n' 'apps/desktop/src/i18n' \
+  'apps/desktop/resources' 'apps/web/public' 'apps/web/index.html' \
+  'apps/server/src/cli/*.ts' ':!*.test.ts' 2>/dev/null)
+if [ -n "$visible" ]; then
+  echo "Upstream's name in user-facing files:"; echo "$visible"; bad=1
+fi
+
+# BD Code gets its own folder. A server must never default to another install's data folder.
+if ! grep -qE 'return join\(yield\* HostProcess\.HomeDirectory, "\.bdcode"\);' apps/server/src/os-jank.ts; then
+  echo "apps/server/src/os-jank.ts: the default data folder must be .bdcode"; bad=1
+fi
+
+# The fork's code is a workspace package. Without a lockfile entry, installs fail with
+# --frozen-lockfile and no tool sees the package.
+if ! grep -qE '^  bd:$' pnpm-lock.yaml || ! grep -qE '^  - bd$' pnpm-workspace.yaml; then
+  echo "bd is not registered: add it to pnpm-workspace.yaml and run vp i"; bad=1
+fi
+
+# Telemetry removed by this fork must not return. OpenTelemetry is allowed only in the package
+# that exports traces to an address the user typed.
+telemetry='@clerk/|@sentry/|posthog|@opentelemetry/|@effect/opentelemetry'
+manifests=$(git ls-files -- 'package.json' '**/package.json' 'pnpm-workspace.yaml' \
+  ':!.repos/**' ':!packages/bd-otel/package.json')
+hits=$(printf '%s\n' "$manifests" | xargs grep -nE "\"?($telemetry)" 2>/dev/null)
 if [ -n "$hits" ]; then echo "Telemetry dependencies present:"; echo "$hits"; bad=1; fi
 files=$(git ls-files -- 'packages/shared/src/observability.ts' 'packages/shared/src/otelEnvironment.ts' 'packages/shared/src/telemetryId.ts')
 if [ -n "$files" ]; then echo "Telemetry modules present:"; echo "$files"; bad=1; fi
 
-# Runtime downloads must not come from upstream's releases: they share version numbers with this
-# fork, so `t3 service install` / `t3 update` would silently install upstream T3 Code.
-if ! grep -qE '^const CLI_RELEASE_REPOSITORY = "MiaAI-Lab/m3code";' packages/shared/src/cliRelease.ts; then
-  echo "packages/shared/src/cliRelease.ts: CLI_RELEASE_REPOSITORY must be MiaAI-Lab/m3code"; bad=1
+# Runtime downloads must not come from another project's releases: they share version numbers
+# with this fork, so `service install` would silently install that project's build.
+if git grep -qE '"(pingdotgg/t3code|MiaAI-Lab/m3code)"' -- packages/shared/src/cliRelease.ts; then
+  echo "packages/shared/src/cliRelease.ts: downloads must not name another project's releases"; bad=1
+fi
+
+# BD Code installs beside the two apps it descends from, so it cannot share their identity.
+if git grep -qF 'com.t3tools.t3code' -- scripts/build-desktop-artifact.ts apps/desktop/package.json; then
+  echo "The desktop app id is still upstream's"; bad=1
 fi
 
 exit $bad
