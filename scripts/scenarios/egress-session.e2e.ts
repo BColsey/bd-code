@@ -61,7 +61,9 @@ test(
 
       const page = await context.newPage();
       await page.goto(baseUrl, { waitUntil: "load" });
-      await page.getByRole("textbox").fill("Give me a short tour");
+      // A fresh home makes the first render slow: migrations and Vite's dependency scan run
+      // before the composer appears, and a second session starts colder than the first.
+      await page.getByRole("textbox").fill("Give me a short tour", { timeout: 120_000 });
       await page.getByRole("textbox").press("Enter");
       await page
         .getByText("This turn is a replay.", { exact: false })
