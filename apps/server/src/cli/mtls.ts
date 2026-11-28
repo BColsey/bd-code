@@ -1,4 +1,4 @@
-// CLI commands for managing local TLS 1.3 mTLS certificates (`t3 auth mtls ...`).
+// CLI commands for managing local TLS 1.3 mTLS certificates (`bdcode auth mtls ...`).
 // @effect-diagnostics nodeBuiltinImport:off
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
@@ -106,8 +106,8 @@ const mtlsInitCommand = Command.make("init", {
           `Server expires:     ${materials.serverExpiresAt}`,
           `Server SANs:        ${materials.sans.join(", ")}`,
           "",
-          "Start the server with `t3 serve --mtls` (or `t3 serve --lan --mtls`).",
-          "Issue a client cert with `t3 auth mtls issue --label <device>`.",
+          "Start the server with `bdcode serve --mtls` (or `bdcode serve --lan --mtls`).",
+          "Issue a client cert with `bdcode auth mtls issue --label <device>`.",
         ].join("\n"),
       );
     }),
@@ -263,7 +263,7 @@ const mtlsStatusCommand = Command.make("status", {
       }
       if (!initialized) {
         yield* Console.log(
-          `Local mTLS PKI is not initialized (${paths.dir}). Run \`t3 auth mtls init\` or start with \`t3 serve --mtls\`.`,
+          `Local mTLS PKI is not initialized (${paths.dir}). Run \`bdcode auth mtls init\` or start with \`bdcode serve --mtls\`.`,
         );
         return;
       }

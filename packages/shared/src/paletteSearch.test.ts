@@ -217,7 +217,7 @@ describe("scoreThreadSearch", () => {
       ])[0],
     ).toBe("M3 Connect Tunnel Lifecycle Review");
     expect(
-      rankTitles("m3 code", [
+      rankTitles("bd code", [
         thread("Fix sidebar lag", { ...busy, projectTitle: "t3code", branch: "t3code/sidebar" }),
         thread("BD Code vs Gemini Token Volume", { projectTitle: "slophouse" }),
       ])[0],
@@ -371,7 +371,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     // Short words before a mere prefix are a coincidence.
     expect(rankTitles("inth", [thread("Show skill names in thread overview")])).toEqual([]);
     expect(rankTitles("tos", [thread("Move Client State to Server")])).toEqual([]);
-    expect(rankTitles("m3co", [thread("BD Code vs Gemini")])).toEqual(["BD Code vs Gemini"]);
+    expect(rankTitles("bdco", [thread("BD Code vs Gemini")])).toEqual(["BD Code vs Gemini"]);
     expect(rankTitles('"sidebar lag"', [thread("Fix sidebar lag")])).toEqual(["Fix sidebar lag"]);
     // A pasted query with a separate accent mark matches the composed title.
     expect(rankTitles("cafe\u0301", [thread("Café menu")])).toEqual(["Café menu"]);

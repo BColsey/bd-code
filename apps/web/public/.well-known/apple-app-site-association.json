@@ -3,9 +3,9 @@
     "details": [
       {
         "appIDs": [
-          "ARK85ZXQ4Z.com.m3tools.m3code",
-          "ARK85ZXQ4Z.com.m3tools.m3code.preview",
-          "ARK85ZXQ4Z.com.m3tools.m3code.dev"
+          "ARK85ZXQ4Z.io.github.bcolsey.bdcode",
+          "ARK85ZXQ4Z.io.github.bcolsey.bdcode.preview",
+          "ARK85ZXQ4Z.io.github.bcolsey.bdcode.dev"
         ],
         "components": [{ "/": "/threads/*" }]
       }

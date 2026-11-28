@@ -46,6 +46,8 @@ interface Sweep {
 }
 
 const lines = (...parts: string[]) => parts.join("\n");
+const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
+const firstWord = (name: string) => slug(name).split("-")[0] ?? "";
 const inFiles = (files: readonly string[], from: string, to: string): Anchor[] =>
   files.map((file) => ({ file, from, to }));
 
@@ -452,10 +454,732 @@ const ANCHORS: Anchor[] = [
     from: '$context: "a T3 Code server to pick"',
     to: `$context: "a ${id.productName} server to pick"`,
   },
+
+  // Identity runtime (bd/specs/identity-runtime.md). The home variable comes before T3 Code's, the
+  // command is named for what the user types, and nothing of ours points at another install's
+  // home. Left alone: the npm package `t3`, `T3CODE_*` variables, and the archive layout
+  // `runtime/versions/<version>/t3` and `t3-<version>-<platform>` that the release pipeline shares.
+  {
+    file: "apps/server/src/cli/config.ts",
+    from: lines(
+      '  host: Config.String("T3CODE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),',
+      '  t3Home: Config.String("T3CODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),',
+    ),
+    to: lines(
+      '  host: Config.String("T3CODE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),',
+      `  bdHome: Config.String("${id.homeEnv}").pipe(Config.option, Config.map(Option.getOrUndefined)),`,
+      '  t3Home: Config.String("T3CODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),',
+    ),
+  },
+  {
+    file: "apps/server/src/cli/config.ts",
+    from: '"Explicit M3 Code data directory; runtime state is stored under userdata (equivalent to T3CODE_HOME).",',
+    to: `"Explicit ${id.productName} data directory; runtime state is stored under userdata (equivalent to ${id.homeEnv}; T3CODE_HOME is accepted).",`,
+  },
+  {
+    file: "scripts/dev-runner.ts",
+    from: '"Explicit M3 Code data directory; runtime state is stored under userdata (equivalent to T3CODE_HOME). Inside a git worktree this defaults to that worktree\'s own .t3 so dev state stays off the shared home.",',
+    to: `"Explicit ${id.productName} data directory; runtime state is stored under userdata (equivalent to ${id.homeEnv}; T3CODE_HOME is accepted). Inside a git worktree this defaults to that worktree's own ${id.dataDir} so dev state stays off the shared home.",`,
+  },
+  ...inFiles(
+    ["apps/server/src/serviceLauncher.ts"],
+    "  const baseDir = options.baseDir ?? process.env.T3CODE_HOME;",
+    `  const baseDir = options.baseDir ?? process.env.${id.homeEnv} ?? process.env.T3CODE_HOME;`,
+  ),
+
+  // The desktop app reads the same variables and keeps the Windows ones out of WSL.
+  {
+    file: "apps/desktop/src/app/DesktopConfig.ts",
+    from: '  t3Home: trimmedString("T3CODE_HOME"),',
+    to: lines(
+      "  t3Home: Config.all({",
+      `    ${id.cliBinary}: trimmedString("${id.homeEnv}"),`,
+      '    t3: trimmedString("T3CODE_HOME"),',
+      "  }).pipe(Config.map(({ " +
+        id.cliBinary +
+        ", t3 }) => Option.firstSomeOf([" +
+        id.cliBinary +
+        ", t3]))),",
+    ),
+  },
+  ...inFiles(
+    ["apps/desktop/src/app/DesktopEarlyElectronStartup.ts"],
+    "  const t3Home = Option.fromUndefinedOr(input.env.T3CODE_HOME);",
+    `  const t3Home = Option.fromUndefinedOr(input.env.${id.homeEnv}?.trim() || input.env.T3CODE_HOME);`,
+  ),
+  {
+    file: "apps/desktop/src/backend/DesktopBackendConfiguration.ts",
+    from: '    if (key === "T3CODE_HOME") continue;',
+    to: `    if (key === "${id.homeEnv}" || key === "T3CODE_HOME") continue;`,
+  },
+  {
+    file: "apps/desktop/src/backend/DesktopBackendConfiguration.ts",
+    from: "    // env already excludes T3CODE_HOME; merging the host env would restore it.",
+    to: `    // env already excludes ${id.homeEnv} and T3CODE_HOME; merging the host env would restore them.`,
+  },
+  {
+    file: "apps/desktop/src/wsl/DesktopWslEnvironment.ts",
+    from: "    // A null t3Home means the distro's login shell has no absolute T3CODE_HOME, so ~/.t3 applies.",
+    to: `    // A null t3Home means the distro's login shell has no absolute ${id.homeEnv} or T3CODE_HOME, so ~/${id.dataDir} applies.`,
+  },
+  {
+    file: "apps/desktop/src/wsl/DesktopWslEnvironment.ts",
+    from: "const T3_HOME_LINE = `printf 't3Home:%s\\\\n' \"\\${T3CODE_HOME:-}\"`;",
+    to: `const T3_HOME_LINE = \`printf 't3Home:%s\\\\n' "\\\${${id.homeEnv}:-\\\${T3CODE_HOME:-}}"\`;`,
+  },
+
+  // The command name: the package bin, the CLI's own name in help, the shim the desktop app
+  // writes and the uninstaller looks for, the launchers `install` and the install scripts write,
+  // and the messages that tell the user what to run next.
+  {
+    file: "apps/server/package.json",
+    from: '    "t3": "./dist/bin.mjs"',
+    to: `    "${id.cliBinary}": "./dist/bin.mjs"`,
+  },
+  ...inFiles(
+    ["apps/server/src/binCli.ts"],
+    'Command.make("t3", { ...sharedServerCommandFlags }).pipe(',
+    `Command.make("${id.cliBinary}", { ...sharedServerCommandFlags }).pipe(`,
+  ),
+  ...inFiles(
+    ["apps/server/src/binCli.ts"],
+    "To use it from your other devices, run `t3 up`.",
+    `To use it from your other devices, run \`${id.cliBinary} up\`.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/binCli.ts"],
+    'commandPath: ["t3"',
+    `commandPath: ["${id.cliBinary}"`,
+  ),
+  // Deep links and tool labels still name upstream's app; the mobile app now carries our id.
+  ...inFiles(
+    ["apps/mobile/scripts/measure-renders.mts"],
+    'entry.appId.startsWith("com.t3tools.t3code")',
+    `entry.appId.startsWith("${id.appId}")`,
+  ),
+  ...inFiles(
+    ["apps/web/src/components/mcp/mcpApps.ts"],
+    "M3%20Code",
+    encodeURIComponent(id.productName),
+  ),
+  ...inFiles(
+    ["packages/shared/src/t3McpToolPresentation.ts"],
+    "(?:t3|m3)[-_ ]?code",
+    `(?:t3|m3|${firstWord(id.productName)})[-_ ]?code`,
+  ),
+  // In files the sweep above must skip, the lines that do name the command.
+  ...inFiles(
+    ["apps/server/src/preview/PreviewBrowserHost.ts"],
+    "`t3 browser setup` cannot fix root sandboxing.",
+    `\`${id.cliBinary} browser setup\` cannot fix root sandboxing.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/servicePreflight.ts"],
+    "\\`which -a t3\\` lists no older t3 (such as an npm or nvm install) first, then run \\`~/.local/bin/t3 service install\\`",
+    `\\\`which -a ${id.cliBinary}\\\` lists no older t3 (such as an npm or nvm install) first, then run \\\`~/.local/bin/${id.cliBinary} service install\\\``,
+  ),
+  ...inFiles(
+    ["apps/server/src/triage/triagePrompt.ts"],
+    "the version of the \\`t3\\` that ran \\`t3 triage\\`.",
+    `the version of the \\\`${id.cliBinary}\\\` that ran \\\`${id.cliBinary} triage\\\`.`,
+  ),
+  // A linked worktree keeps its own state in this folder, as it did in upstream's.
+  {
+    file: ".gitignore",
+    from: lines("release-mock/", ".t3", ".idea/"),
+    to: lines("release-mock/", ".t3", id.dataDir, ".idea/"),
+  },
+  // Troubleshooting sections link to headings of the user guide, which now name this app.
+  ...inFiles(
+    [
+      "packages/contracts/src/environmentHttp.ts",
+      "packages/client-runtime/src/connection/diagnosis.ts",
+    ],
+    "the-tunnel-works-but-t3-code-does-not-answer",
+    `the-tunnel-works-but-${slug(id.productName)}-does-not-answer`,
+  ),
+  ...inFiles(
+    [
+      "packages/contracts/src/environmentHttp.ts",
+      "packages/client-runtime/src/connection/diagnosis.ts",
+    ],
+    "the-host-runs-an-older-t3-code",
+    `the-host-runs-an-older-${slug(id.productName)}`,
+  ),
+  // The triage playbook mirrors the prompt byte for byte; a test holds them together.
+  ...inFiles(
+    [".github/triage/PLAYBOOK.md"],
+    "# T3 Code triage playbook",
+    `# ${id.productName} triage playbook`,
+  ),
+  ...inFiles(
+    [".github/triage/PLAYBOOK.md"],
+    "You are a support engineer for T3 Code (",
+    `You are a support engineer for ${id.productName} (`,
+  ),
+  ...inFiles(
+    [".github/triage/PLAYBOOK.md"],
+    "the version of the `t3` that ran `t3 triage`.",
+    "the version of the `" + id.cliBinary + "` that ran `" + id.cliBinary + " triage`.",
+  ),
+  ...inFiles(
+    [".github/triage/PLAYBOOK.md"],
+    "- How is T3 Code running on this machine",
+    `- How is ${id.productName} running on this machine`,
+  ),
+  ...inFiles(
+    [".github/triage/PLAYBOOK.md"],
+    "Do not patch the T3 Code source",
+    `Do not patch the ${id.productName} source`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    "/** The executable a `t3.cmd` shim written by the install script or `t3 update` runs. */",
+    `/** The executable a shim written by the install script or \`${id.cliBinary} update\` runs. */`,
+  ),
+  // The fork's own `bdcode import` is registered beside the other commands.
+  ...inFiles(
+    ["apps/server/src/binCli.ts"],
+    lines(
+      'import { authCommand } from "./cli/auth.ts";',
+      'import { environmentCommand } from "./cli/environment.ts";',
+    ),
+    lines(
+      'import { authCommand } from "./cli/auth.ts";',
+      'import { importCommand } from "./cli/import.ts";',
+      'import { environmentCommand } from "./cli/environment.ts";',
+    ),
+  ),
+  ...inFiles(
+    ["apps/server/src/binCli.ts"],
+    lines("      authCommand,", "      environmentCommand,"),
+    lines("      authCommand,", "      importCommand,", "      environmentCommand,"),
+  ),
+  {
+    file: "apps/desktop/src/app/DesktopCliShim.ts",
+    from: 'export const MARKER = "Written by M3 Code: runs the desktop app\'s bundled t3 CLI.";',
+    to: `export const MARKER = "Written by ${id.productName}: runs the desktop app's bundled ${id.cliBinary} CLI.";`,
+  },
+  ...inFiles(
+    ["apps/desktop/src/app/DesktopCliShim.ts"],
+    '    environment.platform === "win32" ? "t3.cmd" : "t3",',
+    `    environment.platform === "win32" ? "${id.cliBinary}.cmd" : "${id.cliBinary}",`,
+  ),
+  ...inFiles(
+    ["apps/desktop/src/app/DesktopCliShim.ts"],
+    '"leaving a t3 launcher the app did not write"',
+    `"leaving a ${id.cliBinary} launcher the app did not write"`,
+  ),
+  ...inFiles(
+    ["apps/desktop/src/app/DesktopCliShim.ts"],
+    '"installed t3 launcher"',
+    `"installed ${id.cliBinary} launcher"`,
+  ),
+  ...inFiles(
+    ["apps/desktop/src/app/DesktopCliShim.ts"],
+    '"could not install t3 launcher"',
+    `"could not install ${id.cliBinary} launcher"`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/uninstall.ts"],
+    'const names = platform === "win32" ? ["m3.cmd", "t3.cmd"] : ["m3", "t3"];',
+    `const names = platform === "win32" ? ["${id.cliBinary}.cmd"] : ["${id.cliBinary}"];`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    "    reason: `Only the standalone t3 can install itself. Use \\`${script}\\`, or Settings in the desktop app.",
+    `    reason: \`Only the standalone ${id.cliBinary} can install itself. Use \\\`\${script}\\\`, or Settings in the desktop app.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    "      reason: `A t3.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Keep using npx t3.`,",
+    `      reason: \`A ${id.cliBinary}.cmd cannot run \${executable}, because the path has % or non-ASCII characters. Keep using npx t3.\`,`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    '  const name = windows ? "t3.cmd" : "t3";',
+    `  const name = windows ? "${id.cliBinary}.cmd" : "${id.cliBinary}";`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    '      for (const name of windows ? ["t3.cmd", "t3.exe"] : ["t3"]) {',
+    `      for (const name of windows ? ["${id.cliBinary}.cmd", "${id.cliBinary}.exe"] : ["${id.cliBinary}"]) {`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    '  const names = windows ? ["t3.cmd", "t3.exe"] : ["t3"];',
+    `  const names = windows ? ["${id.cliBinary}.cmd", "${id.cliBinary}.exe"] : ["${id.cliBinary}"];`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    '    path.join(path.dirname(runtimeDir), "bin", windows ? "t3.cmd" : "t3"),',
+    `    path.join(path.dirname(runtimeDir), "bin", windows ? "${id.cliBinary}.cmd" : "${id.cliBinary}"),`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.ts"],
+    '  const onPath = yield* resolveCommandPath("t3");',
+    `  const onPath = yield* resolveCommandPath("${id.cliBinary}");`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    "      reason: `Another t3 is already at ${link}.",
+    `      reason: \`Another ${id.cliBinary} is already at \${link}.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    "      `Another t3 at ${installed.shadowedBy} runs first,",
+    `      \`Another ${id.cliBinary} at \${installed.shadowedBy} runs first,`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.ts"],
+    "    return `t3 ${input.subcommand}`;",
+    `    return \`${id.cliBinary} \${input.subcommand}\`;`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/theme.ts"],
+    '    return "Provide a theme id or file, or run `t3 theme clear` to remove the theme.";',
+    `    return "Provide a theme id or file, or run \`${id.cliBinary} theme clear\` to remove the theme.";`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/pair.ts"],
+    '    label: Option.getOrElse(input.label, () => "t3 pair"),',
+    `    label: Option.getOrElse(input.label, () => "${id.cliBinary} pair"),`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/up.ts"],
+    '    { command: "t3 ',
+    `    { command: "${id.cliBinary} `,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/bootService.ts"],
+    '    install: "t3 service install",\n    restart: "t3 service restart",',
+    `    install: "${id.cliBinary} service install",\n    restart: "${id.cliBinary} service restart",`,
+  ),
+  {
+    file: "apps/server/src/serverOwnership.ts",
+    from: "try \\`t3 update\\` and let it restart (or run \\`t3 service restart\\` if the update is already installed). If the older launcher cannot update, run \\`t3 service uninstall\\`, then reinstall with \\`t3 service install\\` from a current CLI.",
+    to: `try \\\`${id.cliBinary} update\\\` and let it restart (or run \\\`${id.cliBinary} service restart\\\` if the update is already installed). If the older launcher cannot update, run \\\`${id.cliBinary} service uninstall\\\`, then reinstall with \\\`${id.cliBinary} service install\\\` from a current CLI.`,
+  },
+  ...inFiles(
+    ["scripts/build-npm-launcher.ts"],
+    '    bin: { t3: "./bin/t3.mjs" },',
+    `    bin: { ${id.cliBinary}: "./bin/t3.mjs" },`,
+  ),
+  {
+    file: "scripts/npm-launcher/t3.mjs",
+    from: lines(
+      '  const raw = (process.env.T3CODE_HOME || "").trim();',
+      '  if (raw === "") return path.join(os.homedir(), ".t3");',
+    ),
+    to: lines(
+      `  const raw = (process.env.${id.homeEnv} || process.env.T3CODE_HOME || "").trim();`,
+      `  if (raw === "") return path.join(os.homedir(), "${id.dataDir}");`,
+    ),
+  },
+  ...inFiles(
+    ["scripts/npm-launcher/t3.mjs"],
+    '"https://github.com/pingdotgg/t3code/releases/download"',
+    `"https://github.com/${id.releasesRepository}/releases/download"`,
+  ),
+  ...inFiles(
+    ["scripts/npm-launcher/t3.mjs"],
+    '"The desktop app is at https://github.com/pingdotgg/t3code/releases",',
+    `"The desktop app is at https://github.com/${id.releasesRepository}/releases",`,
+  ),
+  ...inFiles(
+    ["scripts/npm-launcher/t3.mjs"],
+    "      `another t3 is installing ${version}.",
+    `      \`another ${id.cliBinary} is installing \${version}.`,
+  ),
+  {
+    file: "scripts/npm-launcher/t3.mjs",
+    from: "\\r\\x1b[2Kt3: downloading M3 Code ${version}",
+    to: `\\r\\x1b[2K${id.cliBinary}: downloading ${id.productName} \${version}`,
+  },
+  ...inFiles(
+    ["scripts/npm-launcher/t3.mjs"],
+    "  process.stderr.write(`t3: ${error.message}\\n`);",
+    `  process.stderr.write(\`${id.cliBinary}: \${error.message}\\n\`);`,
+  ),
+
+  // Install scripts: the command they set up and the home they use. The archive they fetch is
+  // unchanged, and it comes from this fork's releases, never another project's.
+  ...inFiles(
+    ["scripts/install.sh"],
+    "#   T3CODE_HOME              T3 home directory (default: ~/.t3)",
+    `#   ${id.homeEnv}              ${id.productName} data directory (default: ~/${id.dataDir}); T3CODE_HOME is accepted`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "#   T3CODE_INSTALL_BIN_DIR   where the `t3` command goes (default: ~/.local/bin)",
+    `#   T3CODE_INSTALL_BIN_DIR   where the \`${id.cliBinary}\` command goes (default: ~/.local/bin)`,
+  ),
+  ...inFiles(["scripts/install.sh"], 'repo="pingdotgg/t3code"', `repo="${id.releasesRepository}"`),
+  ...inFiles(
+    ["scripts/install.sh"],
+    't3_home="${T3CODE_HOME:-$HOME/.t3}"',
+    `t3_home="\${${id.homeEnv}:-\${T3CODE_HOME:-$HOME/${id.dataDir}}}"`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "  printf '\\nt3 install: %s\\n' \"$1\" >&2",
+    `  printf '\\n${id.cliBinary} install: %s\\n' "$1" >&2`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    'fail "there is no t3 CLI for Intel Macs.',
+    `fail "there is no ${id.cliBinary} CLI for Intel Macs.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    '      "t3 ${version} is a preview build." \\',
+    `      "${id.cliBinary} \${version} is a preview build." \\`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    'fail "t3 ${version} has no release archive',
+    `fail "${id.cliBinary} \${version} has no release archive`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    'step "Setting up the t3 command..."',
+    `step "Setting up the ${id.cliBinary} command..."`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "# helpers beside it. t3 update and t3 install write the same script.",
+    `# helpers beside it. ${id.cliBinary} update and ${id.cliBinary} install write the same script.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "# Replace only this home's own t3 launchers: into its versions, or the desktop app's launcher.",
+    `# Replace only this home's own ${id.cliBinary} launchers: into its versions, or the desktop app's launcher.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    '[ "$existing" = "${t3_home}/bin/t3" ]',
+    `[ "$existing" = "\${t3_home}/bin/${id.cliBinary}" ]`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    'fail "another t3 is already at ${bin_dir}/t3. Remove it and run this again, or run ${target_dir}/t3 directly."',
+    `fail "another ${id.cliBinary} is already at \${bin_dir}/${id.cliBinary}. Remove it and run this again, or run \${target_dir}/t3 directly."`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    'launcher="$(CDPATH=\'\' cd -P -- "$bin_dir" && pwd)/t3"',
+    `launcher="$(CDPATH='' cd -P -- "$bin_dir" && pwd)/${id.cliBinary}"`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "# A command to paste for zsh, Linux bash, or fish, like `t3 install` prints.",
+    `# A command to paste for zsh, Linux bash, or fish, like \`${id.cliBinary} install\` prints.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    'first_t3="$(command -v t3 2>/dev/null | tr -s / || true)"',
+    `first_t3="$(command -v ${id.cliBinary} 2>/dev/null | tr -s / || true)"`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    '"" | "${bin_dir}/t3") first_t3= ;; esac',
+    `"" | "\${bin_dir}/${id.cliBinary}") first_t3= ;; esac`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "  printf '  Another t3 at %s runs first, so run %s%s/t3%s to use this one.\\n\\n'",
+    `  printf '  Another ${id.cliBinary} at %s runs first, so run %s%s/${id.cliBinary}%s to use this one.\\n\\n'`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "# same layout `t3 service install` uses, so the service reuses this download",
+    `# same layout \`${id.cliBinary} service install\` uses, so the service reuses this download`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "# Trailing slashes would put `//` in the paths the t3 command guard compares.",
+    `# Trailing slashes would put \`//\` in the paths the ${id.cliBinary} command guard compares.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "  # Last on PATH, so it never shadows another t3.",
+    `  # Last on PATH, so it never shadows another ${id.cliBinary}.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "# A t3 earlier on PATH runs instead; the PATH command adds this folder last.",
+    `# A ${id.cliBinary} earlier on PATH runs instead; the PATH command adds this folder last.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "# A PATH entry with a trailing slash gives `dir//t3`.",
+    `# A PATH entry with a trailing slash gives \`dir//${id.cliBinary}\`.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "printf '  Run %st3%s to use M3 Code here, or %st3 up%s to use it from your other devices.\\n\\n'",
+    `printf '  Run %s${id.cliBinary}%s to use ${id.productName} here, or %s${id.cliBinary} up%s to use it from your other devices.\\n\\n'`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "Then open a new terminal and run %st3%s.",
+    `Then open a new terminal and run %s${id.cliBinary}%s.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "printf '  Add %s to your PATH, then run %st3%s.",
+    `printf '  Add %s to your PATH, then run %s${id.cliBinary}%s.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "# Installs the T3 Code CLI from a GitHub Release archive on Windows.",
+    `# Installs the ${id.productName} CLI from a GitHub Release archive on Windows.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "#   T3CODE_HOME              T3 home directory (default: ~\\.t3)",
+    `#   ${id.homeEnv}              ${id.productName} data directory (default: ~\\${id.dataDir}); T3CODE_HOME is accepted`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "#   T3CODE_INSTALL_BIN_DIR   where t3.exe is linked (default: ~\\.local\\bin)",
+    `#   T3CODE_INSTALL_BIN_DIR   where the ${id.cliBinary} command goes (default: ~\\.local\\bin)`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "# same layout `t3 service install` uses, so the service reuses this download.",
+    `# same layout \`${id.cliBinary} service install\` uses, so the service reuses this download.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '$repo = "pingdotgg/t3code"',
+    `$repo = "${id.releasesRepository}"`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '$t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME ".t3" }',
+    `$t3Home = if ($env:${id.homeEnv}) { $env:${id.homeEnv} } elseif ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME "${id.dataDir}" }`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '  Write-Error "t3 install: $message"',
+    `  Write-Error "${id.cliBinary} install: $message"`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '"     ${bold}T3 Code$reset"',
+    `"     \${bold}${id.productName}$reset"`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    'Write-Warning "t3 $version is a preview build.',
+    `Write-Warning "${id.cliBinary} $version is a preview build.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "Installing$reset T3 Code $bold$version$reset",
+    `Installing$reset ${id.productName} $bold$version$reset`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    'Fail "t3 $version has no release archive',
+    `Fail "${id.cliBinary} $version has no release archive`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '    Step "Extracting T3 Code..."',
+    `    Step "Extracting ${id.productName}..."`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    'WriteLine("  ${green}Installed T3 Code $version$reset`n")',
+    `WriteLine("  \${green}Installed ${id.productName} $version$reset\`n")`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    'Step "Setting up the t3 command..."',
+    `Step "Setting up the ${id.cliBinary} command..."`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '$shim = Join-Path $binDir "t3.cmd"',
+    `$shim = Join-Path $binDir "${id.cliBinary}.cmd"`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "# Replace only a shim that runs a version in this home; never the desktop app's or another t3.",
+    `# Replace only a shim that runs a version in this home; never the desktop app's or another ${id.cliBinary}.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '    Fail "another t3 is already at $shim.',
+    `    Fail "another ${id.cliBinary} is already at $shim.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "  # `irm | iex` runs in the user's own session, so t3 works in this window right away.",
+    `  # \`irm | iex\` runs in the user's own session, so ${id.cliBinary} works in this window right away.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "  # Last, so it never shadows another t3.",
+    `  # Last, so it never shadows another ${id.cliBinary}.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "  # A t3 earlier on PATH runs instead, so name this one in full.",
+    `  # A ${id.cliBinary} earlier on PATH runs instead, so name this one in full.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "  $first = Get-Command t3 -CommandType Application",
+    `  $first = Get-Command ${id.cliBinary} -CommandType Application`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '    Write-Host "  Another t3 at $($first.Source) runs first,',
+    `    Write-Host "  Another ${id.cliBinary} at $($first.Source) runs first,`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '    Write-Host "  Run ${bold}t3$reset to get started.',
+    `    Write-Host "  Run \${bold}${id.cliBinary}$reset to get started.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '    Write-Host "  Run ${bold}t3$reset to use T3 Code here, or ${bold}t3 up$reset to use it from your other devices.`n"',
+    `    Write-Host "  Run \${bold}${id.cliBinary}$reset to use ${id.productName} here, or \${bold}${id.cliBinary} up$reset to use it from your other devices.\`n"`,
+  ),
+
+  // Dev tooling seeds from this fork's own home, never T3 Code's.
+  ...inFiles(
+    ["apps/server/scripts/migrate-dev-db.ts"],
+    '    return "Not inside a linked git worktree. Pass --base-dir to target an isolated .t3 directory.";',
+    `    return "Not inside a linked git worktree. Pass --base-dir to target an isolated ${id.dataDir} directory.";`,
+  ),
+  ...inFiles(
+    ["apps/server/scripts/migrate-dev-db.ts", "apps/server/scripts/t3-sqlite-state.ts"],
+    "~/.t3 database.",
+    `~/${id.dataDir} database.`,
+  ),
+  ...inFiles(
+    [
+      "apps/server/scripts/migrate-dev-db.ts",
+      "apps/server/scripts/t3-sqlite-state.ts",
+      "scripts/dev-runner.ts",
+    ],
+    'NodeOS.homedir(), ".t3")',
+    `NodeOS.homedir(), "${id.dataDir}")`,
+  ),
+  ...inFiles(
+    ["apps/server/scripts/migrate-dev-db.ts"],
+    'Flag.withDescription("Isolated .t3 directory. Defaults to the current worktree\'s .t3."),',
+    `Flag.withDescription("Isolated ${id.dataDir} directory. Defaults to the current worktree's ${id.dataDir}."),`,
+  ),
+  ...inFiles(
+    ["apps/server/scripts/migrate-dev-db.ts"],
+    'Flag.withDescription("Source database. Defaults to ~/.t3/userdata/statev2.sqlite."),',
+    `Flag.withDescription("Source database. Defaults to ~/${id.dataDir}/userdata/statev2.sqlite."),`,
+  ),
+  ...inFiles(
+    ["apps/server/scripts/migrate-dev-db.ts"],
+    '"Rebuild the worktree dev database from a pruned snapshot of the real ~/.t3 data, then run migrations.",',
+    `"Rebuild the worktree dev database from a pruned snapshot of the real ~/${id.dataDir} data, then run migrations.",`,
+  ),
+  ...inFiles(
+    ["apps/server/scripts/t3-sqlite-state.ts"],
+    'Flag.withDescription("Explicit T3 base directory containing userdata/statev2.sqlite."),',
+    `Flag.withDescription("Explicit ${id.productName} data directory containing userdata/statev2.sqlite."),`,
+  ),
+  ...inFiles(
+    ["apps/server/scripts/t3-sqlite-state.ts"],
+    '"Inspect or seed an isolated T3 SQLite database with automatic backups for writes.",',
+    `"Inspect or seed an isolated ${id.productName} SQLite database with automatic backups for writes.",`,
+  ),
+  ...inFiles(
+    ["scripts/dev-runner.ts"],
+    lines(
+      "  // The server stores an explicit home's state in userdata, which for ~/.t3 is the live",
+      "  // install. Left implicit, dev state goes to ~/.t3/dev.",
+      '  const isLiveHome = resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, ".t3");',
+    ),
+    lines(
+      `  // The server stores an explicit home's state in userdata, which for ~/${id.dataDir} is the live`,
+      `  // install. Left implicit, dev state goes to ~/${id.dataDir}/dev.`,
+      `  const isLiveHome = resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, "${id.dataDir}");`,
+    ),
+  ),
+  ...inFiles(
+    ["scripts/dev-runner.ts"],
+    '    const source = path.join(yield* HostProcess.HomeDirectory, ".t3", "userdata", "statev2.sqlite");',
+    `    const source = path.join(yield* HostProcess.HomeDirectory, "${id.dataDir}", "userdata", "statev2.sqlite");`,
+  ),
+  ...inFiles(
+    ["scripts/dev-runner.ts"],
+    "  // (gitignored) `.t3` — see @t3tools/shared/devHome for why this must",
+    `  // (gitignored) \`${id.dataDir}\` — see @t3tools/shared/devHome for why this must`,
+  ),
+  ...inFiles(
+    ["scripts/dev-runner.ts"],
+    '"Seed an empty worktree database from ~/.t3 on first start',
+    `"Seed an empty worktree database from ~/${id.dataDir} on first start`,
+  ),
 ];
 
 /** Token replacements limited to files where every occurrence is identity. */
 const SWEEPS: Sweep[] = [
+  // The desktop app's first-launch command setup names the launcher in its messages, logs and
+  // lookups; `@t3tools` imports are the only other `t3` in the file.
+  ...(
+    [
+      ['"t3"', `"${id.cliBinary}"`],
+      ["t3.cmd", `${id.cliBinary}.cmd`],
+      ["t3.exe", `${id.cliBinary}.exe`],
+      ["`t3`", `\`${id.cliBinary}\``],
+      [" t3 ", ` ${id.cliBinary} `],
+      [" t3.", ` ${id.cliBinary}.`],
+      [' t3"', ` ${id.cliBinary}"`],
+    ] as const
+  ).map(([from, to]): Sweep => ({
+    scope: ["apps/desktop/src/app/DesktopCliCommand.ts"],
+    from,
+    to,
+  })),
+  // The CLI names itself in its own messages, help and tests: `t3 <command>` and `t3` are the
+  // command. Package specs (`t3@latest`, `npx t3`) and `t3_` storage names carry no backtick. The
+  // vcs driver's `t3 checkpoint` commit messages, the AppArmor profile's writer marker and a test's
+  // `t3` branch are identifiers, so those files are not swept.
+  {
+    scope: [
+      "apps/server/src/cli/",
+      "apps/server/src/cloud/",
+      "apps/server/src/mcp/",
+      "apps/server/src/triage/",
+      "apps/server/src/workflows/",
+      "apps/server/src/policy/",
+      "apps/server/src/peer/",
+      "apps/server/src/relay/",
+      "apps/server/src/startupAccess.ts",
+      "apps/server/src/serviceLauncher.ts",
+      "apps/server/src/serviceLauncher.test.ts",
+      "apps/server/src/orchestration-v2/DelegatedCompletionDelivery.test.ts",
+      "apps/server/src/orchestration-v2/ThreadSearch.test.ts",
+      "apps/server/src/orchestration-v2/messageSearchIndex.ts",
+    ],
+    from: "`t3 ",
+    to: `\`${id.cliBinary} `,
+  },
+  {
+    scope: ["apps/server/src/cli/", "apps/server/src/cloud/"],
+    from: "`t3`",
+    to: `\`${id.cliBinary}\``,
+  },
+  // The launcher the install script writes; the executable it runs keeps the archive's name.
+  {
+    scope: ["scripts/install.sh"],
+    from: "${bin_dir}/t3",
+    to: `\${bin_dir}/${id.cliBinary}`,
+  },
   {
     scope: ["apps/desktop/", "scripts/build-desktop-artifact.ts"],
     from: "com.t3tools.t3code",
@@ -467,7 +1191,11 @@ const SWEEPS: Sweep[] = [
     to: id.linuxDesktopStem,
   },
   {
-    scope: ["apps/mobile/app.config.ts", "apps/mobile/app.config.test.ts"],
+    scope: [
+      "apps/mobile/app.config.ts",
+      "apps/mobile/app.config.test.ts",
+      "apps/web/public/.well-known/",
+    ],
     from: "com.m3tools.m3code",
     to: id.appId,
   },

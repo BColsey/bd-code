@@ -56,7 +56,7 @@ it.layer(NodeServices.layer)("DesktopUninstall path resolution", (it) => {
         assert.isTrue(
           isSafeRemovalPath({
             path,
-            candidate: `${home}/.m3`,
+            candidate: `${home}/.bdcode`,
             homeDirectory: home,
             appDataDirectory: appData,
           }),
@@ -86,27 +86,27 @@ it.layer(NodeServices.layer)("DesktopUninstall path resolution", (it) => {
           executablePath: "/Applications/BD Code (Beta).app/Contents/MacOS/BD Code",
           homeDirectory: home,
           appDataDirectory: appData,
-          baseDir: `${home}/.m3`,
-          userDataPath: `${appData}/t3code-v2`,
+          baseDir: `${home}/.bdcode`,
+          userDataPath: `${appData}/bdcode`,
           linuxApplicationsDir: `${home}/.local/share/applications`,
-          linuxDesktopEntryName: "com.m3code.m3code.desktop",
+          linuxDesktopEntryName: "io.github.bcolsey.BDCode.desktop",
           appImagePath: Option.none(),
           env: {},
         });
 
         assert.equal(result.appBundlePath, "/Applications/BD Code (Beta).app");
         assert.include(result.paths, "/Applications/BD Code (Beta).app");
-        assert.include(result.paths, `${home}/.m3`);
-        assert.include(result.paths, `${appData}/t3code-v2`);
-        assert.include(result.paths, `${home}/Library/Caches/com.m3code.m3code`);
-        assert.include(result.paths, `${home}/Library/Preferences/com.m3code.m3code.plist`);
+        assert.include(result.paths, `${home}/.bdcode`);
+        assert.include(result.paths, `${appData}/bdcode`);
+        assert.include(result.paths, `${home}/Library/Caches/io.github.bcolsey.bdcode`);
+        assert.include(result.paths, `${home}/Library/Preferences/io.github.bcolsey.bdcode.plist`);
         assert.include(
           result.paths,
-          `${home}/Library/Saved Application State/com.m3code.m3code.savedState`,
+          `${home}/Library/Saved Application State/io.github.bcolsey.bdcode.savedState`,
         );
         assert.include(
           result.paths,
-          `${home}/Library/LaunchAgents/com.m3code.m3code.service.plist`,
+          `${home}/Library/LaunchAgents/io.github.bcolsey.bdcode.service.plist`,
         );
       }),
   );
@@ -124,10 +124,10 @@ it.layer(NodeServices.layer)("DesktopUninstall path resolution", (it) => {
           "/repo/apps/desktop/.electron-runtime/BD Code (Dev).app/Contents/MacOS/Electron",
         homeDirectory: home,
         appDataDirectory: appData,
-        baseDir: `${home}/.m3`,
-        userDataPath: `${appData}/t3code-dev`,
+        baseDir: `${home}/.bdcode`,
+        userDataPath: `${appData}/bdcode-dev`,
         linuxApplicationsDir: `${home}/.local/share/applications`,
-        linuxDesktopEntryName: "com.m3code.m3code.desktop",
+        linuxDesktopEntryName: "io.github.bcolsey.BDCode.desktop",
         appImagePath: Option.none(),
         env: {},
       });
@@ -151,20 +151,23 @@ it.layer(NodeServices.layer)("DesktopUninstall path resolution", (it) => {
           executablePath: "/tmp/.mount_m3code/m3code",
           homeDirectory: home,
           appDataDirectory: appData,
-          baseDir: `${home}/.m3`,
-          userDataPath: `${appData}/t3code-v2`,
+          baseDir: `${home}/.bdcode`,
+          userDataPath: `${appData}/bdcode`,
           linuxApplicationsDir: `${home}/.local/share/applications`,
-          linuxDesktopEntryName: "com.m3code.m3code.desktop",
+          linuxDesktopEntryName: "io.github.bcolsey.BDCode.desktop",
           appImagePath: Option.some(`${home}/Applications/M3Code.AppImage`),
           env: {},
         });
 
         assert.equal(result.appBundlePath, `${home}/Applications/M3Code.AppImage`);
         assert.include(result.paths, `${home}/Applications/M3Code.AppImage`);
-        assert.include(result.paths, `${home}/.m3`);
-        assert.include(result.paths, `${home}/.cache/m3code`);
-        assert.include(result.paths, `${home}/.config/systemd/user/m3code.service`);
-        assert.include(result.paths, `${home}/.local/share/applications/com.m3code.m3code.desktop`);
+        assert.include(result.paths, `${home}/.bdcode`);
+        assert.include(result.paths, `${home}/.cache/bdcode`);
+        assert.include(result.paths, `${home}/.config/systemd/user/bdcode.service`);
+        assert.include(
+          result.paths,
+          `${home}/.local/share/applications/io.github.bcolsey.BDCode.desktop`,
+        );
         assert.include(
           result.paths,
           `${home}/.local/share/gnome-shell/extensions/snap-shot@t3.codes`,
@@ -185,9 +188,9 @@ it.layer(NodeServices.layer)("DesktopUninstall path resolution", (it) => {
         homeDirectory: home,
         appDataDirectory: path.join(home, ".config"),
         baseDir: home,
-        userDataPath: path.join(home, ".config", "t3code-v2"),
+        userDataPath: path.join(home, ".config", "bdcode"),
         linuxApplicationsDir: path.join(home, ".local", "share", "applications"),
-        linuxDesktopEntryName: "com.m3code.m3code.desktop",
+        linuxDesktopEntryName: "io.github.bcolsey.BDCode.desktop",
         appImagePath: Option.none(),
         env: {},
       });

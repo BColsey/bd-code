@@ -40,7 +40,7 @@ handoff is also a good choice when the old conversation contains conflicting ins
 
 BD Code does not currently have a whole-thread export command. Before a major server update, stop
 the server and copy its `userdata` directory to a safe location. The default is
-`~/.t3/userdata`; a server started with `--base-dir <path>` uses `<path>/userdata`.
+`~/.bdcode/userdata`; a server started with `--base-dir <path>` uses `<path>/userdata`.
 
 If a migrated transcript is missing from the app, keep that copy unchanged. You can inspect the
 old transcript without starting a server against it:
@@ -72,3 +72,18 @@ ORDER BY created_at, message_id;
 Open only the copied database. Do not edit it or point a newer or older server at your recovery
 copy. If the affected environment is remote, make and inspect the copy on the machine that runs
 that environment.
+
+## Coming from T3 Code
+
+BD Code keeps its data in `~/.bdcode` and never reads T3 Code's `~/.t3` on its own. To
+bring your threads across once, stop neither app and run:
+
+```sh
+bdcode import --from ~/.t3
+```
+
+This copies the thread database (a consistent copy, even while T3 Code is running), its
+attachments, settings, themes and keybindings into BD Code's data folder. Nothing under
+`--from` is changed or moved, and BD Code keeps its own identity and runtime state. Add
+`--with-secrets` to copy provider credentials as well. It refuses when the source holds no
+database, when BD Code's folder already holds one, or when both folders are the same.

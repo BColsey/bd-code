@@ -174,12 +174,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall com
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const homeDir = yield* fs.makeTempDirectoryScoped({ prefix: "m3-uninstall-all-home-" });
-        const baseDir = path.join(homeDir, ".m3");
+        const homeDir = yield* fs.makeTempDirectoryScoped({ prefix: "bd-uninstall-all-home-" });
+        const baseDir = path.join(homeDir, ".bdcode");
         const userdataFile = path.join(baseDir, "userdata", "statev2.sqlite");
-        const cacheFile = path.join(homeDir, ".cache", "m3code", "cache.bin");
-        const configFile = path.join(homeDir, ".config", "t3code-v2", "Preferences");
-        const desktopShim = path.join(homeDir, ".local", "bin", "t3");
+        const cacheFile = path.join(homeDir, ".cache", "bdcode", "cache.bin");
+        const configFile = path.join(homeDir, ".config", "bdcode", "Preferences");
+        const desktopShim = path.join(homeDir, ".local", "bin", "bdcode");
         const unrelatedFile = path.join(homeDir, "keep-me.txt");
 
         for (const file of [userdataFile, cacheFile, configFile, desktopShim, unrelatedFile]) {
@@ -190,7 +190,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall com
         yield* fs.writeFileString(configFile, "{}");
         yield* fs.writeFileString(
           desktopShim,
-          "#!/bin/sh\n# Written by BD Code: runs the desktop app's bundled t3 CLI.\n",
+          "#!/bin/sh\n# Written by BD Code: runs the desktop app's bundled bdcode CLI.\n",
         );
         yield* fs.writeFileString(unrelatedFile, "untouched");
 
@@ -204,7 +204,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall com
                 installed: true,
                 current: true,
                 installedBaseDir: baseDir,
-                unitPath: path.join(homeDir, ".config/systemd/user/m3code.service"),
+                unitPath: path.join(homeDir, ".config/systemd/user/bdcode.service"),
                 logPath: path.join(baseDir, "userdata/logs/boot-service.log"),
               }),
               withStopped: (operation) => operation,
@@ -240,8 +240,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("t3 uninstall com
 
         assert.deepStrictEqual(uninstalls, [true]);
         assert.isFalse(yield* fs.exists(baseDir));
-        assert.isFalse(yield* fs.exists(path.join(homeDir, ".cache", "m3code")));
-        assert.isFalse(yield* fs.exists(path.join(homeDir, ".config", "t3code-v2")));
+        assert.isFalse(yield* fs.exists(path.join(homeDir, ".cache", "bdcode")));
+        assert.isFalse(yield* fs.exists(path.join(homeDir, ".config", "bdcode")));
         assert.isFalse(yield* fs.exists(desktopShim));
         assert.isTrue(yield* fs.exists(unrelatedFile));
         assert.include(output, "BD Code has been completely uninstalled.");
@@ -382,7 +382,7 @@ it.live.runIf(HostProcess.Platform.defaultValue() === "win32")(
       yield* fs.makeDirectory(path.join(runtimeDir, "versions", "1.0.0"), { recursive: true });
       yield* fs.writeFileString(path.join(runtimeDir, "versions", "1.0.0", "t3.exe"), "");
 
-      // The directory `t3 uninstall` is run from holds its own `ping`, which must stay unused.
+      // The directory `bdcode uninstall` is run from holds its own `ping`, which must stay unused.
       const marker = path.join(root, "ping-ran.txt");
       yield* fs.writeFileString(path.join(root, "ping.cmd"), '@echo ran>"%~dp0ping-ran.txt"\r\n');
       yield* Effect.acquireRelease(

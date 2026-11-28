@@ -264,7 +264,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       assert(child.pid !== undefined);
       for (const source of ["flag", "T3CODE_HOME", "default"] as const) {
         const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cli-preflight-pair-" });
-        const baseDir = source === "default" ? path.join(home, ".t3") : home;
+        const baseDir = source === "default" ? path.join(home, ".bdcode") : home;
         const stateDir = path.join(baseDir, "userdata");
         yield* fs.makeDirectory(stateDir, { recursive: true });
         yield* fs.writeFileString(
@@ -297,6 +297,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
             ),
           ),
           Effect.provideService(HostProcess.HomeDirectory, home),
+          // Run from a plain folder: a linked worktree would otherwise claim the default home.
+          Effect.provideService(HostProcess.WorkingDirectory, path.join(home, "project")),
           Effect.provideService(HostProcess.Platform, "linux"),
           Effect.flip,
         );
@@ -723,7 +725,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         privateNetworkOnly: true,
       });
       // Without the launcher's IPC channel the context was inherited, e.g. by
-      // `t3 serve` started from an agent inside the service.
+      // `bdcode serve` started from an agent inside the service.
       expect(yield* resolveHost({ connected: false })).toEqual({
         host: undefined,
         privateNetworkOnly: undefined,

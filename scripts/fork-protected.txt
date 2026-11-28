@@ -7,3 +7,6 @@ bd/specs/implementation-guide.md
 scripts/check-fork-invariants.sh
 scripts/check-fork-protected.sh
 scripts/fork-protected.txt
+apps/server/src/cli/home.ts
+apps/server/src/cli/import.ts
+apps/server/src/cli/import.test.ts

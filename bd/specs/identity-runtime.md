@@ -10,8 +10,9 @@ Values come from `bd/rebrand/identity.ts`. Never hard-code a name this file alre
 
 ### 1. Home folder
 
-- Precedence, highest first: `--base-dir`, `BDCODE_HOME`, `T3CODE_HOME`, a linked worktree's own
-  folder, then `~/.bdcode`.
+- Precedence, highest first: `--base-dir`, `BDCODE_HOME`, `T3CODE_HOME`, then `~/.bdcode`. The current
+  folder never changes it. As upstream does, `vp run dev` keeps a worktree-local home for developing
+  BD Code itself, and `bdcode pair` prefers a linked worktree's home.
 - `T3CODE_HOME` keeps working so existing scripts do not break. The `--base-dir` help text names
   `BDCODE_HOME` and says `T3CODE_HOME` is accepted.
 - Nothing in BD Code writes to `~/.t3` or `~/.m3`. Dev tooling that seeds a worktree database

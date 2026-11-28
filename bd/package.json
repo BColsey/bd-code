@@ -2,6 +2,9 @@
   "name": "@bdcode/kit",
   "private": true,
   "type": "module",
+  "exports": {
+    "./rebrand/identity": "./rebrand/identity.ts"
+  },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../vite.config.ts --dir .",
