@@ -87,7 +87,7 @@ export function UseInAnotherAppDialogHost() {
 function UseInAnotherAppDialog({ requested }: { readonly requested: EnvironmentId | null }) {
   const { environment, label } = useAccessEnvironment(requested);
   const gt = useGT();
-  const title = `${gt("Use M3 Code in another app (MCP)")} · ${label ?? "M3 Code"}`;
+  const title = `${gt("Use BD Code in another app (MCP)")} · ${label ?? "BD Code"}`;
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : close())}>
       <WizardPopup>
@@ -451,7 +451,7 @@ function GateScreen({
         </GateMessage>
       );
     case "update":
-      return <GateMessage title={gt("Update M3 Code on {environment}", { environment: name })} />;
+      return <GateMessage title={gt("Update BD Code on {environment}", { environment: name })} />;
     case "no-relay-read":
       return (
         <GateMessage
@@ -518,7 +518,7 @@ function GateScreen({
               <CommandBlock command="t3 connect link" />
               <p>
                 <T>
-                  Restart M3 Code on <Var>{name}</Var>.
+                  Restart BD Code on <Var>{name}</Var>.
                 </T>
               </p>
               {checkAgain}

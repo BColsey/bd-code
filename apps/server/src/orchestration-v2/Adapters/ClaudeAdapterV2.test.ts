@@ -918,7 +918,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
     assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
-    assert.notInclude(systemPrompt.append ?? "", "## M3 Code devices");
+    assert.notInclude(systemPrompt.append ?? "", "## BD Code devices");
     const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
     assert.equal(logged.hasMcpServers, true);
     assert.notInclude(JSON.stringify(logged), "secret-claude-token");
@@ -964,8 +964,8 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
   });
 
   it("leaves the device block out without device access or without T3 tools", () => {
-    assert.notInclude(append({ mcp: true, deviceToolsAvailable: false }), "## M3 Code devices");
-    assert.notInclude(append({ mcp: false, deviceToolsAvailable: true }), "## M3 Code devices");
+    assert.notInclude(append({ mcp: true, deviceToolsAvailable: false }), "## BD Code devices");
+    assert.notInclude(append({ mcp: false, deviceToolsAvailable: true }), "## BD Code devices");
   });
 
   it("gives native subagents the device block only in a session with device access", async () => {

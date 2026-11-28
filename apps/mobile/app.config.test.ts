@@ -26,10 +26,10 @@ it.each(["prod", ""])("rejects APP_VARIANT=%j before selecting production IDs", 
 });
 
 it.each([
-  [undefined, "com.m3tools.m3code"],
-  ["development", "com.m3tools.m3code.dev"],
-  ["preview", "com.m3tools.m3code.preview"],
-  ["production", "com.m3tools.m3code"],
+  [undefined, "io.github.bcolsey.bdcode"],
+  ["development", "io.github.bcolsey.bdcode.dev"],
+  ["preview", "io.github.bcolsey.bdcode.preview"],
+  ["production", "io.github.bcolsey.bdcode"],
 ])("keeps the iOS and Android identifiers for APP_VARIANT=%j", async (value, identifier) => {
   const config = await loadConfig(value);
   expect(config.ios?.bundleIdentifier).toBe(identifier);

@@ -13,11 +13,11 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "M3 Code (Dev)" : "M3 Code (Beta)";
+const APP_DISPLAY_NAME = isDevelopment ? "BD Code (Dev)" : "BD Code (Beta)";
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.t3tools.t3code.dev.${devBundleIdSuffix || "local"}`
-  : "com.t3tools.t3code";
-const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
+  ? `io.github.bcolsey.bdcode.dev.${devBundleIdSuffix || "local"}`
+  : "io.github.bcolsey.bdcode";
+const APP_PROTOCOL_SCHEMES = isDevelopment ? ["bdcode-dev"] : ["bdcode"];
 const LAUNCHER_VERSION = 21;
 const developmentMacIconPngPath = NodePath.join(
   repoRoot,
@@ -264,8 +264,8 @@ function resolveMacBundleInfoPlistStrings(executableName) {
     CFBundleExecutable: executableName,
     CFBundleIconFile: "icon.icns",
     NSScreenCaptureUsageDescription:
-      "M3 Code captures the active window when you use the snapshot shortcut.",
-    NSDocumentsFolderUsageDescription: "M3 Code reads project files you open in the desktop app.",
+      "BD Code captures the active window when you use the snapshot shortcut.",
+    NSDocumentsFolderUsageDescription: "BD Code reads project files you open in the desktop app.",
   };
 }
 

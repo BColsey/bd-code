@@ -2578,7 +2578,7 @@ it.effect.each([
       expect(error).toMatchObject({
         _tag: "PullRequestUnavailableError",
         reason: "repository-without-project",
-        message: `${repository} is not a project in M3 Code. Add it as a project to read its change requests.`,
+        message: `${repository} is not a project in BD Code. Add it as a project to read its change requests.`,
       });
     }
   }),

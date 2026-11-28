@@ -39,65 +39,47 @@ export class DesktopUninstall extends Context.Service<
   }
 >()("@t3tools/desktop/app/DesktopUninstall") {}
 
-const MAC_LAUNCH_AGENT_LABELS = [
-  "com.m3code.m3code.service",
-  "com.t3tools.t3code.service",
-] as const;
+const MAC_LAUNCH_AGENT_LABELS = ["io.github.bcolsey.bdcode.service"] as const;
 
-const LINUX_SYSTEMD_UNITS = ["m3code.service", "t3code.service"] as const;
+const LINUX_SYSTEMD_UNITS = ["bdcode.service"] as const;
 
 const APP_DATA_PROFILE_NAMES = [
-  "t3code-v2",
-  "t3code-dev",
-  "t3code",
-  "M3 Code",
-  "M3 Code (Beta)",
-  "M3 Code (Nightly)",
-  "M3 Code (Dev)",
-  "T3 Code (Alpha)",
-  "T3 Code (Dev)",
+  "bdcode",
+  "bdcode-dev",
+  "BD Code",
+  "BD Code (Beta)",
+  "BD Code (Nightly)",
+  "BD Code (Dev)",
 ] as const;
 
 const MAC_CACHE_NAMES = [
-  "com.m3code.m3code",
-  "com.m3code.m3code.ShipIt",
-  "M3 Code",
-  "M3 Code (Beta)",
-  "M3 Code (Nightly)",
-  "M3 Code (Dev)",
-  "com.t3tools.t3code",
-  "com.t3tools.t3code.ShipIt",
+  "io.github.bcolsey.bdcode",
+  "BD Code",
+  "BD Code (Beta)",
+  "BD Code (Nightly)",
+  "BD Code (Dev)",
 ] as const;
 
 const MAC_PREFERENCE_FILES = [
-  "com.m3code.m3code.plist",
-  "com.m3code.m3code.helper.plist",
-  "com.t3tools.t3code.plist",
+  "io.github.bcolsey.bdcode.plist",
+  "io.github.bcolsey.bdcode.helper.plist",
 ] as const;
 
-const MAC_SAVED_STATE_DIRS = [
-  "com.m3code.m3code.savedState",
-  "com.t3tools.t3code.savedState",
-] as const;
+const MAC_SAVED_STATE_DIRS = ["io.github.bcolsey.bdcode.savedState"] as const;
 
 const MAC_LOG_DIRS = [
-  "M3 Code",
-  "M3 Code (Beta)",
-  "M3 Code (Nightly)",
-  "M3 Code (Dev)",
-  "t3code-v2",
+  "BD Code",
+  "BD Code (Beta)",
+  "BD Code (Nightly)",
+  "BD Code (Dev)",
+  "bdcode",
 ] as const;
 
-const MAC_BUNDLE_STORAGE_IDS = ["com.m3code.m3code", "com.t3tools.t3code"] as const;
+const MAC_BUNDLE_STORAGE_IDS = ["io.github.bcolsey.bdcode"] as const;
 
-const LINUX_CACHE_NAMES = ["m3code", "M3 Code", "t3code", "t3code-v2"] as const;
+const LINUX_CACHE_NAMES = ["bdcode", "BD Code"] as const;
 
-const WINDOWS_LOCAL_APP_DATA_NAMES = [
-  "M3 Code",
-  "m3code-updater",
-  "t3code-updater",
-  "Programs\\M3 Code",
-] as const;
+const WINDOWS_LOCAL_APP_DATA_NAMES = ["BD Code", "Programs\\BD Code"] as const;
 
 /** Walks up from a macOS executable path to find its enclosing `.app` bundle directory. */
 export function resolveMacAppBundlePath(path: Path.Path, execPath: string): string | null {
@@ -163,7 +145,7 @@ export interface DesktopUninstallCandidateSet {
 }
 
 /**
- * Computes all candidate filesystem paths belonging to M3 Code on the current OS.
+ * Computes all candidate filesystem paths belonging to BD Code on the current OS.
  * Only paths that exist on disk are included in the final plan and cleanup invocation.
  */
 export function collectDesktopUninstallCandidates(input: {
@@ -229,8 +211,7 @@ export function collectDesktopUninstallCandidates(input: {
     }
     candidates.push(
       path.join(input.linuxApplicationsDir, input.linuxDesktopEntryName),
-      path.join(input.linuxApplicationsDir, "m3code-url-handler.desktop"),
-      path.join(input.linuxApplicationsDir, "t3code-url-handler.desktop"),
+      path.join(input.linuxApplicationsDir, "bdcode-url-handler.desktop"),
       path.join(xdgDataHome, "gnome-shell", "extensions", GNOME_CAPTURE_UUID),
     );
     for (const unit of LINUX_SYSTEMD_UNITS) {
@@ -251,7 +232,7 @@ export function collectDesktopUninstallCandidates(input: {
     if (input.isPackaged) {
       const installDir = path.dirname(path.resolve(input.executablePath));
       const base = path.basename(installDir).toLowerCase();
-      if (base.includes("m3 code") || base.includes("m3code") || base.includes("t3 code")) {
+      if (base.includes("bd code") || base.includes("bdcode")) {
         appBundlePath = installDir;
         candidates.push(installDir);
       }
@@ -304,7 +285,7 @@ const POSIX_CLEANUP_SCRIPT = [
 
 /**
  * Spawns a detached OS helper that waits for the Electron app PID to exit and then
- * deletes all scheduled M3 Code paths.
+ * deletes all scheduled BD Code paths.
  */
 export function spawnDetachedDesktopCleanup(input: {
   readonly platform: NodeJS.Platform;
@@ -502,7 +483,7 @@ export const make = Effect.gen(function* () {
       { concurrency: "unbounded" },
     );
 
-    // 4. Spawn detached cleanup helper that deletes all M3 Code paths once Electron exits.
+    // 4. Spawn detached cleanup helper that deletes all BD Code paths once Electron exits.
     yield* spawnDetachedDesktopCleanup({
       platform: environment.platform,
       pid: process.pid,

@@ -700,7 +700,7 @@ class OpenCode2ServerExitedError extends Schema.TaggedError<OpenCode2ServerExite
   {},
 ) {}
 const LOST_BACKGROUND =
-  "M3 Code lost its connection to OpenCode while this subagent ran, so its result is not shown.";
+  "BD Code lost its connection to OpenCode while this subagent ran, so its result is not shown.";
 const INVENTORY_TIMEOUT = "5 seconds";
 const MCP_TOOL_RELOAD_SETTLE = "250 millis";
 const ACTIVE_CHECK_TIMEOUT = "5 seconds";
@@ -758,7 +758,7 @@ const boundaryAfter = (
       new ProviderAdapter.ProviderAdapterProtocolError({
         driver: OPENCODE_PROVIDER,
         detail:
-          "This OpenCode conversation has turns from an earlier M3 Code version, so it can't be cut there.",
+          "This OpenCode conversation has turns from an earlier BD Code version, so it can't be cut there.",
       }),
     );
   }
@@ -2567,7 +2567,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       yield* finishTurn(state, {
         status: "failed",
         failure: makeProviderFailure({
-          message: "OpenCode is waiting on a request M3 Code couldn't answer.",
+          message: "OpenCode is waiting on a request BD Code couldn't answer.",
           class: "provider_error",
         }),
       });
@@ -2812,7 +2812,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         );
       }
       // Cancel reports user Stop; record failure here and skip that execution end.
-      yield* Effect.logWarning("Declined an OpenCode form M3 Code cannot show.", {
+      yield* Effect.logWarning("Declined an OpenCode form BD Code cannot show.", {
         reason: mapped.unsupported,
       });
       const cancelled = yield* deliver(
@@ -2825,7 +2825,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       yield* finishTurn(asker, {
         status: "failed",
         failure: makeProviderFailure({
-          message: `OpenCode asked for ${mapped.unsupported}, which M3 Code can't show. The question was declined.`,
+          message: `OpenCode asked for ${mapped.unsupported}, which BD Code can't show. The question was declined.`,
           class: "provider_error",
         }),
       });
@@ -3866,7 +3866,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
                       status: "failed",
                       failure: makeProviderFailure({
                         message:
-                          "OpenCode ended the turn with an error while M3 Code was reconnecting.",
+                          "OpenCode ended the turn with an error while BD Code was reconnecting.",
                         class: "provider_error",
                       }),
                     }
@@ -4493,7 +4493,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             Effect.timeout(INVENTORY_TIMEOUT),
             Effect.as(true),
             Effect.catchCause((cause) =>
-              Effect.logWarning("Could not add M3 Code's MCP server to OpenCode.", cause).pipe(
+              Effect.logWarning("Could not add BD Code's MCP server to OpenCode.", cause).pipe(
                 Effect.as(false),
               ),
             ),

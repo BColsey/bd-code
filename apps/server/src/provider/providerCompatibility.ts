@@ -91,11 +91,11 @@ export function resolveProviderCompatibility(
       : "unknown";
   const message =
     status === "broken"
-      ? "This provider version is known to be incompatible with this M3 Code release."
+      ? "This provider version is known to be incompatible with this BD Code release."
       : status === "unsupported"
-        ? "This provider version is outside the supported range for this M3 Code release."
+        ? "This provider version is outside the supported range for this BD Code release."
         : status === "graceful"
-          ? "This provider version has limited compatibility with this M3 Code release."
+          ? "This provider version has limited compatibility with this BD Code release."
           : null;
   const recommendedVersion = policy.recommendedVersion ?? null;
   const recommendedRange = policy.recommendedRange ?? null;

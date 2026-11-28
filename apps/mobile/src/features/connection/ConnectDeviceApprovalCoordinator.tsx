@@ -102,13 +102,13 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((notice, ans
       unseen.length === 1
         ? m(
             msg(
-              "{device} connected through {product}. If this was not you, remove it in Settings → Access in M3 Code on that computer.",
+              "{device} connected through {product}. If this was not you, remove it in Settings → Access in BD Code on that computer.",
               { device: firstDevice, product: "M3 Connect" },
             ),
           )
         : m(
             msg(
-              "{count, plural, one {{count} device} other {{count} devices}} connected through {product}. If this was not you, remove them in Settings → Access in M3 Code on that computer.",
+              "{count, plural, one {{count} device} other {{count} devices}} connected through {product}. If this was not you, remove them in Settings → Access in BD Code on that computer.",
               { count: unseen.length, product: "M3 Connect" },
             ),
           ),

@@ -279,10 +279,10 @@ describe("nextTurnDetailAnnouncement", () => {
 
   it.each<{ level: ScreenReaderAnnouncements; spoken: ReadonlyArray<string> }>([
     { level: "status", spoken: [] },
-    { level: "messages", spoken: ["M3 Code: first", "M3 Code: second"] },
+    { level: "messages", spoken: ["BD Code: first", "BD Code: second"] },
     {
       level: "everything",
-      spoken: ["Running git", "M3 Code: first", "Reading a.ts", "M3 Code: second"],
+      spoken: ["Running git", "BD Code: first", "Reading a.ts", "BD Code: second"],
     },
   ])("says each message and step once at the $level level", ({ level, spoken }) => {
     expect(speak(level, turn)).toEqual(spoken);
@@ -295,7 +295,7 @@ describe("nextTurnDetailAnnouncement", () => {
         frame("Running git", [said("first")]),
         frame("Reading a.ts", [said("first"), said("second", true, true)]),
       ]),
-    ).toEqual(["M3 Code: second", "Reading a.ts"]);
+    ).toEqual(["BD Code: second", "Reading a.ts"]);
   });
 
   it("stays silent about history loaded above the messages it knows", () => {
@@ -318,7 +318,7 @@ describe("nextTurnDetailAnnouncement", () => {
         frame(null),
         frame(null, [first, { ...said("empty", true, true), text: "<!-- note -->" }]),
       ]),
-    ).toEqual(["M3 Code: Tests pass in web. See the docs"]);
+    ).toEqual(["BD Code: Tests pass in web. See the docs"]);
   });
 
   it("cuts a long message without splitting an emoji", () => {

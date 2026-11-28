@@ -49,70 +49,50 @@ export interface UninstallPlan {
 }
 
 const DESKTOP_CLI_SHIM_MARKERS = [
-  "Written by M3 Code: runs the desktop app's bundled t3 CLI.",
-  "Written by T3 Code: runs the desktop app's bundled t3 CLI.",
+  "Written by BD Code: runs the desktop app's bundled bdcode CLI.",
 ] as const;
 
 const GNOME_SNAPSHOT_EXTENSION_UUID = "snap-shot@t3.codes";
 
 const APP_DATA_PROFILE_NAMES = [
-  "t3code-v2",
-  "t3code-dev",
-  "t3code",
-  "M3 Code",
-  "M3 Code (Beta)",
-  "M3 Code (Nightly)",
-  "M3 Code (Dev)",
-  "T3 Code (Alpha)",
-  "T3 Code (Dev)",
+  "bdcode",
+  "bdcode-dev",
+  "BD Code",
+  "BD Code (Beta)",
+  "BD Code (Nightly)",
+  "BD Code (Dev)",
 ] as const;
 
-const MAC_APP_BUNDLES = [
-  "M3 Code.app",
-  "M3 Code (Beta).app",
-  "M3 Code (Nightly).app",
-] as const;
+const MAC_APP_BUNDLES = ["BD Code.app", "BD Code (Beta).app", "BD Code (Nightly).app"] as const;
 
 const MAC_CACHE_NAMES = [
-  "com.m3code.m3code",
-  "com.m3code.m3code.ShipIt",
-  "M3 Code",
-  "M3 Code (Beta)",
-  "M3 Code (Nightly)",
-  "M3 Code (Dev)",
-  "com.t3tools.t3code",
-  "com.t3tools.t3code.ShipIt",
+  "io.github.bcolsey.bdcode",
+  "BD Code",
+  "BD Code (Beta)",
+  "BD Code (Nightly)",
+  "BD Code (Dev)",
 ] as const;
 
 const MAC_PREFERENCE_FILES = [
-  "com.m3code.m3code.plist",
-  "com.m3code.m3code.helper.plist",
-  "com.t3tools.t3code.plist",
+  "io.github.bcolsey.bdcode.plist",
+  "io.github.bcolsey.bdcode.helper.plist",
 ] as const;
 
-const MAC_SAVED_STATE_DIRS = [
-  "com.m3code.m3code.savedState",
-  "com.t3tools.t3code.savedState",
-] as const;
+const MAC_SAVED_STATE_DIRS = ["io.github.bcolsey.bdcode.savedState"] as const;
 
 const MAC_LOG_DIRS = [
-  "M3 Code",
-  "M3 Code (Beta)",
-  "M3 Code (Nightly)",
-  "M3 Code (Dev)",
-  "t3code-v2",
+  "BD Code",
+  "BD Code (Beta)",
+  "BD Code (Nightly)",
+  "BD Code (Dev)",
+  "bdcode",
 ] as const;
 
-const MAC_BUNDLE_STORAGE_IDS = ["com.m3code.m3code", "com.t3tools.t3code"] as const;
+const MAC_BUNDLE_STORAGE_IDS = ["io.github.bcolsey.bdcode"] as const;
 
-const LINUX_CACHE_NAMES = ["m3code", "M3 Code", "t3code", "t3code-v2"] as const;
+const LINUX_CACHE_NAMES = ["bdcode", "BD Code"] as const;
 
-const WINDOWS_LOCAL_APP_DATA_NAMES = [
-  "M3 Code",
-  "m3code-updater",
-  "t3code-updater",
-  "Programs\\M3 Code",
-] as const;
+const WINDOWS_LOCAL_APP_DATA_NAMES = ["BD Code", "Programs\\BD Code"] as const;
 
 function isSafeCompleteRemovalPath(input: {
   readonly path: Path.Path;
@@ -421,7 +401,7 @@ export const uninstallCommand = Command.make("uninstall", {
   all: Flag.Boolean("all").pipe(
     Flag.withAlias("a"),
     Flag.withDescription(
-      "Completely remove M3 Code: also delete all user data, databases, settings, caches, preferences, and the desktop app.",
+      "Completely remove BD Code: also delete all user data, databases, settings, caches, preferences, and the desktop app.",
     ),
     Flag.withDefault(false),
   ),
@@ -434,7 +414,7 @@ export const uninstallCommand = Command.make("uninstall", {
   ),
 }).pipe(
   Command.withDescription(
-    "Remove M3 Code from this machine: the background service, launchers, and downloaded versions. Pass --all to also remove user data, caches, preferences, and the desktop app.",
+    "Remove BD Code from this machine: the background service, launchers, and downloaded versions. Pass --all to also remove user data, caches, preferences, and the desktop app.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
@@ -453,7 +433,7 @@ const logOtherHomeService = (plan: UninstallPlan) =>
   plan.otherHomeService === undefined
     ? Effect.void
     : Console.log(
-        `The M3 Code service serves ${plan.otherHomeService}, so it was not removed. Pass \`${BootService.formatBootServiceBaseDirOption(plan.otherHomeService)}\` to remove it.`,
+        `The BD Code service serves ${plan.otherHomeService}, so it was not removed. Pass \`${BootService.formatBootServiceBaseDirOption(plan.otherHomeService)}\` to remove it.`,
       );
 
 const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
@@ -476,7 +456,7 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
     plan.completePaths.length === 0;
 
   if (hasNothing) {
-    yield* Console.log(`Nothing to remove: M3 Code is not installed for ${input.baseDir}.`);
+    yield* Console.log(`Nothing to remove: BD Code is not installed for ${input.baseDir}.`);
     if (!(yield* HostProcess.IsExecutable)) {
       yield* Console.log(
         "  This CLI runs from a Node script, so it was installed by npm or built from source. Remove it the same way (`npm uninstall -g t3`, or delete the checkout).",
@@ -491,7 +471,7 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
   for (const launcher of plan.launchers) yield* Console.log(`  the launcher at ${launcher}`);
   for (const shim of plan.desktopShims) yield* Console.log(`  the desktop CLI launcher at ${shim}`);
   if (plan.baseDir !== undefined) {
-    yield* Console.log(`  all M3 Code data, settings, and versions under ${plan.baseDir}`);
+    yield* Console.log(`  all BD Code data, settings, and versions under ${plan.baseDir}`);
   } else if (plan.runtimeDir !== undefined) {
     yield* Console.log(`  every downloaded version under ${plan.runtimeDir}`);
   }
@@ -500,7 +480,7 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
   }
   if (!input.complete) {
     yield* Console.log(
-      `Your projects, threads, and settings under ${plan.userdataDir} are kept. Pass --all to remove M3 Code completely, including user data, caches, preferences, and the desktop app.`,
+      `Your projects, threads, and settings under ${plan.userdataDir} are kept. Pass --all to remove BD Code completely, including user data, caches, preferences, and the desktop app.`,
     );
   }
 
@@ -514,8 +494,8 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
     const confirmed = yield* Prompt.run(
       Prompt.Confirm({
         message: input.complete
-          ? "Permanently remove M3 Code and ALL its data from this machine?"
-          : "Remove M3 Code from this machine?",
+          ? "Permanently remove BD Code and ALL its data from this machine?"
+          : "Remove BD Code from this machine?",
         initial: false,
       }),
     ).pipe(Effect.catchTags({ QuitError: () => Effect.succeed(false) }));
@@ -547,25 +527,21 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
     yield* Console.log(`Removed ${launcher}.`);
   }
   for (const shim of plan.desktopShims) {
-    yield* fs
-      .remove(shim, { force: true })
-      .pipe(
-        Effect.mapError(
-          () =>
-            new CliUninstallError({
-              reason: `Could not remove the desktop CLI launcher at ${shim}.`,
-            }),
-        ),
-      );
+    yield* fs.remove(shim, { force: true }).pipe(
+      Effect.mapError(
+        () =>
+          new CliUninstallError({
+            reason: `Could not remove the desktop CLI launcher at ${shim}.`,
+          }),
+      ),
+    );
     yield* Console.log(`Removed ${shim}.`);
   }
   for (const target of plan.completePaths) {
     yield* fs
       .remove(target, { recursive: true, force: true })
       .pipe(
-        Effect.mapError(
-          () => new CliUninstallError({ reason: `Could not remove ${target}.` }),
-        ),
+        Effect.mapError(() => new CliUninstallError({ reason: `Could not remove ${target}.` })),
       );
     yield* Console.log(`Removed ${target}.`);
   }
@@ -595,8 +571,8 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
   yield* Console.log("");
   yield* Console.log(
     input.complete
-      ? "M3 Code has been completely uninstalled."
-      : "M3 Code is uninstalled. Thanks for trying M3 Code.",
+      ? "BD Code has been completely uninstalled."
+      : "BD Code is uninstalled. Thanks for trying BD Code.",
   );
   yield* logOtherHomeService(plan);
 });

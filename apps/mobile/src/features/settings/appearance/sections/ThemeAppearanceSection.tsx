@@ -22,8 +22,8 @@ import { cn } from "../../../../lib/cn";
 import { useAppearancePreferences } from "../AppearancePreferencesProvider";
 
 const THEME_NAMES: Readonly<Record<string, string>> = {
-  // The house theme took over the "M3 Code" name; the stock palettes keep their own names.
-  "tech-moca": msg("M3 Code", { $context: "color theme name" }),
+  // The house theme took over the "BD Code" name; the stock palettes keep their own names.
+  "tech-moca": msg("BD Code", { $context: "color theme name" }),
   "t3-code": msg("Old News", { $context: "color theme name" }),
   "t3-chat": msg("Legacy Chat", { $context: "color theme name" }),
   "material-you": msg("Materialistic", { $context: "color theme name" }),

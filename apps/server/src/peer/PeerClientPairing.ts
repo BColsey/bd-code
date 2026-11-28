@@ -169,10 +169,10 @@ const make = Effect.gen(function* () {
         return (
           client?.label ??
           ([client?.browser, client?.os].filter((part) => part !== undefined).join(" on ") ||
-            "M3 Code client")
+            "BD Code client")
         );
       }),
-      Effect.orElseSucceed(() => "M3 Code client"),
+      Effect.orElseSucceed(() => "BD Code client"),
     );
 
   /** Asks the linked environment for a pairing; `payload` says for whom. */

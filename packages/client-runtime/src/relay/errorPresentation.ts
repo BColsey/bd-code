@@ -175,7 +175,7 @@ export function relayOfflineReasonMessage(
     case "tunnel_released":
       return resolve(
         msg(
-          "Offline for a while, so its M3 Connect tunnel was removed. Start M3 Code on that computer and update it to the latest version to reconnect.",
+          "Offline for a while, so its M3 Connect tunnel was removed. Start BD Code on that computer and update it to the latest version to reconnect.",
         ),
       );
     case undefined:

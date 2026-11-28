@@ -1851,7 +1851,7 @@ it.effect(
           environmentId,
           requestNamespace: "client:linked",
           thread: undefined,
-          client: { sessionId: "linked", label: "M3 Code · laptop", access: "auto" },
+          client: { sessionId: "linked", label: "BD Code · laptop", access: "auto" },
           capabilities: new Set(["orchestration"]),
           issuedAt: 1,
         };

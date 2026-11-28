@@ -73,26 +73,26 @@ const RELEASE_ASSETS = {
 
 const VARIANT_CONFIG = {
   development: {
-    appName: "M3 Code Dev",
-    scheme: "t3code-dev",
-    iosBundleIdentifier: "com.m3tools.m3code.dev",
-    androidPackage: "com.m3tools.m3code.dev",
+    appName: "BD Code Dev",
+    scheme: "bdcode-dev",
+    iosBundleIdentifier: "io.github.bcolsey.bdcode.dev",
+    androidPackage: "io.github.bcolsey.bdcode.dev",
     relyingParty: "clerk.t3.codes",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
-    appName: "M3 Code Preview",
-    scheme: "t3code-preview",
-    iosBundleIdentifier: "com.m3tools.m3code.preview",
-    androidPackage: "com.m3tools.m3code.preview",
+    appName: "BD Code Preview",
+    scheme: "bdcode-preview",
+    iosBundleIdentifier: "io.github.bcolsey.bdcode.preview",
+    androidPackage: "io.github.bcolsey.bdcode.preview",
     relyingParty: "clerk.t3.codes",
     assets: PREVIEW_ASSETS,
   },
   production: {
-    appName: "M3 Code",
-    scheme: "t3code",
-    iosBundleIdentifier: "com.m3tools.m3code",
-    androidPackage: "com.m3tools.m3code",
+    appName: "BD Code",
+    scheme: "bdcode",
+    iosBundleIdentifier: "io.github.bcolsey.bdcode",
+    androidPackage: "io.github.bcolsey.bdcode",
     relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
@@ -182,7 +182,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
       {
         name: "SubscriptionUsage",
         displayName: "Subscription usage",
-        description: "Subscription quotas from your connected M3 Code environments.",
+        description: "Subscription quotas from your connected BD Code environments.",
         ios: {
           configuration: {
             title: "Subscription usage",
@@ -232,7 +232,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
       {
         name: "AgentActivity",
         displayName: "Agent Activity",
-        description: "Shows the current state of active M3 Code agents.",
+        description: "Shows the current state of active BD Code agents.",
         android: null,
         ios: {
           supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
@@ -273,7 +273,7 @@ const sharingPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
 
 const config: ExpoConfig = {
   name: variant.appName,
-  slug: "t3-code",
+  slug: "bd-code",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
   version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.3.1",
@@ -314,10 +314,10 @@ const config: ExpoConfig = {
         NSAllowsArbitraryLoads: true,
       },
       NSLocalNetworkUsageDescription:
-        "Allow M3 Code to connect to M3 Code servers on your local network or tailnet.",
+        "Allow BD Code to connect to BD Code servers on your local network or tailnet.",
       // Built with the iOS 27 SDK, only view controllers can hide or style the status bar.
       UIViewControllerBasedStatusBarAppearance: true,
-      NSPhotoLibraryAddUsageDescription: "Allow M3 Code to save images to your photo library.",
+      NSPhotoLibraryAddUsageDescription: "Allow BD Code to save images to your photo library.",
       // System picture in picture needs background audio to start and survive outside the app.
       UIBackgroundModes: ["audio"],
       ITSAppUsesNonExemptEncryption: false,
@@ -419,7 +419,7 @@ const config: ExpoConfig = {
     [
       "expo-audio",
       {
-        microphonePermission: "Allow M3 Code to use your microphone for voice input.",
+        microphonePermission: "Allow BD Code to use your microphone for voice input.",
         recordAudioAndroid: true,
         enableBackgroundPlayback: false,
         enableBackgroundRecording: false,
@@ -428,7 +428,7 @@ const config: ExpoConfig = {
     [
       "expo-camera",
       {
-        cameraPermission: "Allow M3 Code to access your camera so you can scan pairing QR codes.",
+        cameraPermission: "Allow BD Code to access your camera so you can scan pairing QR codes.",
         microphonePermission: false,
         barcodeScannerEnabled: true,
         recordAudioAndroid: false,
@@ -439,7 +439,7 @@ const config: ExpoConfig = {
       {
         photosPermission: false,
         // `false` makes this plugin add RECORD_AUDIO to blockedPermissions, breaking Android dictation.
-        microphonePermission: "Allow M3 Code to use your microphone for voice input.",
+        microphonePermission: "Allow BD Code to use your microphone for voice input.",
       },
     ],
     [

@@ -925,7 +925,7 @@ export const IRIS_THEME: ThemeDefinition = {
  */
 const TECH_MOCA_THEME: ThemeDefinition = {
   id: "tech-moca",
-  label: "M3 Code",
+  label: "BD Code",
   appearance: "dark",
   colors: {
     canvas: "#141414",
