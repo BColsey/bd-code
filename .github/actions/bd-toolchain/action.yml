@@ -1,0 +1,20 @@
+name: Check the job image
+description: >-
+  The self-hosted job image carries the toolchain these jobs used to install with sudo. The
+  runners drop every capability, so no step can install a package. Fails early, by name, when
+  the image lacks one of them.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        missing=0
+        for package in libsecret-1-dev pkg-config xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 imagemagick; do
+          dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'ok installed' || {
+            echo "The job image is missing package: $package"; missing=1;
+          }
+        done
+        for binary in cargo Xvfb convert; do
+          command -v "$binary" >/dev/null || { echo "The job image is missing binary: $binary"; missing=1; }
+        done
+        exit $missing
