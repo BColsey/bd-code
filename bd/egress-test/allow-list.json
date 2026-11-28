@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "host": "registry.npmjs.org",
+      "purpose": "Latest published version of a provider CLI, for the update advisory",
+      "trigger": "A provider that is enabled and installed shows its snapshot, or a client watches a provider installation, while Provider update checks is on",
+      "setting": "enableProviderUpdateChecks",
+      "source": "packages/provider-core/src/server/maintenanceResolver.ts"
+    },
+    {
+      "host": "releases.openai.com",
+      "purpose": "Codex release channel, for the Codex update advisory",
+      "trigger": "A Codex installation that is enabled and installed shows its snapshot, while Provider update checks is on",
+      "setting": "enableProviderUpdateChecks",
+      "source": "apps/server/src/provider/Drivers/CodexDriver.ts"
+    }
+  ]
+}

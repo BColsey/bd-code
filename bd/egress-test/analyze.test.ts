@@ -1,0 +1,153 @@
+// @effect-diagnostics nodeBuiltinImport:off -- the fixture allow-list is the real file.
+import { assert, describe, it } from "@effect/vitest";
+import * as NodeFS from "node:fs";
+
+import { AllowList, analyze, appFrames, type HookRecord, labelProcess, render } from "./analyze.ts";
+
+const allowListFixture = AllowList.make(
+  JSON.parse(NodeFS.readFileSync(new URL("./allow-list.json", import.meta.url), "utf8")),
+);
+
+const npm: HookRecord = {
+  time: "2026-11-28T10:00:00.000Z",
+  pid: 42,
+  ppid: 1,
+  entry: "/checkout/apps/server/src/bin.ts",
+  kind: "connect",
+  host: "registry.npmjs.org",
+  port: 443,
+  refused: false,
+  stack: [],
+};
+
+describe("analyze", () => {
+  it("fails a host that is not on the allow-list, with the stack that opened it", () => {
+    const analysis = analyze({
+      hook: [
+        {
+          time: npm.time,
+          pid: npm.pid,
+          ppid: npm.ppid,
+          entry: npm.entry,
+          kind: "start",
+        },
+        {
+          ...npm,
+          host: "api.github.com",
+          refused: true,
+          stack: [
+            "at stack (file:///checkout/bd/egress-test/hook.mjs:1:1)",
+            "at net.Socket.connect (file:///checkout/bd/egress-test/hook.mjs:2:2)",
+            "at node:internal/deps/undici/undici:5798:24",
+            "at Object.connect (node:internal/tls/wrap:1936:13)",
+            "at fetchCloudRelease (/checkout/apps/server/src/cloud/npmRelease.ts:66:45)",
+          ],
+        },
+      ],
+      proxy: [],
+      allowList: allowListFixture,
+      setting: "on",
+    });
+    const [failure] = analysis.attempts;
+    assert.deepStrictEqual(failure?.verdict, { ok: false, reason: "unlisted", entry: null });
+    assert.strictEqual(failure?.process, "server");
+    const report = render(analysis);
+    assert.include(
+      report,
+      "FAIL 2026-11-28T10:00:00.000Z server (pid 42) api.github.com:443 [hook: connect] not on the allow-list",
+    );
+    assert.include(
+      report,
+      "at fetchCloudRelease (/checkout/apps/server/src/cloud/npmRelease.ts:66:45)",
+    );
+    assert.notInclude(report, "undici");
+    assert.deepStrictEqual(analysis.processes, [
+      { entry: "/checkout/apps/server/src/bin.ts", process: "server", pids: [42] },
+    ]);
+  });
+
+  it("fails a host the setting stops when the setting is off, and passes it when on", () => {
+    const proxy = [
+      {
+        time: "2026-11-28T10:00:01.000Z",
+        kind: "refused" as const,
+        method: "CONNECT",
+        host: "releases.openai.com",
+        port: 443,
+        url: "releases.openai.com:443",
+      },
+    ];
+    const off = analyze({ hook: [npm], proxy, allowList: allowListFixture, setting: "off" });
+    assert.deepStrictEqual(
+      off.attempts.map((attempt) => attempt.verdict.ok),
+      [false, false],
+    );
+    assert.include(render(off), "stopped by enableProviderUpdateChecks, which is off");
+    assert.include(render(off), "browser releases.openai.com:443 [proxy: refused]");
+    assert.include(render(off), "releases.openai.com:443");
+
+    const on = analyze({ hook: [npm], proxy, allowList: allowListFixture, setting: "on" });
+    assert.deepStrictEqual(
+      on.attempts.map((attempt) => attempt.verdict.ok),
+      [true, true],
+    );
+    const report = render(on);
+    assert.include(report, "0 failure(s)");
+    assert.include(
+      report,
+      "Allow-listed hosts attempted: registry.npmjs.org (1), releases.openai.com (1)",
+    );
+    assert.include(report, "Allow-listed hosts never attempted: none");
+  });
+
+  it("ignores loopback the proxy tunnelled, and names a lookup as one", () => {
+    const analysis = analyze({
+      hook: [{ ...npm, kind: "lookup", host: "example.com", port: null }],
+      proxy: [
+        {
+          time: "2026-11-28T10:00:02.000Z",
+          kind: "tunnel",
+          method: "CONNECT",
+          host: "127.0.0.1",
+          port: 5733,
+          url: "127.0.0.1:5733",
+        },
+      ],
+      allowList: allowListFixture,
+      setting: "on",
+    });
+    assert.deepStrictEqual(
+      analysis.attempts.map((attempt) => attempt.host),
+      ["example.com"],
+    );
+    assert.include(
+      render(analysis),
+      "server (pid 42) example.com (lookup) [hook: lookup] not on the allow-list",
+    );
+  });
+
+  it("prints frames outside Node's own modules, keeping the first few", () => {
+    assert.deepStrictEqual(
+      appFrames([
+        "at stack (file:///x/bd/egress-test/hook.mjs:1:1)",
+        "at async node:internal/process/task_queues:95:5",
+        "at new Promise (<anonymous>)",
+        "at a (/x/apps/server/a.ts:1:1)",
+      ]),
+      ["at new Promise (<anonymous>)", "at a (/x/apps/server/a.ts:1:1)"],
+    );
+  });
+
+  it("labels the process by its entry script", () => {
+    assert.strictEqual(labelProcess("/c/apps/server/src/bin.ts"), "server");
+    assert.strictEqual(
+      labelProcess("/c/apps/server/scripts/dev-replay-agent.ts"),
+      "provider child (Replay (dev))",
+    );
+    assert.strictEqual(labelProcess("/c/node_modules/vite/bin/vite.js"), "web client");
+    assert.strictEqual(labelProcess("/c/node_modules/vite-plus/dist/bin.js"), "dev runner");
+    assert.strictEqual(labelProcess("/c/apps/web/scripts/warm-dep-cache.ts"), "dev runner");
+    assert.strictEqual(labelProcess("/c/scripts/scenarios/start-app.ts"), "scenario harness");
+    assert.strictEqual(labelProcess("/c/other.mjs"), "node (other.mjs)");
+  });
+});

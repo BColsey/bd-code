@@ -27,7 +27,9 @@ So:
 1. **Every Node process is held by a socket hook**, `bd/egress-test/hook.mjs`. It wraps
    `net.Socket.prototype.connect`. A destination that is not loopback and not on the allow-list is
    refused with `ECONNREFUSED` and recorded with the time, the process, host, port and the stack.
-   Name lookups are recorded too, because a lookup happens before a connection.
+   Name lookups are recorded too, because a lookup happens before a connection. An allow-listed
+   host is a permitted attempt, not a connection the test makes: it is recorded and then blocked
+   like any other, so the list decides what counts as a failure and nothing leaves the machine.
 2. **The hook reaches children through `NODE_OPTIONS=--import=<absolute path>`**. That was
    measured: a child started with only that variable refuses all four client kinds. The server
    starts provider agents such as `Replay (dev)` as Node children, so they are covered.
