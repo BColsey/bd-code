@@ -192,10 +192,12 @@ function buildCliUsageEnvironment(input: {
  * (`agy --print /usage --output-format json`), without extracting OAuth tokens,
  * touching the OS keyring, or calling undocumented internal Google APIs.
  */
-export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(function* (input: {
+export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(function* <
+  E,
+>(input: {
   readonly profileDirectory: string;
   readonly authMethod: AntigravitySettings["authMethod"];
-  readonly resolveExecutable?: Effect.Effect<string | undefined, unknown>;
+  readonly resolveExecutable?: Effect.Effect<string | undefined, E>;
   readonly baseEnv?: NodeJS.ProcessEnv;
 }) {
   const fs = yield* FileSystem.FileSystem;
