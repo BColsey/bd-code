@@ -54,8 +54,9 @@ a request-rate limit of this kind usually clears within seconds.
    rate-limited, the instance is cooling until a time T: the reset time when there is one, otherwise
    now plus the next backoff delay. A new turn on a cooling instance is held until T within the
    budget, and the thread says so: "Waiting for {provider}: rate-limited, retrying at 14:03:20."
-   When the primary has a fallback chain, the new turn fails over at once instead of waiting. The
-   table is in memory only: a restart forgets it, which costs one failed request.
+   Beyond the budget the turn starts all the same and the provider's answer decides: a refusal is
+   a capacity failure, which the retry and the fallback matrix then handle after that one request.
+   The table is in memory only: a restart forgets it, which costs one failed request.
 7. **One loop per thread.** A retried run that fails for another reason (auth, validation, Stop)
    ends the loop. A retried run that is rate-limited again continues the schedule. The fallback
    matrix is the exit from the schedule, never a second loop over the same failure.
@@ -70,9 +71,10 @@ a request-rate limit of this kind usually clears within seconds.
     it.
 11. **No cooldown between successes.** Every turn still tries its own model first. Only an actual
     rate limit starts a cooldown (the fallback matrix's decision 9).
-12. **Visibility without telemetry.** The thread shows "Rate-limited, retrying" while a retry is
-    pending, the timeline lists every attempt, and the local diagnostics log counts rate limits per
-    instance. Nothing leaves the machine.
+12. **Visibility without telemetry.** The timeline lists every attempt as a provider retry row, the
+    same row an adapter's own retry writes (`makeProviderRetryTurnItem` in provider-core), so every
+    client already shows it; the local diagnostics log counts rate limits per instance. Nothing
+    leaves the machine.
 
 ## Settings
 
