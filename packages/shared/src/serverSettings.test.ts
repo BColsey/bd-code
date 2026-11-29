@@ -255,6 +255,15 @@ describe("serverSettings helpers", () => {
     expect(cleared.modelFallbackChains).toEqual({});
   });
 
+  it("applies rate-limit retry settings alongside fallback chains", () => {
+    const settings = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      rateLimitRetries: 2,
+      rateLimitMaxWaitSeconds: 45,
+    });
+    expect(settings.rateLimitRetries).toBe(2);
+    expect(settings.rateLimitMaxWaitSeconds).toBe(45);
+  });
+
   it("translates a shipped client's idle compaction switch into a mode", () => {
     const off = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, { idleCompaction: "off" });
     expect([off.idleCompaction, off.compactIdleThreads]).toEqual(["off", false]);

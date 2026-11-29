@@ -689,6 +689,10 @@ export function applyServerSettingsPatch(
     ...(patch.modelFallbackChains !== undefined
       ? { modelFallbackChains: patch.modelFallbackChains }
       : {}),
+    ...(patch.rateLimitRetries !== undefined ? { rateLimitRetries: patch.rateLimitRetries } : {}),
+    ...(patch.rateLimitMaxWaitSeconds !== undefined
+      ? { rateLimitMaxWaitSeconds: patch.rateLimitMaxWaitSeconds }
+      : {}),
     ...(patch.reviewGuideModelSelection !== undefined
       ? { reviewGuideModelSelection: patch.reviewGuideModelSelection }
       : {}),

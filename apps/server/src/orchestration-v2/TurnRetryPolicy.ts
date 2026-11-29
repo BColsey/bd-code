@@ -1,0 +1,85 @@
+import type { OrchestrationV2Retry, ServerSettings } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+
+import { isCapacityFailure } from "./TurnFailoverPolicy.ts";
+
+export type ProviderTerminalEvent = Extract<
+  ProviderAdapter.ProviderAdapterV2Event,
+  { readonly type: "turn.terminal" }
+>;
+
+export type TurnRetryPlan =
+  | {
+      readonly type: "at_reset";
+      readonly attempt: number;
+      readonly maxAttempts: number;
+      readonly notBefore: DateTime.Utc;
+    }
+  | {
+      readonly type: "schedule";
+      readonly attempt: number;
+      readonly maxAttempts: number;
+      readonly delayMs: number;
+      readonly notBefore: DateTime.Utc;
+    };
+
+/** A retry plan carries the marker attempt and due instant alongside either a reset or backoff. */
+export type RetryPlanInput = {
+  readonly terminal: ProviderTerminalEvent;
+  readonly retry: OrchestrationV2Retry | undefined;
+  readonly rateLimitRetries: ServerSettings["rateLimitRetries"];
+  readonly rateLimitMaxWaitSeconds: ServerSettings["rateLimitMaxWaitSeconds"];
+  readonly firstFailureAt: DateTime.Utc;
+  readonly now: DateTime.Utc;
+  readonly random: () => number;
+};
+
+export function retryDelayMs(attempt: number, random: () => number): number {
+  const delay = Math.min(30_000, 2_000 * 2 ** (attempt - 1));
+  return delay / 2 + random() * (delay / 2);
+}
+
+export function retryPlan(input: RetryPlanInput): TurnRetryPlan | undefined {
+  if (!isRateLimitFailure(input.terminal) || input.rateLimitRetries === 0) return undefined;
+
+  const attempt = (input.retry?.attempt ?? 0) + 1;
+  const maxAttempts = input.rateLimitRetries;
+  if (attempt > maxAttempts) return undefined;
+
+  const nowMs = DateTime.toEpochMillis(input.now);
+  const budgetEndMs =
+    DateTime.toEpochMillis(input.firstFailureAt) + input.rateLimitMaxWaitSeconds * 1_000;
+  const resetMs = input.terminal.failure?.resetAt
+    ? Date.parse(input.terminal.failure.resetAt)
+    : NaN;
+  if (Number.isFinite(resetMs)) {
+    if (resetMs > budgetEndMs) return undefined;
+    if (resetMs >= nowMs) {
+      return {
+        type: "at_reset",
+        attempt,
+        maxAttempts,
+        notBefore: DateTime.makeUnsafe(resetMs),
+      };
+    }
+  }
+
+  const delayMs = retryDelayMs(attempt, input.random);
+  const notBeforeMs = nowMs + delayMs;
+  return notBeforeMs <= budgetEndMs
+    ? {
+        type: "schedule",
+        attempt,
+        maxAttempts,
+        delayMs,
+        notBefore: DateTime.makeUnsafe(notBeforeMs),
+      }
+    : undefined;
+}
+
+export function isRateLimitFailure(terminal: ProviderTerminalEvent): boolean {
+  return isCapacityFailure(terminal);
+}
+
+export { classifyRateLimitMessage } from "@t3tools/provider-core/server/failure";

@@ -41,6 +41,41 @@ const MAX_PROVIDER_FAILURE_CODE_LENGTH = 128;
 
 const DEFAULT_PROVIDER_FAILURE_MESSAGE = "Provider turn failed.";
 
+export type RateLimitMessageClassification =
+  | { readonly class: "usage_limit"; readonly retryable: true; readonly resetAt: string }
+  | { readonly class: "provider_error"; readonly retryable: true };
+
+const RATE_LIMIT_STATUS = /\b429\b/u;
+const RATE_LIMIT_WORDS = /\brate\s+limit\b/iu;
+const ISO_RESET_AT = /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})\b/u;
+const RELATIVE_RESET = /\breset after\s+(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?(?:(\d+)\s*s)?/iu;
+
+function rateLimitResetAt(message: string, now: DateTime.Utc): string | undefined {
+  const iso = ISO_RESET_AT.exec(message)?.[0];
+  const isoMs = iso === undefined ? NaN : Date.parse(iso);
+  if (Number.isFinite(isoMs)) return DateTime.formatIso(DateTime.makeUnsafe(isoMs));
+
+  const relative = RELATIVE_RESET.exec(message);
+  if (relative === null) return undefined;
+  const seconds =
+    Number(relative[1] ?? 0) * 3_600 + Number(relative[2] ?? 0) * 60 + Number(relative[3] ?? 0);
+  const resetMs = DateTime.toEpochMillis(now) + seconds * 1_000;
+  return seconds > 0 && Number.isSafeInteger(resetMs) && resetMs < 8.64e15
+    ? DateTime.formatIso(DateTime.makeUnsafe(resetMs))
+    : undefined;
+}
+
+export function classifyRateLimitMessage(
+  message: string,
+  now: DateTime.Utc = DateTime.nowUnsafe(),
+): RateLimitMessageClassification | undefined {
+  if (!RATE_LIMIT_STATUS.test(message) && !RATE_LIMIT_WORDS.test(message)) return undefined;
+  const resetAt = rateLimitResetAt(message, now);
+  return resetAt === undefined
+    ? { class: "provider_error", retryable: true }
+    : { class: "usage_limit", retryable: true, resetAt };
+}
+
 // Gateways answer an oversized body with a 413 page; resending the same history fails identically.
 const REQUEST_TOO_LARGE_STATUS = /^\s*(?:(?:API Error|Error|HTTP|status)(?:\s*:)?\s*)?413\b/iu;
 const REQUEST_TOO_LARGE_REASON = /\b(?:Request Entity|Payload|Content) Too Large\b/u;
