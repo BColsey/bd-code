@@ -440,7 +440,7 @@
   "ef36a30befb1283d": "If it keeps waiting, reload or restart BD Code on this device.",
   "570aaeb32dc600a7": "On a device already connected to {host}, open Settings > Sharing & access and approve the device showing {code}.",
   "08a2d57d02f30799": "On a device already connected to {host}, open Settings > Sharing & access and approve this device.",
-  "9cc57bb41f513f35": "Or run `t3 auth connect-device approve {code}` on {host}.",
+  "28eacae4f33a6edf": "Or run `bdcode auth connect-device approve {code}` on {host}.",
   "44d6e447a11c99ef": "Update BD Code on {host}.",
   "3c35e0980e06bfa6": "Turn on automatic date and time on this device and on {host}, then retry.",
   "8257a6a3214f6192": "Check that this device is signed in to the same M3 Connect account as the host.",

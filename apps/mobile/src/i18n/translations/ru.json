@@ -440,7 +440,7 @@
   "ef36a30befb1283d": "If it keeps waiting, reload or restart BD Code on this device.",
   "570aaeb32dc600a7": "На устройстве, уже подключённом к {host}, откройте «Настройки > Общий доступ» и подтвердите устройство с кодом {code}.",
   "08a2d57d02f30799": "На устройстве, уже подключённом к {host}, откройте «Настройки > Общий доступ» и подтвердите это устройство.",
-  "9cc57bb41f513f35": "Или выполните `t3 auth connect-device approve {code}` на {host}.",
+  "28eacae4f33a6edf": "Or run `bdcode auth connect-device approve {code}` on {host}.",
   "44d6e447a11c99ef": "Update BD Code on {host}.",
   "3c35e0980e06bfa6": "Включите автоматическую установку даты и времени на этом устройстве и на {host}, затем повторите попытку.",
   "8257a6a3214f6192": "Убедитесь, что это устройство вошло в тот же аккаунт M3 Connect, что и хост.",

@@ -440,7 +440,7 @@
   "ef36a30befb1283d": "If it keeps waiting, reload or restart BD Code on this device.",
   "570aaeb32dc600a7": "{host}에 이미 연결된 기기에서 설정 > 공유 및 액세스를 열고 {code}이(가) 표시된 기기를 승인하세요.",
   "08a2d57d02f30799": "{host}에 이미 연결된 기기에서 설정 > 공유 및 액세스를 열고 이 기기를 승인하세요.",
-  "9cc57bb41f513f35": "또는 {host}에서 `t3 auth connect-device approve {code}`를 실행하세요.",
+  "28eacae4f33a6edf": "Or run `bdcode auth connect-device approve {code}` on {host}.",
   "44d6e447a11c99ef": "Update BD Code on {host}.",
   "3c35e0980e06bfa6": "이 기기와 {host}에서 날짜 및 시간 자동 설정을 켠 다음 다시 시도하세요.",
   "8257a6a3214f6192": "이 기기가 호스트와 같은 M3 Connect 계정에 로그인되어 있는지 확인하세요.",

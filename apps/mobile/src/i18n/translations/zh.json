@@ -440,7 +440,7 @@
   "ef36a30befb1283d": "If it keeps waiting, reload or restart BD Code on this device.",
   "570aaeb32dc600a7": "在已连接到 {host} 的设备上，打开“设置 > 共享与访问”，批准显示 {code} 的设备。",
   "08a2d57d02f30799": "在已连接到 {host} 的设备上，打开“设置 > 共享与访问”，批准此设备。",
-  "9cc57bb41f513f35": "或在 {host} 上运行 `t3 auth connect-device approve {code}`。",
+  "28eacae4f33a6edf": "Or run `bdcode auth connect-device approve {code}` on {host}.",
   "44d6e447a11c99ef": "Update BD Code on {host}.",
   "3c35e0980e06bfa6": "请在此设备和 {host} 上开启自动日期与时间，然后重试。",
   "8257a6a3214f6192": "请确认此设备与主机登录了同一个 M3 Connect 账户。",
