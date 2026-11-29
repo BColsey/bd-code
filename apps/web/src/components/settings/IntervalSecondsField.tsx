@@ -13,12 +13,14 @@ export function IntervalSecondsField({
   value,
   min,
   step,
+  disabled = false,
   onCommit,
 }: {
   labels: { readonly decrease: string; readonly input: string; readonly increase: string };
   value: number;
   min: number;
   step: number;
+  disabled?: boolean;
   onCommit: (seconds: number, options: { onFailed: () => void }) => void;
 }) {
   const [field, setField] = useState({
@@ -36,6 +38,7 @@ export function IntervalSecondsField({
       value={field.draft}
       min={min}
       step={step}
+      disabled={disabled}
       size="sm"
       className="w-32"
       onValueChange={(draft) => setField((current) => ({ ...current, draft }))}

@@ -20,6 +20,8 @@
 - [Use BD Code as your default browser](./user/default-browser.md)
 - [Devices](./user/devices.md)
 - [Usage and limits](./user/usage.md)
+- [Rate limits](./user/rate-limits.md)
+- [Fallback models](./user/fallback-models.md)
 - [Secrets](./user/secrets.md)
 - [Remote access](./user/remote-access.md)
 - [Guest links](./user/guest-links.md)
