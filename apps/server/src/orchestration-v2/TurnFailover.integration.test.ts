@@ -16,7 +16,7 @@ import {
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import { createModelSelection, modelFallbackChainKey } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
@@ -204,24 +204,35 @@ function makeTestAdapter(input: TestAdapterInput): ProviderAdapter.ProviderAdapt
                   },
                 });
               }
-              yield* PubSub.publish(events, {
-                type: "turn.terminal",
-                driver: input.driver,
-                providerThreadId: turnInput.providerThread.id,
-                providerTurnId,
-                runOrdinal: turnInput.runOrdinal,
-                status,
-                failure: failed
-                  ? (input.failure ??
-                    makeProviderFailure({
-                      class: "provider_error",
-                      message: "Simulated capacity failure.",
-                      retryable: true,
-                    }))
-                  : null,
-                ...(failed ? { failureItemOrdinal: turnInput.runOrdinal * 100 + 2 } : {}),
-                threadDisposition: "reusable",
-              });
+              const terminal: ProviderAdapter.ProviderAdapterV2Event = failed
+                ? {
+                    type: "turn.terminal",
+                    driver: input.driver,
+                    providerThreadId: turnInput.providerThread.id,
+                    providerTurnId,
+                    runOrdinal: turnInput.runOrdinal,
+                    status: "failed",
+                    failure:
+                      input.failure ??
+                      makeProviderFailure({
+                        class: "provider_error",
+                        message: "Simulated capacity failure.",
+                        retryable: true,
+                      }),
+                    failureItemOrdinal: turnInput.runOrdinal * 100 + 2,
+                    threadDisposition: "reusable",
+                  }
+                : {
+                    type: "turn.terminal",
+                    driver: input.driver,
+                    providerThreadId: turnInput.providerThread.id,
+                    providerTurnId,
+                    runOrdinal: turnInput.runOrdinal,
+                    status: interrupted ? "interrupted" : "completed",
+                    failure: null,
+                    threadDisposition: "reusable",
+                  };
+              yield* PubSub.publish(events, terminal);
             }),
           steerTurn: () => Effect.void,
           interruptTurn: () => Effect.void,
@@ -249,7 +260,9 @@ const providerSnapshot = (
     auth: { status: "authenticated" },
     checkedAt: "2026-01-01T00:00:00.000Z",
     models: [],
-  }) as ServerProvider;
+    slashCommands: [],
+    skills: [],
+  }) satisfies ServerProvider;
 
 const makeProviderInstances = (available: ReadonlySet<ProviderInstanceId>) => ({
   getInstance: (instanceId: ProviderInstanceId) =>
@@ -378,7 +391,7 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1]),
           },
         ],
@@ -435,14 +448,14 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1]),
           },
           {
             instanceId: SECONDARY,
             driver: OTHER_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
           },
         ],
       });
@@ -468,14 +481,14 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1, 2]),
           },
           {
             instanceId: TERTIARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
           },
         ],
       });
@@ -497,7 +510,7 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1]),
             workOnFailureRunOrdinals: new Set([1]),
           },
@@ -516,7 +529,7 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             interruptedRunOrdinals: new Set([1]),
           },
         ],
@@ -526,7 +539,7 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1]),
             failure: makeProviderFailure({
               class: "permission_error",
@@ -540,7 +553,7 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1]),
             failure: makeProviderFailure({
               class: "provider_error",
@@ -573,7 +586,7 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1]),
             failure: makeProviderFailure({
               class: "provider_error",
@@ -585,7 +598,7 @@ describe("orchestration v2 turn failover", () => {
             instanceId: SECONDARY,
             driver: OTHER_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([2]),
             failure: makeProviderFailure({
               class: "provider_error",
@@ -613,7 +626,7 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1]),
             failure: makeProviderFailure({ class: "usage_limit", message: "Plan limit.", resetAt }),
           },
@@ -634,20 +647,20 @@ describe("orchestration v2 turn failover", () => {
             instanceId: PRIMARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
             failedRunOrdinals: new Set([1]),
           },
           {
             instanceId: SECONDARY,
             driver: OTHER_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
           },
           {
             instanceId: TERTIARY,
             driver: REPLAY_DRIVER,
             capabilities: CodexProviderCapabilitiesV2,
-            capturedTurns: yield* Ref.make([]),
+            capturedTurns: yield* Ref.make<ReadonlyArray<CapturedTurn>>([]),
           },
         ],
         available: new Set([PRIMARY, TERTIARY]),
