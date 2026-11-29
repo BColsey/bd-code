@@ -872,6 +872,12 @@
       "name": "iobuffer",
       "license": "MIT",
       "sourceUrl": "https://github.com/image-js/iobuffer"
+    },
+    {
+      "name": "@img/sharp-libvips-linux-x64",
+      "license": "LGPL-3.0-or-later",
+      "noticeFile": "apps/web/licenses/LICENSE.sharp-libvips-linux-x64.md",
+      "sourceUrl": "https://github.com/lovell/sharp-libvips"
     }
   ]
 }

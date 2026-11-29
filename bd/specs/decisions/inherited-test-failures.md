@@ -26,6 +26,11 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   "Artifact storage quota has been hit". The repository holds no artifacts: the quota is the
   account's, filled by other repositories. The step now has `continue-on-error`, since the report is
   also written to the step summary.
+- The "Build desktop pipeline" job: the third-party license generator rejected `@bdcode/kit` for
+  having no license file. The collector in `scripts/lib/third-party-licenses.ts` took
+  "first-party" to mean the `@t3tools/` scope alone, so this fork's own package looked like a
+  stranger's. The scope list now includes `@bdcode/`. Verified with a web build, which writes
+  `third-party-licenses.json` again.
 
 ## Fixed
 
@@ -44,6 +49,15 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   CI runner's entrypoint sets `umask 077` as hardening (this developer shell does too). Each now
   records the mode right after writing and asserts it is unchanged, which is what the test means:
   startup does not chmod its target. The file passes in full under `077` and `022`.
+- The same build rejected `@img/sharp-libvips-linux-x64@1.3.4`, a prebuilt binary that sharp installs
+  on Linux and that ships no license file; upstream's config has no override for it. The override
+  points at `apps/web/licenses/LICENSE.sharp-libvips-linux-x64.md`, which reproduces the licensing
+  table from the package's own README and names the license it declares, `LGPL-3.0-or-later`. The
+  wording is the package's, not ours; the owner may want to read it once.
+- `packages/provider-pi/src/server/mcpExtensionSource.test.ts`, "T3's full extension registers the
+  gateway with the token read from the environment". The extension source registers a service-tier
+  command through `pi.registerCommand`; this test's stand-in `pi` object never gained that method,
+  although the other test kit has it. The stand-in now does. The test fails on the untouched base.
 
 ## Skipped, cause not yet found
 
@@ -59,12 +73,15 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   the original codex thread") and `OrchestratorReplayRecovery.integration.test.ts` ("resumes a
   provider-native Codex thread after recreating the orchestrator runtime"). The scenario runner's
   `await_thread_idle` step in `OrchestratorScenario.ts` reports a run still in status `starting` with
-  no pending requests. `MuseReplayFixtures` "simple/muse" fails the same way on the untouched base,
-  locally and outside CI; the recovery test was already known there. Not skipped: ten tests should not
+  no pending requests. `MuseReplayFixtures` "simple/muse" and the merge-back test fail the same way
+  on the untouched base, locally and outside CI; the recovery test was already known there. Not
+  skipped: ten tests should not
   disappear before the cause is known, because a turn that never leaves `starting` would be serious
   in the app. Next action: a read-only scout finds what the run waits on in those three harnesses and
   why the other providers' replays (Kiro's fifteen, for example) pass.
-- `Test Web 2` in CI run 46266603936 died with an unhandled rejection inside vitest's browser mocker
-  ("There was an error when mocking a module") while serving a mocked module to a page; the run
-  printed no summary. It may be flaky. Next action: read the same shard in the next run before
-  changing anything.
+- `Test Web 1` and `Test Web 2` in CI run 46266603936 both died with an unhandled rejection inside
+  vitest's browser mocker ("There was an error when mocking a module") while serving a mocked module
+  to a page; neither run printed a summary, and both pass locally. So it is the runners, not a
+  flake. Next action: a read-only scout finds what the mocker fails to resolve there, starting from
+  the differences between the runner image and a developer machine (umask `077`, a single-user
+  container, four shared CPUs), and proposes the smallest fix.
