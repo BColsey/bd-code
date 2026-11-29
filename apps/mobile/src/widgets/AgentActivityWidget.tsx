@@ -181,6 +181,7 @@ export function AgentActivityWidget(
             lineLimit(1),
           ]}
         >
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
           {summary || (accessory ? "BD Code" : "")}
         </Text>
         <Spacer minLength={0} />

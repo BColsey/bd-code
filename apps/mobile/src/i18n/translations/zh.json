@@ -3413,6 +3413,37 @@
     },
     "。"
   ],
+  "525a1961725bfe48": "Inference",
+  "16bc6f6dc21e6167": "请选择一个已连接的环境。",
+  "0fe6b9fa9a8d0607": "Add, edit and link inference servers in web or desktop Settings → Inference.",
+  "d4594b7c3257ddf9": "No inference servers registered.",
+  "9ea0945710fdb453": "No models reported.",
+  "0f2bab6cba839c2a": "Not checked yet.",
+  "e3b1654ed2b55974": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ", overdue"
+  ],
+  "407f9490dd8d1855": "Reports cached tokens: yes",
+  "064d1a5e48260056": "Reports cached tokens: unknown",
+  "ca6deaf3da2674d0": [
+    "Last request ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " at",
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
   "95ee62a0d6968b89": "发送消息",
   "1ad8b2750f0d2b17": "{returnKey} 发送消息。{shiftReturn} 插入新行。",
   "92390c8eef972ca0": "插入新行",
@@ -3542,7 +3573,6 @@
   "b46719458afa1eee": "无法打开登录页面。",
   "d756e57baebe52af": "隐藏账户邮箱",
   "acab38d4d065c020": "显示账户邮箱",
-  "16bc6f6dc21e6167": "请选择一个已连接的环境。",
   "229961ee1c32a532": "权限受限",
   "7cc151a4ae532ee7": "在网页端或桌面端的设置中配置支持应用内登录的提供方。",
   "e91a8efa0de1b737": [
@@ -3562,7 +3592,6 @@
   "1be65659f947b808": "没有与“{query}”匹配的设置。",
   "1cf216566c1ee064": "不可用的项目",
   "2632f324dc2d9c48": "智能体",
-  "525a1961725bfe48": "Inference",
   "58058320796d28f6": "代码",
   "2a546119bf3879ee": "归档",
   "e1d918265a01d82f": "每次运行新建会话",
@@ -4672,6 +4701,8 @@
   "dd83da696367a07f": "重试音频",
   "5cb179f8751a59f6": "播放音频",
   "df880341ff5855a4": "不可用 · 轻点播放以重试",
+  "de86ca8d40dcbddb": "Last request",
+  "ed699eb9efa53865": "Measured by M3's gateway",
   "c789ca71fee32889": "Markdown 图片",
   "b544b6d03b40aa09": "图片不可用。{detail}",
   "280c97ea2a4db41e": "正在加载图片…",
@@ -5105,6 +5136,49 @@
   "e4b6c8eab1e48ee2": "显示账户标签",
   "1f76510e608a9292": "正在使用…",
   "fd121a8a212b5242": "此连接无法管理提供方账户。",
+  "9ec6fe84dc63a014": "Past {window}",
+  "fdca490e37695311": "Local compute",
+  "ca142d439fa0ff9c": "This connection cannot read local compute usage.",
+  "0df13dc7314c1ae8": [
+    "No requests through M3 in the last",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "a5a3249b8a7dcd77": "This environment could not report local compute usage.",
+  "5d1b3adfbe6c1dcf": [
+    "(",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " failed)"
+  ],
+  "9f51edac853e5ba4": [
+    " · prompt ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · cached ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " · output ",
+    {
+      "i": 3,
+      "k": "_gt_value_3",
+      "v": "v"
+    }
+  ],
   "43e655305262c0c7": "费用",
   "88151c994a23d697": "token",
   "e59972943b073c66": "限制",

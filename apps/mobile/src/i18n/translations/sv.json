@@ -3417,6 +3417,37 @@
     },
     " när du skickar."
   ],
+  "525a1961725bfe48": "Inference",
+  "16bc6f6dc21e6167": "Välj en ansluten miljö.",
+  "0fe6b9fa9a8d0607": "Add, edit and link inference servers in web or desktop Settings → Inference.",
+  "d4594b7c3257ddf9": "No inference servers registered.",
+  "9ea0945710fdb453": "No models reported.",
+  "0f2bab6cba839c2a": "Not checked yet.",
+  "e3b1654ed2b55974": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ", overdue"
+  ],
+  "407f9490dd8d1855": "Reports cached tokens: yes",
+  "064d1a5e48260056": "Reports cached tokens: unknown",
+  "ca6deaf3da2674d0": [
+    "Last request ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " at",
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
   "95ee62a0d6968b89": "Skicka meddelande",
   "1ad8b2750f0d2b17": "{returnKey} skickar meddelandet. {shiftReturn} infogar en ny rad.",
   "92390c8eef972ca0": "Infoga ny rad",
@@ -3546,7 +3577,6 @@
   "b46719458afa1eee": "Kunde inte öppna inloggningssidan.",
   "d756e57baebe52af": "Döljer kontots e-postadress",
   "acab38d4d065c020": "Visar kontots e-postadress",
-  "16bc6f6dc21e6167": "Välj en ansluten miljö.",
   "229961ee1c32a532": "Begränsade behörigheter",
   "7cc151a4ae532ee7": "Konfigurera en leverantör med inloggning i appen under Inställningar på webben eller skrivbordet.",
   "e91a8efa0de1b737": [
@@ -3566,7 +3596,6 @@
   "1be65659f947b808": "Inga inställningar matchar ”{query}”.",
   "1cf216566c1ee064": "Projektet är inte tillgängligt",
   "2632f324dc2d9c48": "Agenter",
-  "525a1961725bfe48": "Inference",
   "58058320796d28f6": "Kod",
   "2a546119bf3879ee": "Arkiv",
   "e1d918265a01d82f": "Ny tråd vid varje körning",
@@ -4689,6 +4718,8 @@
   "dd83da696367a07f": "Försök spela ljudet igen",
   "5cb179f8751a59f6": "Spela upp ljudet",
   "df880341ff5855a4": "Inte tillgängligt · tryck på spela för att försöka igen",
+  "de86ca8d40dcbddb": "Last request",
+  "ed699eb9efa53865": "Measured by M3's gateway",
   "c789ca71fee32889": "Markdown-bild",
   "b544b6d03b40aa09": "Bilden är inte tillgänglig. {detail}",
   "280c97ea2a4db41e": "Läser in bild…",
@@ -5121,6 +5152,49 @@
   "e4b6c8eab1e48ee2": "Visa kontoetikett",
   "1f76510e608a9292": "Använder…",
   "fd121a8a212b5242": "Den här anslutningen kan inte hantera leverantörskonton.",
+  "9ec6fe84dc63a014": "Past {window}",
+  "fdca490e37695311": "Local compute",
+  "ca142d439fa0ff9c": "This connection cannot read local compute usage.",
+  "0df13dc7314c1ae8": [
+    "No requests through M3 in the last",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "a5a3249b8a7dcd77": "This environment could not report local compute usage.",
+  "5d1b3adfbe6c1dcf": [
+    "(",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " failed)"
+  ],
+  "9f51edac853e5ba4": [
+    " · prompt ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · cached ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " · output ",
+    {
+      "i": 3,
+      "k": "_gt_value_3",
+      "v": "v"
+    }
+  ],
   "43e655305262c0c7": "Kostnad",
   "88151c994a23d697": "Token",
   "e59972943b073c66": "Gränser",

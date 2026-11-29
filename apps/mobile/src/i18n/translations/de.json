@@ -3416,6 +3416,37 @@
     },
     " gedrückt."
   ],
+  "525a1961725bfe48": "Inference",
+  "16bc6f6dc21e6167": "Wähle eine verbundene Umgebung.",
+  "0fe6b9fa9a8d0607": "Add, edit and link inference servers in web or desktop Settings → Inference.",
+  "d4594b7c3257ddf9": "No inference servers registered.",
+  "9ea0945710fdb453": "No models reported.",
+  "0f2bab6cba839c2a": "Not checked yet.",
+  "e3b1654ed2b55974": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ", overdue"
+  ],
+  "407f9490dd8d1855": "Reports cached tokens: yes",
+  "064d1a5e48260056": "Reports cached tokens: unknown",
+  "ca6deaf3da2674d0": [
+    "Last request ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " at",
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
   "95ee62a0d6968b89": "Nachricht senden",
   "1ad8b2750f0d2b17": "{returnKey} sendet die Nachricht. {shiftReturn} fügt eine neue Zeile ein.",
   "92390c8eef972ca0": "Neue Zeile einfügen",
@@ -3545,7 +3576,6 @@
   "b46719458afa1eee": "Die Anmeldeseite konnte nicht geöffnet werden.",
   "d756e57baebe52af": "Blendet die Konto-E-Mail aus",
   "acab38d4d065c020": "Zeigt die Konto-E-Mail an",
-  "16bc6f6dc21e6167": "Wähle eine verbundene Umgebung.",
   "229961ee1c32a532": "Eingeschränkte Berechtigungen",
   "7cc151a4ae532ee7": "Konfiguriere einen Anbieter mit In-App-Anmeldung in den Einstellungen im Web oder auf dem Desktop.",
   "e91a8efa0de1b737": [
@@ -3565,7 +3595,6 @@
   "1be65659f947b808": "Keine Einstellungen für „{query}“ gefunden.",
   "1cf216566c1ee064": "Projekt nicht verfügbar",
   "2632f324dc2d9c48": "Agenten",
-  "525a1961725bfe48": "Inference",
   "58058320796d28f6": "Code",
   "2a546119bf3879ee": "Archivieren",
   "e1d918265a01d82f": "Neuer Thread bei jeder Ausführung",
@@ -4689,6 +4718,8 @@
   "dd83da696367a07f": "Audio erneut versuchen",
   "5cb179f8751a59f6": "Audio abspielen",
   "df880341ff5855a4": "Nicht verfügbar · tippe auf Abspielen, um es erneut zu versuchen",
+  "de86ca8d40dcbddb": "Last request",
+  "ed699eb9efa53865": "Measured by M3's gateway",
   "c789ca71fee32889": "Markdown-Bild",
   "b544b6d03b40aa09": "Bild nicht verfügbar. {detail}",
   "280c97ea2a4db41e": "Bild wird geladen…",
@@ -5121,6 +5152,49 @@
   "e4b6c8eab1e48ee2": "Kontobezeichnung anzeigen",
   "1f76510e608a9292": "Wird verwendet…",
   "fd121a8a212b5242": "Diese Verbindung kann keine Anbieterkonten verwalten.",
+  "9ec6fe84dc63a014": "Past {window}",
+  "fdca490e37695311": "Local compute",
+  "ca142d439fa0ff9c": "This connection cannot read local compute usage.",
+  "0df13dc7314c1ae8": [
+    "No requests through M3 in the last",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "a5a3249b8a7dcd77": "This environment could not report local compute usage.",
+  "5d1b3adfbe6c1dcf": [
+    "(",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " failed)"
+  ],
+  "9f51edac853e5ba4": [
+    " · prompt ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " · cached ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " · output ",
+    {
+      "i": 3,
+      "k": "_gt_value_3",
+      "v": "v"
+    }
+  ],
   "43e655305262c0c7": "Kosten",
   "88151c994a23d697": "Tokens",
   "e59972943b073c66": "Limits",
