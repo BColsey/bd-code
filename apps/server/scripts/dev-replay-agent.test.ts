@@ -16,6 +16,8 @@ interface AgentMessage {
       readonly sessionUpdate?: string;
       readonly toolCallId?: string;
       readonly status?: string;
+      readonly stopReason?: string;
+      readonly error?: { readonly code?: number; readonly message?: string };
     };
   };
   readonly result?: { readonly sessionId?: string; readonly stopReason?: string };
@@ -101,6 +103,28 @@ describe("dev replay agent", () => {
     );
     expect(updates).toContain("agent_message_chunk");
     expect(updates).not.toContain("available_commands_update");
+  });
+
+  it("replays one 429 turn followed by a normal turn", async () => {
+    const prompt = (sessionId: string) => ({ method: "session/prompt", params: { sessionId } });
+    const { received, sessionId } = await talkToAgent([
+      () => ({ method: "session/new", params: { cwd: "/tmp" } }),
+      (current) => ({
+        method: "session/set_model",
+        params: { sessionId: current, modelId: "rate-limited" },
+      }),
+      prompt,
+      prompt,
+    ]);
+    const errorUpdate = received.find(
+      (message) =>
+        message.params?.update?.stopReason === "error" &&
+        message.params.update.error?.message ===
+          '429: {"code":"1302","message":"Rate limit reached for requests"}',
+    );
+    expect(errorUpdate?.params?.update?.error?.code).toBe(1302);
+    expect(received.at(-1)?.result?.stopReason).toBe("end_turn");
+    expect(sessionId).not.toBe("");
   });
 
   it("keeps permission requests and the recorded stop reason in order", () => {

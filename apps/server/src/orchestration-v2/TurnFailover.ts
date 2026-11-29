@@ -11,7 +11,9 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Random from "effect/Random";
 
+import { makeProviderRetryTurnItem } from "@t3tools/provider-core/server/failure";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -19,12 +21,14 @@ import { isNativeMaintenanceCommand } from "./CommandPolicy.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProviderSwitchService from "./ProviderSwitchService.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
+import * as ProviderCooldown from "./ProviderCooldown.ts";
 import {
   isCapacityFailure,
   isFallbackTargetUsable,
   nextAttempt,
   resolveChain,
 } from "./TurnFailoverPolicy.ts";
+import { retryDelayMs, retryFirstFailureAt, retryPlan } from "./TurnRetryPolicy.ts";
 import { TurnFailoverService, type TurnFailoverRootRunInput } from "./TurnFailoverService.ts";
 
 const describeSelection = (selection: ModelSelection): string =>
@@ -44,11 +48,12 @@ export const layer = Layer.effect(
     const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
     const eventSink = yield* EventSink.EventSinkV2;
     const ids = yield* IdAllocator.IdAllocatorV2;
+    const cooldown = yield* ProviderCooldown.ProviderCooldown;
 
     // Per-notice helper already covered by the enclosing operation's span.
     const writeNotice = Effect.fnUntraced(function* (input: {
       readonly run: OrchestrationV2Run;
-      readonly marker: OrchestrationV2Failover;
+      readonly title: string;
       readonly message: string;
     }) {
       const now = yield* DateTime.now;
@@ -74,10 +79,7 @@ export const layer = Layer.effect(
               // EventSink allocates the real position, after the run's existing items.
               ordinal: 0,
               status: "completed",
-              title:
-                input.marker.mode === "create_with_handoff"
-                  ? "Moving to a fallback model"
-                  : "Retrying with a fallback model",
+              title: input.title,
               startedAt: now,
               completedAt: now,
               updatedAt: now,
@@ -92,8 +94,29 @@ export const layer = Layer.effect(
 
     const afterRootRun = Effect.fn("TurnFailover.afterRootRun")(
       function* (input: TurnFailoverRootRunInput) {
+        if (input.run.retry !== undefined && input.terminal.status !== "failed") {
+          yield* writeNotice({
+            run: input.run,
+            title:
+              input.terminal.status === "completed"
+                ? "Provider recovered"
+                : "Provider retry stopped",
+            message:
+              input.terminal.status === "completed"
+                ? `${input.run.providerInstanceId} accepted the retried request.`
+                : "The scheduled provider retry was stopped.",
+          });
+        }
         if (input.producedWork || input.terminal.status !== "failed") return;
-        if (!isCapacityFailure(input.terminal)) return;
+        if (!isCapacityFailure(input.terminal)) {
+          if (input.run.retry !== undefined)
+            yield* writeNotice({
+              run: input.run,
+              title: "Provider retry failed",
+              message: "The retried request failed; no further rate-limit retries will run.",
+            });
+          return;
+        }
         const enabled = yield* settings.getSettings.pipe(Effect.orElseSucceed(() => null));
         if (enabled === null) return;
         const projection = yield* threads.getThreadRecords(
@@ -110,10 +133,113 @@ export const layer = Layer.effect(
           (message) => message.id === run.userMessageId,
         );
         if (sourceMessage === undefined || isNativeMaintenanceCommand(sourceMessage)) return;
+        const now = yield* DateTime.now;
+        const random = yield* Random.next;
+        const firstFailureAt = retryFirstFailureAt(run, projection.runs);
+        const retry = retryPlan({
+          terminal: input.terminal,
+          retry: run.retry,
+          rateLimitRetries: enabled.rateLimitRetries,
+          rateLimitMaxWaitSeconds: enabled.rateLimitMaxWaitSeconds,
+          firstFailureAt,
+          now,
+          random: () => random,
+        });
+        if (
+          retry !== undefined &&
+          run.providerThreadId !== null &&
+          input.terminal.failure !== null
+        ) {
+          const retryMarker = {
+            attempt: retry.attempt,
+            maxAttempts: retry.maxAttempts,
+            notBefore: retry.notBefore,
+            ofRunId: run.id,
+          } as const;
+          const retryDelayMsValue = retry.type === "schedule" ? retry.delayMs : null;
+          const retryItem = makeProviderRetryTurnItem({
+            driver: input.terminal.driver,
+            threadId: run.threadId,
+            runId: run.id,
+            nodeId: run.rootNodeId,
+            providerThreadId: run.providerThreadId,
+            providerTurnId: input.terminal.providerTurnId,
+            itemOrdinal: input.terminal.failureItemOrdinal,
+            failure: input.terminal.failure,
+            retry: {
+              attempt: retry.attempt,
+              maxAttempts: retry.maxAttempts,
+              retryDelayMs: retryDelayMsValue,
+            },
+            status: "completed",
+            startedAt: now,
+            updatedAt: now,
+          });
+          yield* eventSink.write({
+            events: [
+              {
+                id: yield* ids.allocate.event({ threadId: run.threadId }),
+                type: "turn-item.updated",
+                threadId: run.threadId,
+                runId: run.id,
+                ...(run.rootNodeId === null ? {} : { nodeId: run.rootNodeId }),
+                providerInstanceId: run.providerInstanceId,
+                occurredAt: now,
+                payload: { ...retryItem, title: "Provider retry scheduled" },
+              },
+            ],
+          });
+          const retryMessage =
+            retry.type === "schedule"
+              ? `${run.providerInstanceId} rate-limited the request. Retrying in ${Math.ceil(retry.delayMs / 1_000)} s (${retry.attempt} of ${retry.maxAttempts}).`
+              : `${run.providerInstanceId} rate-limited the request. Retrying at ${DateTime.formatIso(retry.notBefore).slice(11, 19)} when its limit resets.`;
+          yield* writeNotice({
+            run,
+            title: "Retrying rate-limited request",
+            message: retryMessage,
+          });
+          yield* cooldown.cool({
+            providerInstanceId: run.providerInstanceId,
+            notBefore: retry.notBefore,
+          });
+          yield* threads.dispatch({
+            type: "message.dispatch",
+            commandId: CommandId.make(`command:turn-retry:${run.id}:${retry.attempt}`),
+            threadId: input.threadId,
+            messageId: run.userMessageId,
+            text: sourceMessage.text,
+            ...(sourceMessage.context === undefined ? {} : { context: sourceMessage.context }),
+            attachments: sourceMessage.attachments,
+            modelSelection: run.modelSelection,
+            dispatchMode: { type: "start_immediately" },
+            createdBy: "agent",
+            creationSource: "server",
+            retry: retryMarker,
+            ...(run.failover === undefined ? {} : { failover: run.failover }),
+          });
+          return;
+        }
+        if (enabled.rateLimitRetries > 0) {
+          yield* cooldown.cool({
+            providerInstanceId: run.providerInstanceId,
+            notBefore: DateTime.add(now, {
+              milliseconds: retryDelayMs(1, () => random),
+            }),
+          });
+        }
         const rootSelection = run.failover?.rootSelection ?? run.modelSelection;
         const chain = resolveChain(enabled, rootSelection);
         const firstTarget = nextAttempt(run, enabled);
-        if (firstTarget === undefined) return;
+        if (firstTarget === undefined) {
+          if (run.retry !== undefined)
+            yield* writeNotice({
+              run,
+              title: "Provider retry failed",
+              message:
+                "The rate-limit retry budget is exhausted and no fallback model is available.",
+            });
+          return;
+        }
         const firstAttempt = run.failover?.attempt ?? 0;
         const reason =
           input.terminal.failure.class === "usage_limit" ? "hit its usage limit" : "was overloaded";
@@ -153,7 +279,10 @@ export const layer = Layer.effect(
           const progress = `(${attempt + 1} of ${chain.length})`;
           yield* writeNotice({
             run,
-            marker,
+            title:
+              transition.type === "create_with_handoff"
+                ? "Moving to a fallback model"
+                : "Retrying with a fallback model",
             message:
               transition.type === "create_with_handoff"
                 ? `Moving this thread to ${describeSelection(target)} ${progress}.`

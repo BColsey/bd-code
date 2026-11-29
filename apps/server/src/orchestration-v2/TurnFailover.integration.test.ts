@@ -7,6 +7,7 @@ import {
   type OrchestrationV2ProviderSession,
   type OrchestrationV2ProviderThread,
   type ServerProvider,
+  type ServerSettings,
   MessageId,
   ProjectId,
   ProviderDriverKind,
@@ -24,10 +25,12 @@ import * as Effect from "effect/Effect";
 import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
+import { TestClock } from "effect/testing";
 
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as EffectWorker from "./EffectWorker.ts";
 import * as Orchestrator from "./Orchestrator.ts";
+import * as ProviderCooldown from "./ProviderCooldown.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
@@ -54,6 +57,8 @@ interface TestAdapterInput {
   readonly capturedTurns: Ref.Ref<ReadonlyArray<CapturedTurn>>;
   readonly response?: string;
   readonly failure?: OrchestrationV2ProviderFailure;
+  readonly failuresByRunOrdinal?: ReadonlyMap<number, OrchestrationV2ProviderFailure>;
+  readonly failingThreadId?: ThreadId;
   readonly failedRunOrdinals?: ReadonlySet<number>;
   readonly interruptedRunOrdinals?: ReadonlySet<number>;
   readonly workOnFailureRunOrdinals?: ReadonlySet<number>;
@@ -128,7 +133,13 @@ function makeTestAdapter(input: TestAdapterInput): ProviderAdapter.ProviderAdapt
                 `provider-turn:${input.instanceId}:${turnInput.runOrdinal}`,
               );
               const interrupted = input.interruptedRunOrdinals?.has(turnInput.runOrdinal) === true;
-              const failed = input.failedRunOrdinals?.has(turnInput.runOrdinal) === true;
+              const failure =
+                input.failuresByRunOrdinal?.get(turnInput.runOrdinal) ?? input.failure;
+              const failed =
+                (input.failingThreadId === undefined ||
+                  input.failingThreadId === turnInput.threadId) &&
+                (input.failedRunOrdinals?.has(turnInput.runOrdinal) === true ||
+                  input.failuresByRunOrdinal?.has(turnInput.runOrdinal) === true);
               const status = interrupted ? "interrupted" : failed ? "failed" : "completed";
               yield* PubSub.publish(events, {
                 type: "provider_turn.updated",
@@ -213,7 +224,7 @@ function makeTestAdapter(input: TestAdapterInput): ProviderAdapter.ProviderAdapt
                     runOrdinal: turnInput.runOrdinal,
                     status: "failed",
                     failure:
-                      input.failure ??
+                      failure ??
                       makeProviderFailure({
                         class: "provider_error",
                         message: "Simulated capacity failure.",
@@ -282,16 +293,28 @@ const makeProviderInstances = (available: ReadonlySet<ProviderInstanceId>) => ({
     ),
 });
 
-interface ScenarioInput {
+interface ScenarioInput<R = never> {
   readonly name: string;
   readonly chain: ReadonlyArray<ModelSelection>;
   readonly adapters: ReadonlyArray<TestAdapterInput>;
   readonly automaticRuns: number;
   readonly available?: ReadonlySet<ProviderInstanceId>;
   readonly plainFollowup?: boolean;
+  readonly retrySettings?: Pick<ServerSettings, "rateLimitRetries" | "rateLimitMaxWaitSeconds">;
+  readonly exercise?: (input: {
+    readonly orchestrator: Orchestrator.OrchestratorV2["Service"];
+    readonly worker: EffectWorker.OrchestrationEffectWorkerV2["Service"];
+    readonly cooldown: ProviderCooldown.ProviderCooldown["Service"];
+    readonly threadId: ThreadId;
+    readonly projectId: ProjectId;
+  }) => Effect.Effect<
+    void,
+    Orchestrator.OrchestratorV2Error | EffectWorker.OrchestrationEffectWorkerError,
+    R
+  >;
 }
 
-const runScenario = (input: ScenarioInput) =>
+const runScenario = <R = never>(input: ScenarioInput<R>) =>
   Effect.gen(function* () {
     const cwd = yield* checkpointWorkspace(`turn-failover-${input.name}`);
     const threadId = ThreadId.make(`thread:turn-failover:${input.name}`);
@@ -312,6 +335,9 @@ const runScenario = (input: ScenarioInput) =>
       {
         serverSettings: {
           modelFallbackChains: { [modelFallbackChainKey(PRIMARY_MODEL)]: input.chain },
+          rateLimitRetries: 0,
+          rateLimitMaxWaitSeconds: 1,
+          ...input.retrySettings,
         },
         providerInstances: makeProviderInstances(
           input.available ?? new Set(input.adapters.map((adapter) => adapter.instanceId)),
@@ -321,6 +347,7 @@ const runScenario = (input: ScenarioInput) =>
     return yield* Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const cooldown = yield* ProviderCooldown.ProviderCooldown;
       yield* orchestrator.dispatch({
         type: "thread.create",
         commandId: CommandId.make(`create:${input.name}`),
@@ -358,6 +385,9 @@ const runScenario = (input: ScenarioInput) =>
         createdBy: "user",
         creationSource: "web",
       });
+      if (input.exercise !== undefined) {
+        yield* input.exercise({ orchestrator, worker, cooldown, threadId, projectId });
+      }
       for (let ordinal = 1; ordinal <= input.automaticRuns; ordinal++) {
         yield* waitForRun(ordinal);
       }
@@ -667,6 +697,390 @@ describe("orchestration v2 turn failover", () => {
       });
       assert.deepEqual(projection.runs[1]?.modelSelection, TERTIARY_MODEL);
       assert.equal(projection.runs[1]?.failover?.attempt, 1);
+    }),
+  );
+});
+
+const scheduledRun = (
+  orchestrator: Orchestrator.OrchestratorV2["Service"],
+  threadId: ThreadId,
+  ordinal: number,
+) =>
+  orchestrator
+    .streamStoredEventsFrom({ threadId, afterSequence: 0, eventType: "run.created" })
+    .pipe(
+      Stream.filter(
+        ({ event }) => event.type === "run.created" && event.payload.ordinal === ordinal,
+      ),
+      Stream.runHead,
+    );
+
+const settledRun = (
+  orchestrator: Orchestrator.OrchestratorV2["Service"],
+  threadId: ThreadId,
+  ordinal: number,
+) =>
+  orchestrator
+    .streamStoredEventsFrom({ threadId, afterSequence: 0, eventType: "run.updated" })
+    .pipe(
+      Stream.filter(
+        ({ event }) =>
+          event.type === "run.updated" &&
+          event.payload.ordinal === ordinal &&
+          ["completed", "failed", "interrupted", "cancelled"].includes(event.payload.status),
+      ),
+      Stream.runHead,
+    );
+
+const rateLimit = makeProviderFailure({
+  class: "provider_error",
+  message: "HTTP 429: Rate limit reached for requests",
+  retryable: true,
+});
+
+const retrySettings = { rateLimitRetries: 1, rateLimitMaxWaitSeconds: 120 };
+
+const retryAdapter = (capturedTurns: Ref.Ref<ReadonlyArray<CapturedTurn>>): TestAdapterInput => ({
+  instanceId: PRIMARY,
+  driver: REPLAY_DRIVER,
+  capabilities: CodexProviderCapabilitiesV2,
+  capturedTurns,
+  failure: rateLimit,
+  failedRunOrdinals: new Set([1]),
+});
+
+describe("orchestration v2 rate-limit retries", () => {
+  it.effect("schedules a same-message retry once without waiting inside dispatch", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const projection = yield* runScenario({
+        name: "retry-success",
+        chain: [],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [retryAdapter(captured)],
+        exercise: ({ orchestrator, worker, threadId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* scheduledRun(orchestrator, threadId, 2);
+            const pending = yield* orchestrator.getThreadProjection(threadId);
+            const first = pending.runs.find((run) => run.ordinal === 1)!;
+            const next = pending.runs.find((run) => run.ordinal === 2)!;
+            assert.equal(next.status, "starting");
+            assert.equal(next.retry?.attempt, 1);
+            assert.deepEqual(next.modelSelection, first.modelSelection);
+            assert.lengthOf(yield* Ref.get(captured), 1);
+            const replay = yield* orchestrator.dispatch({
+              type: "message.dispatch",
+              commandId: CommandId.make(`command:turn-retry:${first.id}:1`),
+              threadId,
+              messageId: first.userMessageId,
+              text: "Do the work.",
+              attachments: [],
+              dispatchMode: { type: "start_immediately" },
+              createdBy: "agent",
+              creationSource: "server",
+              modelSelection: first.modelSelection,
+              retry: next.retry,
+            });
+            assert.isTrue(replay.replayed);
+            yield* TestClock.adjust("3 seconds");
+            yield* worker.drain();
+            yield* settledRun(orchestrator, threadId, 2);
+          }),
+      });
+      assert.lengthOf(yield* Ref.get(captured), 2);
+      assert.equal(projection.runs[1]?.status, "completed");
+      assert.lengthOf(
+        projection.turnItems.filter((item) => item.type === "user_message"),
+        1,
+      );
+      assert.isTrue(
+        projection.turnItems.some((item) => item.type === "error" && item.retry?.attempt === 1),
+      );
+      assert.isFalse(
+        projection.turnItems.some((item) => item.type === "error" && item.status === "running"),
+      );
+    }),
+  );
+
+  it.effect("Stop cancels a scheduled retry before the provider starts it", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const projection = yield* runScenario({
+        name: "retry-stop",
+        chain: [],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [retryAdapter(captured)],
+        exercise: ({ orchestrator, worker, threadId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* scheduledRun(orchestrator, threadId, 2);
+            const pending = yield* orchestrator.getThreadProjection(threadId);
+            const retry = pending.runs.find((run) => run.ordinal === 2)!;
+            yield* orchestrator.dispatch({
+              type: "run.interrupt",
+              commandId: CommandId.make("stop:retry"),
+              threadId,
+              runId: retry.id,
+            });
+            const stopped = yield* orchestrator.getThreadProjection(threadId);
+            assert.equal(stopped.runs.find((run) => run.id === retry.id)?.status, "interrupted");
+            yield* TestClock.adjust("3 seconds");
+            yield* worker.drain();
+          }),
+      });
+      assert.lengthOf(yield* Ref.get(captured), 1);
+      assert.equal(projection.runs[1]?.status, "interrupted");
+      assert.isTrue(
+        projection.turnItems.some(
+          (item) => item.type === "run_interrupt_result" && item.title === "Provider retry stopped",
+        ),
+      );
+    }),
+  );
+
+  it.effect("a second thread shares the cooldown without blocking Stop", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      yield* runScenario({
+        name: "retry-cooldown",
+        chain: [],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [
+          {
+            ...retryAdapter(captured),
+            failingThreadId: ThreadId.make("thread:turn-failover:retry-cooldown"),
+          },
+        ],
+        exercise: ({ orchestrator, worker, threadId, projectId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* scheduledRun(orchestrator, threadId, 2);
+            const second = ThreadId.make("thread:retry-cooldown:second");
+            yield* orchestrator.dispatch({
+              type: "thread.create",
+              commandId: CommandId.make("create:cooldown-second"),
+              threadId: second,
+              projectId,
+              createdBy: "user",
+              creationSource: "web",
+              title: "Second",
+              modelSelection: PRIMARY_MODEL,
+              runtimeMode: "full-access",
+              interactionMode: "default",
+              branch: null,
+              worktreePath: null,
+            });
+            yield* orchestrator.dispatch({
+              type: "message.dispatch",
+              commandId: CommandId.make("message:cooldown-second"),
+              threadId: second,
+              messageId: MessageId.make("message:cooldown-second"),
+              text: "Second work.",
+              attachments: [],
+              dispatchMode: { type: "start_immediately" },
+              createdBy: "user",
+              creationSource: "web",
+            });
+            const waiting = yield* orchestrator.getThreadProjection(second);
+            assert.equal(waiting.runs[0]?.status, "starting");
+            assert.isTrue(
+              waiting.turnItems.some(
+                (item) => item.type === "system_notice" && item.message.startsWith("Waiting for"),
+              ),
+            );
+            yield* worker.drain();
+            assert.lengthOf(yield* Ref.get(captured), 1);
+            yield* TestClock.adjust("3 seconds");
+            yield* worker.drain();
+            yield* settledRun(orchestrator, second, 1);
+            yield* settledRun(orchestrator, threadId, 2);
+            const finished = yield* orchestrator.getThreadProjection(second);
+            assert.equal(finished.runs[0]?.status, "completed");
+            assert.lengthOf(yield* Ref.get(captured), 3);
+          }),
+      });
+    }),
+  );
+
+  it.effect("cooldown extensions also hold queued starts, and Stop remains responsive", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const projection = yield* runScenario({
+        name: "retry-extended-queue",
+        chain: [],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [retryAdapter(captured)],
+        exercise: ({ orchestrator, threadId, cooldown }) =>
+          Effect.gen(function* () {
+            yield* scheduledRun(orchestrator, threadId, 2);
+            yield* cooldown.cool({
+              providerInstanceId: PRIMARY,
+              notBefore: DateTime.add(yield* DateTime.now, { seconds: 10 }),
+            });
+            yield* orchestrator.dispatch({
+              type: "message.dispatch",
+              commandId: CommandId.make("message:cooldown-queued"),
+              threadId,
+              messageId: MessageId.make("message:cooldown-queued"),
+              text: "Queued work.",
+              attachments: [],
+              dispatchMode: { type: "queue_after_active" },
+              createdBy: "user",
+              creationSource: "web",
+            });
+            yield* TestClock.adjust("3 seconds");
+            const waiting = yield* orchestrator.getThreadProjection(threadId);
+            assert.lengthOf(yield* Ref.get(captured), 1);
+            const retry = waiting.runs.find((run) => run.ordinal === 2)!;
+            assert.equal(retry.status, "starting");
+            yield* orchestrator.dispatch({
+              type: "run.interrupt",
+              commandId: CommandId.make("stop:extended-cooldown"),
+              threadId,
+              runId: retry.id,
+            });
+            yield* orchestrator.dispatch({
+              type: "queue.resume",
+              commandId: CommandId.make("resume:cooldown-queued"),
+              threadId,
+            });
+            assert.lengthOf(yield* Ref.get(captured), 1);
+            yield* TestClock.adjust("7 seconds");
+            yield* settledRun(orchestrator, threadId, 3);
+          }),
+      });
+      assert.lengthOf(yield* Ref.get(captured), 2);
+      assert.equal(projection.runs.find((run) => run.ordinal === 2)?.status, "interrupted");
+      assert.equal(projection.runs.find((run) => run.ordinal === 3)?.status, "completed");
+      const queuedRun = projection.runs.find((run) => run.ordinal === 3)!;
+      assert.isTrue(
+        projection.turnItems.some(
+          (item) =>
+            item.runId === queuedRun.id &&
+            item.type === "system_notice" &&
+            item.title === "Waiting for provider",
+        ),
+      );
+    }),
+  );
+
+  it.effect("a known reset schedules exactly one retry at its deadline", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const reset = DateTime.add(yield* DateTime.now, { seconds: 10 });
+      const projection = yield* runScenario({
+        name: "retry-reset",
+        chain: [],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [
+          {
+            ...retryAdapter(captured),
+            failure: makeProviderFailure({
+              class: "usage_limit",
+              message: "HTTP 429",
+              resetAt: DateTime.formatIso(reset),
+            }),
+          },
+        ],
+        exercise: ({ orchestrator, worker, threadId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* scheduledRun(orchestrator, threadId, 2);
+            const pending = yield* orchestrator.getThreadProjection(threadId);
+            assert.equal(
+              DateTime.toEpochMillis(pending.runs[1]!.retry!.notBefore),
+              DateTime.toEpochMillis(reset),
+            );
+            yield* TestClock.adjust("9 seconds");
+            yield* worker.drain();
+            assert.lengthOf(yield* Ref.get(captured), 1);
+            yield* TestClock.adjust("1 second");
+            yield* worker.drain();
+            yield* settledRun(orchestrator, threadId, 2);
+          }),
+      });
+      assert.equal(projection.runs[1]?.status, "completed");
+      assert.lengthOf(yield* Ref.get(captured), 2);
+    }),
+  );
+
+  it.effect("retries on a fallback preserve the original fallback chain", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const projection = yield* runScenario({
+        name: "retry-chain",
+        chain: [FALLBACK_MODEL, TERTIARY_MODEL],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [
+          { ...retryAdapter(captured), failedRunOrdinals: new Set([1, 2, 3, 4]) },
+          {
+            instanceId: TERTIARY,
+            driver: REPLAY_DRIVER,
+            capabilities: CodexProviderCapabilitiesV2,
+            capturedTurns: captured,
+          },
+        ],
+        exercise: ({ orchestrator, worker, threadId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            for (const ordinal of [2, 3, 4, 5]) {
+              yield* scheduledRun(orchestrator, threadId, ordinal);
+              yield* TestClock.adjust("3 seconds");
+              yield* worker.drain();
+              yield* settledRun(orchestrator, threadId, ordinal);
+            }
+          }),
+      });
+      assert.equal(projection.runs[4]?.status, "completed");
+      assert.deepEqual(projection.runs[4]?.modelSelection, TERTIARY_MODEL);
+      assert.deepEqual(projection.runs[3]?.failover?.rootSelection, PRIMARY_MODEL);
+      assert.lengthOf(
+        projection.turnItems.filter((item) => item.type === "user_message"),
+        1,
+      );
+    }),
+  );
+
+  it.effect("an authentication failure after a retry ends the loop", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const projection = yield* runScenario({
+        name: "retry-auth",
+        chain: [FALLBACK_MODEL],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [
+          {
+            ...retryAdapter(captured),
+            failuresByRunOrdinal: new Map([
+              [1, rateLimit],
+              [2, makeProviderFailure({ class: "permission_error", message: "Sign in required" })],
+            ]),
+          },
+        ],
+        exercise: ({ orchestrator, worker, threadId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* scheduledRun(orchestrator, threadId, 2);
+            yield* TestClock.adjust("3 seconds");
+            yield* worker.drain();
+            yield* settledRun(orchestrator, threadId, 2);
+          }),
+      });
+      assert.lengthOf(projection.runs, 2);
+      assert.equal(projection.runs[1]?.status, "failed");
+      assert.isTrue(
+        projection.turnItems.some(
+          (item) => item.type === "error" && item.failure.class === "permission_error",
+        ),
+      );
     }),
   );
 });

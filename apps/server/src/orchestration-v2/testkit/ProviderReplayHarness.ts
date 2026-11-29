@@ -70,6 +70,7 @@ import * as RuntimeRequestService from "../RuntimeRequestService.ts";
 import * as ThreadCommandExecutor from "../ThreadCommandExecutor.ts";
 import * as ThreadForkService from "../ThreadForkService.ts";
 import * as TurnFailover from "../TurnFailover.ts";
+import * as ProviderCooldown from "../ProviderCooldown.ts";
 import { ThreadWorktreeRestore } from "../../workspace/restoreMissingWorktree.ts";
 import {
   runOrchestratorV2Scenario,
@@ -302,7 +303,8 @@ export function layerWithRegistry<Error>(
   | EventSink.EventSinkV2
   | ProviderSessionManager.ProviderSessionManagerV2
   | CommandOutputRecorder.CommandOutputRecorder
-  | ThreadCommandExecutor.ThreadCommandExecutor,
+  | ThreadCommandExecutor.ThreadCommandExecutor
+  | ProviderCooldown.ProviderCooldown,
   Error | MigrationError | PlatformError.PlatformError | SqlError
 > {
   const layerServerConfig = Layer.effect(
@@ -552,6 +554,7 @@ export function layerWithRegistry<Error>(
         layerProviderSessionManagerProvided,
         layerProviderSwitchServiceProvided,
         layerRunExecutionServiceProvided,
+        ProviderCooldown.layer,
         layerServerSettings,
         TaskFolderStore.layer.pipe(Layer.provide(layerDatabase)),
         ThreadForkService.layer,
@@ -591,6 +594,7 @@ export function layerWithRegistry<Error>(
         layerThreadManagementProvided,
         layerProviderSwitchServiceProvided,
         layerEventSinkProvided,
+        ProviderCooldown.layer,
         layerServerSettings,
         layerProviderInstances,
         IdAllocator.layer,
@@ -611,6 +615,8 @@ export function layerWithRegistry<Error>(
         layerThreadManagementProvided,
         layerStores,
         layerTurnFailoverProvided,
+        ProviderCooldown.layer,
+        layerEventSinkProvided,
       ),
     ),
   );
@@ -627,6 +633,7 @@ export function layerWithRegistry<Error>(
     layerContinuationWorkerProvided,
     layerCommandOutputHubProvided,
     ThreadCommandExecutor.layer,
+    ProviderCooldown.layer,
   ).pipe(
     Layer.provide(ProviderTurnStartServiceTestkit.layer),
     Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
