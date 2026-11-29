@@ -16,6 +16,6 @@ fallback on another provider moves the thread with its context. Fallbacks do not
 that has already produced work.
 
 A provider can also report a usage limit with a reset time. When usage-limit recovery is enabled
-under [**Settings → Threads**](/settings/threads), the thread can resume itself at that reset time. This is separate from the short same-model backoff:
+under **Settings → Threads**, the thread can resume itself at that reset time. This is separate from the short same-model backoff:
 use **Rate limits** to change retries and waiting, and **Threads** to decide whether a limited
 thread should resume later.
