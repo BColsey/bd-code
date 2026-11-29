@@ -8197,34 +8197,35 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         waitMs > 0 &&
         waitMs <= settings.rateLimitMaxWaitSeconds * 1_000
       ) {
-        yield* emit(
-          events,
-          command,
-        )({
-          type: "turn-item.updated",
-          threadId: command.threadId,
-          providerInstanceId: modelSelection.instanceId,
-          occurredAt: now,
-          payload: {
-            id: TurnItemId.make(`turn-item:provider-cooldown:${command.commandId}`),
+        if (retry === undefined)
+          yield* emit(
+            events,
+            command,
+          )({
+            type: "turn-item.updated",
             threadId: command.threadId,
-            runId: null,
-            nodeId: null,
-            providerThreadId: null,
-            providerTurnId: null,
-            nativeItemRef: null,
-            parentItemId: null,
-            ordinal: yield* nextTurnItemOrdinal(projection),
-            status: "completed",
-            title: "Waiting for provider",
-            startedAt: now,
-            completedAt: now,
-            updatedAt: now,
-            type: "system_notice",
-            level: "info",
-            message: `Waiting for ${modelSelection.instanceId}: rate-limited, retrying at ${DateTime.formatIso(coolingUntil).slice(11, 19)}.`,
-          },
-        });
+            providerInstanceId: modelSelection.instanceId,
+            occurredAt: now,
+            payload: {
+              id: TurnItemId.make(`turn-item:provider-cooldown:${command.commandId}`),
+              threadId: command.threadId,
+              runId: null,
+              nodeId: null,
+              providerThreadId: null,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: yield* nextTurnItemOrdinal(projection),
+              status: "completed",
+              title: "Waiting for provider",
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+              type: "system_notice",
+              level: "info",
+              message: `Waiting for ${modelSelection.instanceId}: rate-limited, retrying at ${DateTime.formatIso(coolingUntil).slice(11, 19)} UTC.`,
+            },
+          });
         // Delay the outbox start, never the command lock: Stop must remain available.
         providerStartNotBefore =
           providerStartNotBefore === undefined ||

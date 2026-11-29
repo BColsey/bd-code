@@ -245,19 +245,7 @@ function runAgent(): void {
     if (turn.error !== undefined) {
       await sleep(FRAME_DELAY_MS, signal);
       if (signal.aborted) return "cancelled";
-      send({
-        method: "session/update",
-        params: {
-          sessionId,
-          update: {
-            sessionUpdate: "state_update",
-            state: "idle",
-            stopReason: "error",
-            error: turn.error,
-          },
-        },
-      });
-      return;
+      throw Object.assign(new Error(turn.error.message), { code: turn.error.code });
     }
     // Random, so a session loaded after a restart cannot reuse earlier tool rows.
     const live = { sessionId, workspace: session.cwd, turnKey: NodeCrypto.randomUUID() };

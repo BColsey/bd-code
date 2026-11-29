@@ -21,7 +21,7 @@ interface AgentMessage {
     };
   };
   readonly result?: { readonly sessionId?: string; readonly stopReason?: string };
-  readonly error?: { readonly code?: number };
+  readonly error?: { readonly code?: number; readonly message?: string };
 }
 
 /**
@@ -116,13 +116,11 @@ describe("dev replay agent", () => {
       prompt,
       prompt,
     ]);
-    const errorUpdate = received.find(
-      (message) =>
-        message.params?.update?.stopReason === "error" &&
-        message.params.update.error?.message ===
-          '429: {"code":"1302","message":"Rate limit reached for requests"}',
-    );
-    expect(errorUpdate?.params?.update?.error?.code).toBe(1302);
+    const rejectedPrompt = received.find((message) => message.id === 3);
+    expect(rejectedPrompt?.error).toEqual({
+      code: 1302,
+      message: '429: {"code":"1302","message":"Rate limit reached for requests"}',
+    });
     expect(received.at(-1)?.result?.stopReason).toBe("end_turn");
     expect(sessionId).not.toBe("");
   });

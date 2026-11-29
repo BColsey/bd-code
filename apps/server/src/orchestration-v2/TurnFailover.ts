@@ -156,6 +156,12 @@ export const layer = Layer.effect(
             notBefore: retry.notBefore,
             ofRunId: run.id,
           } as const;
+          yield* Effect.logInfo("Provider rate-limit retry scheduled", {
+            providerInstanceId: run.providerInstanceId,
+            runId: run.id,
+            attempt: retry.attempt,
+            notBefore: DateTime.formatIso(retry.notBefore),
+          });
           const retryDelayMsValue = retry.type === "schedule" ? retry.delayMs : null;
           const retryItem = makeProviderRetryTurnItem({
             driver: input.terminal.driver,

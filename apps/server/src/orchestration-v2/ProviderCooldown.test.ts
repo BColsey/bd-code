@@ -29,6 +29,8 @@ it.effect("extends an existing wait when another thread hits the same instance's
     assert.isUndefined(pending.pollUnsafe());
     yield* TestClock.adjust("8 seconds");
     yield* Fiber.join(pending);
+    assert.isUndefined(yield* cooldown.until(instanceId));
+    assert.isTrue(yield* cooldown.isEmpty);
   }).pipe(Effect.provide(ProviderCooldown.layer)),
 );
 

@@ -134,6 +134,7 @@ export const layerExecutor: Layer.Layer<
               });
               const notBefore = yield* providerCooldown.until(run.providerInstanceId);
               if (
+                run.retry === undefined &&
                 notBefore !== undefined &&
                 DateTime.toEpochMillis(notBefore) <= DateTime.toEpochMillis(budgetEndsAt)
               )

@@ -44,7 +44,15 @@ const make = Effect.gen(function* () {
   const until = Effect.fn("ProviderCooldown.until")(function* (
     providerInstanceId: ProviderInstanceId,
   ) {
-    return (yield* Ref.get(cooldowns)).get(providerInstanceId);
+    const now = yield* DateTime.now;
+    return yield* Ref.modify(cooldowns, (current) => {
+      const deadline = current.get(providerInstanceId);
+      if (deadline === undefined || DateTime.toEpochMillis(deadline) > DateTime.toEpochMillis(now))
+        return [deadline, current] as const;
+      const next = new Map(current);
+      next.delete(providerInstanceId);
+      return [undefined, next] as const;
+    });
   });
   const wait = Effect.fn("ProviderCooldown.wait")(function* (
     providerInstanceId: ProviderInstanceId,

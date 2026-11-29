@@ -1,9 +1,9 @@
 # Rate-limit backoff: retry a rate-limited turn before giving up on it
 
-Status: planned. The owner asked for it on 2026-11-29, after two delegated runs died the same
-morning on `429 {"code":"1302","message":"Rate limit reached for requests"}` from a Pi provider.
-Each run failed at once: nothing in the server retries a turn that a provider has rate-limited, and
-a request-rate limit of this kind usually clears within seconds.
+Status: implemented; acceptance and CI follow-up are tracked in [issue #1](https://github.com/BColsey/bd-code/issues/1).
+The owner asked for it on 2026-11-29, after two delegated runs died the same morning on
+`429 {"code":"1302","message":"Rate limit reached for requests"}` from a Pi provider. Neither run
+retried, although a request-rate limit of this kind usually clears within seconds.
 
 ## What exists today
 
@@ -92,8 +92,9 @@ section says so in one sentence, so a reader can find both halves of the story.
   reset, or nothing, and `isRateLimitFailure(terminal)` for ACP text. No Effect, no I/O.
 - **The service.** The hook the fallback matrix already has, `TurnFailoverService.afterRootRun`,
   tries a retry first and the fallback matrix second. A small in-memory `ProviderCooldown`
-  reference holds the cooling times per instance; `dispatchMessage` consults it before starting a
-  run and holds the dispatch until T within the budget.
+  reference holds the cooling times per instance. Dispatch delays the durable outbox start until T,
+  never the thread's command lock: Stop must remain responsive. The provider-start worker rechecks
+  the cooldown so extensions and queued starts respect it too, within the original wait budget.
 - **Adapters.** The ACP registry adapter's error mapping gains decision 10. The Codex adapter's
   own retry stays as it is.
 - **Text generation.** `TextGeneration.ts` wraps its provider calls in decision 9.
