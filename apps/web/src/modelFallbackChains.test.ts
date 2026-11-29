@@ -3,8 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   addFallbackChainPrimary,
+  fallbackRankCount,
+  MAX_FALLBACKS_PER_CHAIN,
   listFallbackChainRows,
-  moveFallbackCell,
   parseFallbackChainKey,
   removeFallbackCell,
   removeFallbackChain,
@@ -46,25 +47,20 @@ describe("model fallback chain edits", () => {
     expect(rows[1]?.chain).toEqual([]);
   });
 
+  it("shows one empty rank column and caps the matrix width", () => {
+    expect(fallbackRankCount([])).toBe(2);
+    expect(fallbackRankCount([{ chain: [] }, { chain: [haiku, gpt] }])).toBe(3);
+    expect(fallbackRankCount([{ chain: Array.from({ length: 10 }, () => haiku) }])).toBe(
+      MAX_FALLBACKS_PER_CHAIN,
+    );
+  });
+
   it("fills a cell in place and treats cells past the end as appends", () => {
     let chains: FallbackChains = { "claude::claude-sonnet-4-5": [haiku, gpt] };
     chains = setFallbackCell(chains, "claude::claude-sonnet-4-5", 0, gpt);
     expect(chains["claude::claude-sonnet-4-5"]).toEqual([gpt, gpt]);
     chains = setFallbackCell(chains, "claude::claude-sonnet-4-5", 4, haiku);
     expect(chains["claude::claude-sonnet-4-5"]).toEqual([gpt, gpt, haiku]);
-  });
-
-  it("moves a fallback to another rank and shifts the ones between", () => {
-    const chains: FallbackChains = { "claude::claude-sonnet-4-5": [haiku, sonnet, gpt] };
-    const key = "claude::claude-sonnet-4-5";
-    expect(moveFallbackCell(chains, key, 2, 0)[key]).toEqual([gpt, haiku, sonnet]);
-    expect(moveFallbackCell(chains, key, 0, 2)[key]).toEqual([sonnet, gpt, haiku]);
-    expect(moveFallbackCell(chains, key, 1, 2)[key]).toEqual([haiku, gpt, sonnet]);
-    // A no-op or an out-of-range rank returns the same map, not a copy.
-    expect(moveFallbackCell(chains, key, 1, 1)).toBe(chains);
-    expect(moveFallbackCell(chains, key, 1, 3)).toBe(chains);
-    expect(moveFallbackCell(chains, key, 3, 0)).toBe(chains);
-    expect(moveFallbackCell(chains, "codex::gpt-5.6-luna", 0, 1)).toBe(chains);
   });
 
   it("moves later fallbacks up on removal and drops the row with its last fallback", () => {

@@ -3,11 +3,14 @@ import { createModelSelection, modelFallbackChainKey } from "@t3tools/shared/mod
 
 /**
  * Edits to `ServerSettings.modelFallbackChains`: one chain per primary selection, dense
- * (no gaps), in the user's order. The settings panel shows one row per chain and an ordered
- * list of its fallbacks; these helpers keep the stored shape valid whatever the user clicks.
+ * (no gaps), in the user's order. The settings matrix shows one row per chain and one column
+ * per rank; these helpers keep the stored shape valid whatever the user clicks.
  */
 export type FallbackChain = ReadonlyArray<ModelSelection>;
 export type FallbackChains = Readonly<Record<string, FallbackChain>>;
+
+/** One column per rank, with one empty column past the longest chain. */
+export const MAX_FALLBACKS_PER_CHAIN = 6;
 
 /**
  * The chain key is `${instanceId}::${model}`. Instance ids are slugs, so the
@@ -35,6 +38,10 @@ export function listFallbackChainRows(chains: FallbackChains): ReadonlyArray<{
   return rows;
 }
 
+export function fallbackRankCount(rows: ReadonlyArray<{ readonly chain: FallbackChain }>): number {
+  return Math.min(MAX_FALLBACKS_PER_CHAIN, Math.max(1, ...rows.map((row) => row.chain.length)) + 1);
+}
+
 /** Set a cell. Cells past the end of the chain are append positions, so the chain stays dense. */
 export function setFallbackCell(
   chains: FallbackChains,
@@ -60,22 +67,6 @@ export function removeFallbackCell(
   const chain = [...(chains[key] ?? [])];
   chain.splice(rank, 1);
   return chain.length > 0 ? { ...chains, [key]: chain } : removeFallbackChain(chains, key);
-}
-
-/** Move a cell to another rank; the cells between the two shift by one. A no-op returns the same map. */
-export function moveFallbackCell(
-  chains: FallbackChains,
-  key: string,
-  from: number,
-  to: number,
-): FallbackChains {
-  if (from === to) return chains;
-  const chain = [...(chains[key] ?? [])];
-  const moved = chain[from];
-  if (moved === undefined || to < 0 || to >= chain.length) return chains;
-  chain.splice(from, 1);
-  chain.splice(to, 0, moved);
-  return { ...chains, [key]: chain };
 }
 
 export function removeFallbackChain(chains: FallbackChains, key: string): FallbackChains {

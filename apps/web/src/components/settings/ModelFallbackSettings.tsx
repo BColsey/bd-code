@@ -7,32 +7,44 @@ import {
 } from "@t3tools/contracts";
 import { createModelSelection, modelFallbackChainKey } from "@t3tools/shared/model";
 import { T, useGT } from "gt-react";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from "lucide-react";
+import { PlusIcon, XIcon } from "lucide-react";
 import { usePrimarySettings, useUpdatePrimarySettings } from "../../hooks/useSettings";
 import {
   addFallbackChainPrimary,
+  fallbackRankCount,
   listFallbackChainRows,
-  moveFallbackCell,
   removeFallbackCell,
   removeFallbackChain,
   setFallbackCell,
   type FallbackChains,
 } from "../../modelFallbackChains";
-import { getCustomModelOptionsByInstance } from "../../modelSelection";
 import {
   NO_PROVIDER_MODEL_SELECTION,
   type ProviderInstanceEntry,
   providerInstanceEntriesFor,
-  shouldShowInstanceBadge,
 } from "../../providerInstances";
-import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { getCustomModelOptionsByInstance } from "../../modelSelection";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
 import { Button } from "../ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { SETTINGS_PICKER_TRIGGER_CLASSNAME, SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
 type FallbackMode = "switch" | "resume" | "handoff";
+
+function ordinal(rank: number): string {
+  const number = rank + 1;
+  const suffix =
+    number % 10 === 1 && number % 100 !== 11
+      ? "st"
+      : number % 10 === 2 && number % 100 !== 12
+        ? "nd"
+        : number % 10 === 3 && number % 100 !== 13
+          ? "rd"
+          : "th";
+  return `${number}${suffix}`;
+}
 
 /**
  * Mirrors the server's switch plan: the same instance switches the model in place, another
@@ -67,7 +79,7 @@ function FallbackModeLabel({ mode }: { readonly mode: FallbackMode }) {
 
 type DisabledReason = (instanceId: ProviderInstanceId, model: string) => string | null;
 
-/** Rows that list, reorder, add and remove the fallback chain of each primary model. */
+/** One row per primary model, with one column for each fallback rank. */
 export function ModelFallbackSettings({
   environmentId,
   providers,
@@ -85,7 +97,12 @@ export function ModelFallbackSettings({
   const instanceEntries = providerInstanceEntriesFor(providers, settings, null);
   const labelOptions = getCustomModelOptionsByInstance(settings, providers);
   const chains: FallbackChains = settings.modelFallbackChains ?? {};
-  const rows = listFallbackChainRows(chains);
+  const rows = listFallbackChainRows(chains).filter(
+    (row) =>
+      instanceEntries.find((entry) => entry.instanceId === row.primary.instanceId)?.enabled !==
+      false,
+  );
+  const rankCount = fallbackRankCount(rows);
 
   const writeChains = (next: FallbackChains) =>
     updateSettings({ modelFallbackChains: { ...next } });
@@ -113,34 +130,33 @@ export function ModelFallbackSettings({
 
   const pickerFor = (input: {
     readonly selection: ModelSelection | undefined;
-    readonly activeInstanceId: ProviderInstanceId;
+    readonly highlight: ModelSelection;
     readonly triggerLabel?: string;
     readonly ariaLabel: string;
-    readonly getModelDisabledReason?: DisabledReason;
+    readonly disabledReason?: DisabledReason;
     readonly onChange: (selection: ModelSelection) => void;
   }) => {
-    const selection = input.selection;
+    const activeInstanceId = input.selection?.instanceId ?? input.highlight.instanceId;
+    const activeModel = input.selection?.model ?? "";
     return (
       <ProviderModelPicker
         environmentId={environmentId}
-        activeInstanceId={selection?.instanceId ?? input.activeInstanceId}
-        model={selection?.model ?? ""}
+        activeInstanceId={activeInstanceId}
+        model={activeModel}
         lockedProvider={null}
         instanceEntries={instanceEntries}
         modelOptionsByInstance={getCustomModelOptionsByInstance(
           settings,
           providers,
-          selection?.instanceId,
-          selection?.model,
+          input.selection?.instanceId,
+          input.selection?.model,
         )}
         disabled={readOnly}
         triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
         {...(input.triggerLabel !== undefined ? { triggerLabel: input.triggerLabel } : {})}
         triggerAriaLabel={input.ariaLabel}
         onOpenProviderSetup={openProviderSetup}
-        {...(input.getModelDisabledReason
-          ? { getModelDisabledReason: input.getModelDisabledReason }
-          : {})}
+        {...(input.disabledReason ? { getModelDisabledReason: input.disabledReason } : {})}
         onInstanceModelChange={(instanceId, model) =>
           input.onChange(createModelSelection(instanceId, model))
         }
@@ -148,184 +164,176 @@ export function ModelFallbackSettings({
     );
   };
 
-  const addPicker = (input: {
-    readonly activeInstanceId: ProviderInstanceId;
-    readonly triggerLabel: string;
-    readonly ariaLabel: string;
-    readonly getModelDisabledReason?: DisabledReason;
-    readonly onChange: (selection: ModelSelection) => void;
-  }) =>
-    pickerFor({
-      selection: undefined,
-      activeInstanceId: input.activeInstanceId,
-      triggerLabel: input.triggerLabel,
-      ariaLabel: input.ariaLabel,
-      onChange: input.onChange,
-      ...(input.getModelDisabledReason
-        ? { getModelDisabledReason: input.getModelDisabledReason }
-        : {}),
-    });
+  const cellDisabledReason =
+    (row: (typeof rows)[number], rank: number): DisabledReason =>
+    (instanceId, model) =>
+      instanceId === row.primary.instanceId && model === row.primary.model
+        ? gt("Primary model")
+        : row.chain.some(
+              (candidate, candidateIndex) =>
+                candidateIndex !== rank &&
+                candidate.instanceId === instanceId &&
+                candidate.model === model,
+            )
+          ? gt("Already in this chain")
+          : null;
+
+  const addPrimary = (selection: ModelSelection) =>
+    writeChains(addFallbackChainPrimary(chains, selection));
 
   return (
-    <SettingsSection
-      {...searchableSetting("model-fallback")}
-      headerAction={
-        !readOnly ? (
-          <span className="flex items-center gap-1.5">
-            <PlusIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            {addPicker({
-              activeInstanceId:
-                instanceEntries[0]?.instanceId ?? NO_PROVIDER_MODEL_SELECTION.instanceId,
-              triggerLabel: gt("Add primary model"),
-              ariaLabel: gt("Add a primary model"),
-              getModelDisabledReason: (instanceId, model) =>
-                chains[modelFallbackChainKey(createModelSelection(instanceId, model))] !== undefined
-                  ? gt("Already has a chain")
-                  : null,
-              onChange: (selection) => writeChains(addFallbackChainPrimary(chains, selection)),
-            })}
-          </span>
-        ) : undefined
-      }
-    >
+    <SettingsSection {...searchableSetting("model-fallback")}>
       <SettingsRow
         title={gt("Primary models")}
         description={gt(
           "Each primary model has an ordered list of fallbacks. When a turn fails because a model is overloaded, out of capacity, or hitting server errors before it has done any work, the same message runs on the next fallback in order.",
         )}
-        {...(rows.length === 0
-          ? { status: gt("No fallbacks configured yet. Pick a primary model to start a chain.") }
-          : {})}
       />
-      {rows.map((row) => {
-        const primary = row.primary;
-        const primaryEntry = entryFor(primary);
-        const primaryLabel = selectionLabel(primary);
-        // The primary itself is never its own fallback, and a chain never repeats an entry.
-        const cellDisabledReason =
-          (index: number | null): DisabledReason =>
-          (instanceId, model) =>
-            instanceId === primary.instanceId && model === primary.model
-              ? gt("Primary model")
-              : row.chain.some(
-                    (candidate, candidateIndex) =>
-                      candidateIndex !== index &&
-                      candidate.instanceId === instanceId &&
-                      candidate.model === model,
-                  )
-                ? gt("Already in this chain")
-                : null;
-        return (
-          <SettingsRow
-            key={row.key}
-            title={
-              <span className="inline-flex min-w-0 items-center gap-2.5">
-                {primaryEntry ? (
-                  <ProviderInstanceIcon
-                    driverKind={primaryEntry.driverKind}
-                    displayName={primaryEntry.displayName}
-                    accentColor={primaryEntry.accentColor}
-                    acpRegistryAgentId={primaryEntry.acpRegistryAgentId}
-                    acpRegistryIconUrl={primaryEntry.acpRegistryIconUrl}
-                    showBadge={shouldShowInstanceBadge(primaryEntry, instanceEntries)}
-                    className="size-4"
-                  />
-                ) : null}
-                <span className="min-w-0 truncate">{modelDisplayName(primary)}</span>
-              </span>
-            }
-            description={primaryEntry?.displayName ?? primary.instanceId}
-            control={
-              !readOnly ? (
-                <Button
-                  variant="ghost-muted"
-                  size="icon-micro"
-                  aria-label={gt("Remove fallbacks for {model}", { model: primaryLabel })}
-                  onClick={() => writeChains(removeFallbackChain(chains, row.key))}
-                >
-                  <XIcon />
-                </Button>
-              ) : undefined
-            }
-          >
-            <ol
-              aria-label={gt("Fallbacks for {model}", { model: primaryLabel })}
-              className="space-y-1.5"
-            >
-              {row.chain.map((entry, index) => {
-                const position = index + 1;
-                const entryLabel = gt("Fallback {position} for {model}", {
-                  position,
-                  model: primaryLabel,
-                });
-                return (
-                  <li
-                    key={modelFallbackChainKey(entry)}
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    {pickerFor({
-                      selection: entry,
-                      activeInstanceId: primary.instanceId,
-                      ariaLabel: entryLabel,
-                      getModelDisabledReason: cellDisabledReason(index),
-                      onChange: (next) =>
-                        writeChains(setFallbackCell(chains, row.key, index, next)),
-                    })}
-                    <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-                      <FallbackModeLabel mode={fallbackMode(primary, entry, instanceEntries)} />
-                    </span>
-                    <span className="flex items-center gap-0.5">
-                      <Button
-                        variant="ghost-muted"
-                        size="icon-xs"
-                        disabled={readOnly || index === 0}
-                        aria-label={gt("Move {entry} up", { entry: entryLabel })}
-                        onClick={() =>
-                          writeChains(moveFallbackCell(chains, row.key, index, index - 1))
-                        }
-                      >
-                        <ArrowUpIcon />
-                      </Button>
-                      <Button
-                        variant="ghost-muted"
-                        size="icon-xs"
-                        disabled={readOnly || index === row.chain.length - 1}
-                        aria-label={gt("Move {entry} down", { entry: entryLabel })}
-                        onClick={() =>
-                          writeChains(moveFallbackCell(chains, row.key, index, index + 1))
-                        }
-                      >
-                        <ArrowDownIcon />
-                      </Button>
-                      <Button
-                        variant="ghost-muted"
-                        size="icon-xs"
-                        disabled={readOnly}
-                        aria-label={gt("Remove {entry}", { entry: entryLabel })}
-                        onClick={() => writeChains(removeFallbackCell(chains, row.key, index))}
-                      >
-                        <XIcon />
-                      </Button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-            {!readOnly ? (
-              <div className="mt-1.5">
-                {addPicker({
-                  activeInstanceId: primary.instanceId,
-                  triggerLabel: gt("Add fallback"),
-                  ariaLabel: gt("Add a fallback for {model}", { model: primaryLabel }),
-                  getModelDisabledReason: cellDisabledReason(null),
-                  onChange: (selection) =>
-                    writeChains(setFallbackCell(chains, row.key, row.chain.length, selection)),
-                })}
-              </div>
+      <div className="max-w-full overflow-hidden rounded-md border">
+        <Table className="min-w-[48rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="sticky left-0 z-10 min-w-56">{gt("Primary model")}</TableHead>
+              {Array.from({ length: rankCount }, (_, rank) => (
+                <TableHead key={rank} className="min-w-52">
+                  {gt("{ordinal} fallback", { ordinal: ordinal(rank) })}
+                </TableHead>
+              ))}
+              <TableHead className="w-10">
+                <span className="sr-only">{gt("Actions")}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={rankCount + 2}>
+                  <div className="py-6 text-center text-xs text-muted-foreground">
+                    {gt("No fallbacks configured yet. Pick a primary model to start a chain.")}
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : null}
-          </SettingsRow>
-        );
-      })}
+            {rows.map((row) => {
+              const primaryLabel = selectionLabel(row.primary);
+              const primaryDisabledReason: DisabledReason = (instanceId, model) => {
+                const nextKey = modelFallbackChainKey(createModelSelection(instanceId, model));
+                return nextKey !== row.key && chains[nextKey] !== undefined
+                  ? gt("Already has a chain")
+                  : null;
+              };
+              return (
+                <TableRow key={row.key} data-testid={`fallback-row-${row.key}`}>
+                  <TableCell className="sticky left-0 z-10 min-w-56 align-top">
+                    {pickerFor({
+                      selection: row.primary,
+                      highlight: row.primary,
+                      ariaLabel: gt("Primary model {model}", { model: primaryLabel }),
+                      disabledReason: primaryDisabledReason,
+                      onChange: (selection) => {
+                        const nextKey = modelFallbackChainKey(selection);
+                        if (nextKey === row.key || chains[nextKey] !== undefined) return;
+                        const nextChains = { ...chains };
+                        delete nextChains[row.key];
+                        nextChains[nextKey] = row.chain;
+                        writeChains(nextChains);
+                      },
+                    })}
+                  </TableCell>
+                  {Array.from({ length: rankCount }, (_, rank) => {
+                    const cell = row.chain[rank];
+                    const entryLabel = gt("{ordinal} fallback for {model}", {
+                      ordinal: ordinal(rank),
+                      model: primaryLabel,
+                    });
+                    const addFallback = rank === row.chain.length;
+                    return (
+                      <TableCell key={rank} className="align-top">
+                        {cell ? (
+                          <div className="flex items-start gap-1.5">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              {pickerFor({
+                                selection: cell,
+                                highlight: row.primary,
+                                ariaLabel: entryLabel,
+                                disabledReason: cellDisabledReason(row, rank),
+                                onChange: (selection) =>
+                                  writeChains(setFallbackCell(chains, row.key, rank, selection)),
+                              })}
+                              <p className="text-2xs leading-tight text-muted-foreground">
+                                <FallbackModeLabel
+                                  mode={fallbackMode(row.primary, cell, instanceEntries)}
+                                />
+                              </p>
+                            </div>
+                            <Button
+                              variant="ghost-muted"
+                              size="icon-micro"
+                              disabled={readOnly}
+                              aria-label={gt("Remove {entry}", { entry: entryLabel })}
+                              onClick={() => writeChains(removeFallbackCell(chains, row.key, rank))}
+                            >
+                              <XIcon />
+                            </Button>
+                          </div>
+                        ) : addFallback ? (
+                          pickerFor({
+                            selection: undefined,
+                            highlight: row.primary,
+                            triggerLabel: gt("Add fallback"),
+                            ariaLabel: gt("Add a fallback for {model}", { model: primaryLabel }),
+                            disabledReason: cellDisabledReason(row, rank),
+                            onChange: (selection) =>
+                              writeChains(setFallbackCell(chains, row.key, rank, selection)),
+                          })
+                        ) : null}
+                      </TableCell>
+                    );
+                  })}
+                  <TableCell className="align-top">
+                    <Button
+                      variant="ghost-muted"
+                      size="icon-micro"
+                      disabled={readOnly}
+                      aria-label={gt("Remove fallbacks for {model}", { model: primaryLabel })}
+                      onClick={() => writeChains(removeFallbackChain(chains, row.key))}
+                    >
+                      <XIcon />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            <TableRow>
+              <TableCell className="sticky left-0 z-10 min-w-56">
+                <div className="flex items-center gap-2">
+                  <PlusIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                  {pickerFor({
+                    selection: undefined,
+                    highlight: createModelSelection(
+                      instanceEntries[0]?.instanceId ?? NO_PROVIDER_MODEL_SELECTION.instanceId,
+                      "",
+                    ),
+                    triggerLabel: gt("Add primary model"),
+                    ariaLabel: gt("Add a primary model"),
+                    disabledReason: (instanceId, model) =>
+                      chains[modelFallbackChainKey(createModelSelection(instanceId, model))] !==
+                      undefined
+                        ? gt("Already has a chain")
+                        : null,
+                    onChange: addPrimary,
+                  })}
+                </div>
+              </TableCell>
+              <TableCell colSpan={rankCount + 1}>
+                <div className="text-xs text-muted-foreground">
+                  {gt("Pick a model to add a row.")}
+                </div>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
     </SettingsSection>
   );
 }
