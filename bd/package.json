@@ -1,6 +1,7 @@
 {
   "name": "@bdcode/kit",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "exports": {
     "./rebrand/identity": "./rebrand/identity.ts"
