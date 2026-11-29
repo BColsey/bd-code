@@ -54,8 +54,8 @@ bring the old art back.
 
 - The images under `assets/`, `apps/web/public/` and `apps/mobile/assets/` are outputs. Change
   the kit and run `node bd/brand/generate.mjs`; never edit an image by hand.
-- The sidebar's wordmark carries `aria-label="M3"` in
-  `apps/web/src/components/sidebar/SidebarChrome.tsx`. It says "BD" afterwards.
+- The sidebar's wordmark is named "bd code" for screen readers, as the kit's wordmark reads
+  (`apps/web/src/components/sidebar/SidebarChrome.tsx`).
 - Two small marks still name another product: the URL and UUID in
   `apps/desktop/gnome-extension/metadata.json`, and the art of the DMG backgrounds in
   `apps/desktop/resources/dmg/` (their text already says BD Code).

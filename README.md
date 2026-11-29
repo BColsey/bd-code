@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/brand/lockup-dark.svg" width="372" alt="bd code, a tool by nebnet">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/lockup-light.svg" />
+    <img src="assets/brand/lockup-dark.svg" width="372" alt="bd code, a tool by nebnet" />
+  </picture>
 </p>
 
 # BD Code

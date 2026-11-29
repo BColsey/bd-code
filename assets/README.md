@@ -1,5 +1,8 @@
 # Brand icons
 
+`brand/` holds the kit's lockups for the README: `lockup-dark.svg` for light color schemes and
+`lockup-light.svg` for dark ones. The icons below are generated from `bd/brand/` (ADR-0006).
+
 > **The tracked PNG and ICO files here no longer match what the three Icon Composer projects
 > (`dev/`, `nightly/` and `prod/` `app-icon.icon`) would export.** Those projects still hold T3's
 > artwork and cannot be authored on Linux. Until they are redrawn from the kit on a Mac,
