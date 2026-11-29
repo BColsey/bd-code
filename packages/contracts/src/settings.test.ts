@@ -571,3 +571,38 @@ describe("server model preferences", () => {
     expect(decodeServerSettingsPatch(input)).toEqual(input);
   });
 });
+
+describe("ServerSettings model fallback chains", () => {
+  const chains = {
+    "claude::claude-sonnet-4-5": [
+      { instanceId: "claude", model: "claude-haiku-4-5" },
+      {
+        instanceId: "codex",
+        model: "gpt-5.6-luna",
+        options: [{ id: "reasoningEffort", value: "high" }],
+      },
+    ],
+  };
+
+  it("defaults to no chains", () => {
+    expect(decodeServerSettings({}).modelFallbackChains).toEqual({});
+  });
+
+  it("round-trips chains keyed by primary selection", () => {
+    const settings = decodeServerSettings({ modelFallbackChains: chains });
+    expect(settings.modelFallbackChains["claude::claude-sonnet-4-5"]).toHaveLength(2);
+    expect(encodeServerSettings(settings).modelFallbackChains).toEqual(chains);
+  });
+
+  it("replaces the whole map through the patch and omits it when absent", () => {
+    expect(decodeServerSettingsPatch({}).modelFallbackChains).toBeUndefined();
+    expect(
+      decodeServerSettingsPatch({ modelFallbackChains: { "claude::x": [] } }).modelFallbackChains,
+    ).toEqual({
+      "claude::x": [],
+    });
+    expect(() =>
+      decodeServerSettingsPatch({ modelFallbackChains: { "claude::x": "nope" } }),
+    ).toThrow();
+  });
+});

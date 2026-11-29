@@ -551,6 +551,15 @@ export function createModelSelection(
   return selections.length > 0 ? { ...base, options: selections } : base;
 }
 
+/**
+ * Key of a model's fallback chain in `ServerSettings.modelFallbackChains`.
+ * Options (reasoning effort and the like) are not part of the identity: a
+ * chain is about which instance and model failed, not how it was configured.
+ */
+export function modelFallbackChainKey(selection: ModelSelection): string {
+  return `${selection.instanceId}::${selection.model}`;
+}
+
 /** A model picker's pick: re-picking the current model keeps its options, another model starts without any. */
 export function pickModelSelection(
   current: ModelSelection | null | undefined,

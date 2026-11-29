@@ -1637,6 +1637,13 @@ export const ServerSettings = Schema.Struct({
   sourceControlWriterModelSelection: Schema.NullOr(ModelSelection).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
+  /**
+   * Ordered fallbacks per primary selection, keyed by `modelFallbackChainKey`. Server-wide: the
+   * server walks a chain when a turn fails for a capacity reason before producing any work.
+   */
+  modelFallbackChains: Schema.Record(TrimmedNonEmptyString, Schema.Array(ModelSelection)).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
   reviewGuidesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   reviewGuideModelSelection: Schema.NullOr(ModelSelection).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
@@ -2044,6 +2051,10 @@ export const ServerSettingsPatch = Schema.Struct({
     }),
   ),
   sourceControlWriterModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+  // Replaces the whole map; clients send the full set of chains.
+  modelFallbackChains: Schema.optionalKey(
+    Schema.Record(TrimmedNonEmptyString, Schema.Array(ModelSelection)),
+  ),
   reviewGuidesEnabled: Schema.optionalKey(Schema.Boolean),
   reviewGuideModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   reviewGuideInstructions: Schema.optionalKey(TrimmedString),

@@ -11,6 +11,7 @@ import {
   getProviderOptionCurrentLabel,
   getProviderOptionCurrentValue,
   getProviderOptionDescriptors,
+  modelFallbackChainKey,
   readCustomModelEntries,
   modelSelectionsEqual,
   pickModelSelection,
@@ -122,6 +123,18 @@ describe("descriptor helpers", () => {
       instanceId: "codex",
       model: "gpt-5.4",
     });
+  });
+});
+
+describe("modelFallbackChainKey", () => {
+  it("keys a chain by instance and model, whatever the options", () => {
+    const plain = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.4");
+    const withOptions = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.4", [
+      { id: "reasoningEffort", value: "high" },
+    ]);
+    expect(modelFallbackChainKey(plain)).toBe("codex::gpt-5.4");
+    expect(modelFallbackChainKey(withOptions)).toBe(modelFallbackChainKey(plain));
+    expect(modelFallbackChainKey({ ...plain, model: "gpt-5.5" })).toBe("codex::gpt-5.5");
   });
 });
 
