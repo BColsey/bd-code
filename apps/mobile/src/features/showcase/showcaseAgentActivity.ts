@@ -70,6 +70,7 @@ export function buildShowcaseAgentActivity(
     });
   }
   return {
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- showcase fixture data
     title: "BD Code",
     subtitle: m(msg("Agent work in progress")),
     activeCount: rows.filter((row) => ACTIVE_PHASES.has(row.phase)).length,
