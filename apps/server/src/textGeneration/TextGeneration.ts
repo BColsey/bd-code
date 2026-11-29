@@ -32,6 +32,7 @@ import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import * as ThreadTitleLinks from "./ThreadTitleLinks.ts";
 import * as TextGenerators from "./TextGenerators.ts";
+import * as TextGenerationRetry from "./TextGenerationRetry.ts";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 
 export type {
@@ -99,6 +100,11 @@ export const make = Effect.gen(function* () {
     ) => Effect.Effect<A, TextGenerationError>,
   ) {
     const textGenerator = yield* textGenerators.runner(requested.instanceId);
+    const invokeWithRateLimitRetries = (
+      instanceId: ProviderInstanceId,
+      service: ProviderTextGeneration,
+      modelSelection: ModelSelection,
+    ) => TextGenerationRetry.withRateLimitRetries(instanceId, invoke(service, modelSelection));
     // A review guide reaches a text generator only through a fallback; it needs an agent instead.
     const textGeneratorId = requested.instanceId;
     const textGeneratorCannotRun =
@@ -121,7 +127,8 @@ export const make = Effect.gen(function* () {
       ),
     );
     if (textGenerator !== undefined && !textGeneratorCannotRun) {
-      return yield* invoke(
+      return yield* invokeWithRateLimitRetries(
+        requested.instanceId,
         TextGenerationOperations.fromRunner("TextGenerator", textGenerator),
         requested,
       );
@@ -230,7 +237,9 @@ export const make = Effect.gen(function* () {
     return yield* installationGate.execute(
       selection.instanceId,
       resolveInstance(registry, operation, selection.instanceId).pipe(
-        Effect.flatMap((service) => invoke(service, selection)),
+        Effect.flatMap((service) =>
+          invokeWithRateLimitRetries(selection.instanceId, service, selection),
+        ),
       ),
     );
   });
