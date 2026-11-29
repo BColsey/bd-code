@@ -135,6 +135,7 @@ import {
   backgroundWorkNotification,
 } from "@t3tools/provider-core/server/notification";
 import {
+  classifyRateLimitMessage,
   makeProviderFailure,
   makeProviderRetryTurnItem,
 } from "@t3tools/provider-core/server/failure";
@@ -5776,7 +5777,11 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           const message = acpUnfinishedStopMessage(stopReason);
           return message === undefined
             ? undefined
-            : makeProviderFailure({ message, code: stopReason, class: "provider_error" });
+            : makeProviderFailure({
+                message,
+                code: stopReason,
+                ...(classifyRateLimitMessage(message) ?? { class: "provider_error" }),
+              });
         };
 
         const settleIdleWork = Effect.fnUntraced(function* (

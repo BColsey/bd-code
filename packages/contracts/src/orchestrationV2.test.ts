@@ -786,3 +786,37 @@ describe("run failover marker", () => {
     expect(() => decode({ ...run, failover: { ...failover, mode: "teleport" } })).toThrow();
   });
 });
+
+describe("run retry marker", () => {
+  const claude = ProviderInstanceId.make("claude");
+  const decode = Schema.decodeUnknownSync(OrchestrationV2Run);
+  const run = {
+    id: RunId.make("run-retry-2"),
+    threadId: ThreadId.make("thread-1"),
+    ordinal: 2,
+    providerInstanceId: claude,
+    modelSelection: { instanceId: claude, model: "claude-sonnet-4-5" },
+    providerThreadId: null,
+    userMessageId: MessageId.make("message-1"),
+    rootNodeId: null,
+    activeAttemptId: null,
+    status: "failed",
+    requestedAt: now,
+    startedAt: now,
+    completedAt: now,
+    checkpointId: null,
+    contextHandoffId: null,
+  };
+
+  it("is optional on an old run, decodes a new marker, and rejects zero", () => {
+    expect(decode(run).retry).toBeUndefined();
+    const retry = {
+      attempt: 1,
+      maxAttempts: 5,
+      notBefore: now,
+      ofRunId: RunId.make("run-retry-1"),
+    };
+    expect(decode({ ...run, retry }).retry).toEqual(retry);
+    expect(() => decode({ ...run, retry: { ...retry, attempt: 0 } })).toThrow();
+  });
+});

@@ -15,6 +15,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import {
+  classifyRateLimitMessage,
   knownProviderFailureMessage,
   makeProviderFailure,
   makeProviderFailureTurnItem,
@@ -24,6 +25,31 @@ import {
 } from "./failure.ts";
 import * as IdAllocator from "./IdAllocator.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+
+it("classifies rate-limit text and parses absolute and relative resets", () => {
+  const now = DateTime.makeUnsafe("2026-04-20T00:00:00.000Z");
+  assert.deepEqual(
+    classifyRateLimitMessage('429: {"message":"Rate limit reached for requests"}', now),
+    { class: "provider_error", retryable: true },
+  );
+  assert.deepEqual(classifyRateLimitMessage("HTTP 429: reset after 5h 12m", now), {
+    class: "usage_limit",
+    retryable: true,
+    resetAt: "2026-04-20T05:12:00.000Z",
+  });
+  assert.deepEqual(classifyRateLimitMessage("rate limit resets at 2026-04-20T06:30:00.000Z", now), {
+    class: "usage_limit",
+    retryable: true,
+    resetAt: "2026-04-20T06:30:00.000Z",
+  });
+  assert.deepEqual(classifyRateLimitMessage("Rate limit reached", now), {
+    class: "provider_error",
+    retryable: true,
+  });
+  for (const message of ["authentication failed", "context overflow", "validation error"]) {
+    assert.isUndefined(classifyRateLimitMessage(message, now));
+  }
+});
 
 it("redacts credentials and URL secrets from provider failures", () => {
   const failure = makeProviderFailure({

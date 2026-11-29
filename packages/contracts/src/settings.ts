@@ -1644,6 +1644,12 @@ export const ServerSettings = Schema.Struct({
   modelFallbackChains: Schema.Record(TrimmedNonEmptyString, Schema.Array(ModelSelection)).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
+  rateLimitRetries: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(
+    Schema.withDecodingDefault(Effect.succeed(5)),
+  ),
+  rateLimitMaxWaitSeconds: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(
+    Schema.withDecodingDefault(Effect.succeed(120)),
+  ),
   reviewGuidesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   reviewGuideModelSelection: Schema.NullOr(ModelSelection).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
@@ -2055,6 +2061,8 @@ export const ServerSettingsPatch = Schema.Struct({
   modelFallbackChains: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, Schema.Array(ModelSelection)),
   ),
+  rateLimitRetries: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  rateLimitMaxWaitSeconds: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
   reviewGuidesEnabled: Schema.optionalKey(Schema.Boolean),
   reviewGuideModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   reviewGuideInstructions: Schema.optionalKey(TrimmedString),

@@ -605,4 +605,16 @@ describe("ServerSettings model fallback chains", () => {
       decodeServerSettingsPatch({ modelFallbackChains: { "claude::x": "nope" } }),
     ).toThrow();
   });
+
+  it("defaults and patches rate-limit retry settings", () => {
+    expect(decodeServerSettings({})).toMatchObject({
+      rateLimitRetries: 5,
+      rateLimitMaxWaitSeconds: 120,
+    });
+    expect(
+      decodeServerSettingsPatch({ rateLimitRetries: 0, rateLimitMaxWaitSeconds: 240 }),
+    ).toEqual({ rateLimitRetries: 0, rateLimitMaxWaitSeconds: 240 });
+    expect(() => decodeServerSettingsPatch({ rateLimitRetries: -1 })).toThrow();
+    expect(() => decodeServerSettingsPatch({ rateLimitMaxWaitSeconds: 0 })).toThrow();
+  });
 });

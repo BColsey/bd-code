@@ -827,6 +827,14 @@ export const OrchestrationV2Failover = Schema.Struct({
 });
 export type OrchestrationV2Failover = typeof OrchestrationV2Failover.Type;
 
+export const OrchestrationV2Retry = Schema.Struct({
+  attempt: PositiveInt,
+  maxAttempts: PositiveInt,
+  notBefore: Schema.DateTimeUtc,
+  ofRunId: RunId,
+});
+export type OrchestrationV2Retry = typeof OrchestrationV2Retry.Type;
+
 export const OrchestrationV2Run = Schema.Struct({
   id: RunId,
   threadId: ThreadId,
@@ -850,6 +858,7 @@ export const OrchestrationV2Run = Schema.Struct({
   manualContinuationOfRunId: Schema.optional(RunId),
   usageLimitContinuationOfRunId: Schema.optional(RunId),
   failover: Schema.optional(OrchestrationV2Failover),
+  retry: Schema.optional(OrchestrationV2Retry),
   delegatedTaskId: Schema.optional(NodeId),
   workStartedAt: Schema.optional(Schema.DateTimeUtc),
   restartCancelledBackgroundWork: Schema.optional(
@@ -3612,6 +3621,7 @@ export const OrchestrationV2Command = Schema.Union([
     usageLimitContinuationOfRunId: Schema.optional(RunId),
     manualContinuationOfRunId: Schema.optional(RunId),
     failover: Schema.optional(OrchestrationV2Failover),
+    retry: Schema.optional(OrchestrationV2Retry),
     steerFollowUpOfRunId: Schema.optional(RunId),
     steerFollowUpAfterRunOrdinal: Schema.optional(NonNegativeInt),
     usageLimitRecoveryRequestId: Schema.optional(CommandId),
