@@ -78,9 +78,9 @@ a request-rate limit of this kind usually clears within seconds.
 
 ## Settings
 
-Under Settings → Providers, beside Fallback models: `rateLimitRetries` and
-`rateLimitMaxWaitSeconds`, with the two existing usage-limit settings moved next to them so one
-panel holds everything about a provider that says "not now".
+Under Settings → Providers, after Fallback models: `rateLimitRetries` and `rateLimitMaxWaitSeconds`.
+The two existing usage-limit settings stay under Settings → Threads, where they are today; the new
+section says so in one sentence, so a reader can find both halves of the story.
 
 ## Where it plugs in
 
