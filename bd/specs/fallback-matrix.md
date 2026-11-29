@@ -100,11 +100,17 @@ differ, the difference is named and the owner's decision wins unless it cannot h
   same way, dropping any whose instance is not allowed.
 - **Web.** `apps/web/src/modelFallbackChains.ts` ports as it is. `ModelFallbackSettings.tsx` is
   mounted in `ProviderSettingsPanel.tsx` after `UsageProviderSettings` and before Advanced, takes
-  the required `environmentId`, uses `providerInstanceEntriesFor`, no `useMemo` or `useCallback`
-  (`t3code/no-manual-memo`), every string through `<T>`, `gt()` or `msg()`, then
-  `vp run i18n:generate`. A `msg()`-wrapped entry in `settingsSearch.ts`. The label for an entry on
-  another account with the same driver and continuation key is "resumes on another account", since
-  v2 resumes it without a summary; "moves the thread" is for the other providers.
+  the required `environmentId`, uses `providerInstanceEntriesFor` from
+  `apps/web/src/providerInstances.ts`, no `useMemo` or `useCallback` (`t3code/no-manual-memo`),
+  every string through `<T>`, `gt()` or `msg()`, then `vp run i18n:generate`. A `msg()`-wrapped
+  entry in `settingsSearch.ts`.
+- **The matrix.** The panel is the owner's table: one row per primary model, one column per
+  fallback rank, and a delete column. The number of rank columns is the longest chain plus one empty
+  column, capped at `MAX_FALLBACKS_PER_CHAIN`; a cell past the end of a chain is an append position.
+  A position is its column, so there are no move buttons. Rows whose primary's provider instance is
+  disabled are hidden and their data kept. The label under an entry on another account with the
+  same driver and continuation key is "resumes on another account", since v2 resumes it without a
+  summary; "moves the thread" is for the other providers.
 
 ## Tests
 
