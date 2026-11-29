@@ -19,6 +19,8 @@
   "ignoreFiles": [
     // The CI runner pool: a Dockerfile, its entry point, its manager and compose files.
     "bd/ci-runner/**",
+    // The brand kit's living logo code is copied as it is; nothing imports it.
+    "bd/brand/logo/bd-code-logo.js",
     ".github/scripts/mirror-play-apk.cjs",
     "scripts/resolve-nightly-release.ts",
     "scripts/smoke-cli-archive.ts",

@@ -8,6 +8,7 @@
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../vite.config.ts --dir .",
+    "brand": "node brand/generate.mjs",
     "egress": "node egress-test/session.ts",
     "egress:analyze": "node egress-test/analyze.ts",
     "rebrand": "node rebrand/rebrand.ts"
@@ -20,6 +21,7 @@
     "remark-gfm": "catalog:",
     "remark-parse": "catalog:",
     "remark-rehype": "catalog:",
+    "sharp": "0.35.5",
     "unified": "catalog:",
     "yaml": "catalog:"
   },

@@ -201,6 +201,12 @@ export default defineConfig({
       "apps/mobile/modules/t3-highlights/cpp/generated/**",
       "apps/mobile/modules/t3-highlights/nitrogen/generated/**",
       "*.icon/**",
+      // The brand kit is copied as it is; bd/brand/generate.mjs is the one file of it we own.
+      "bd/brand/README.md",
+      "bd/brand/colour/**",
+      "bd/brand/logo/**",
+      "bd/brand/social/**",
+      "bd/brand/wordmark/**",
     ],
     sortPackageJson: {},
     overrides: [
@@ -229,6 +235,8 @@ export default defineConfig({
       "apps/mobile/android/**",
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
+      // The kit's living logo code, copied as it is.
+      "bd/brand/logo/**",
     ],
     plugins: ["eslint", "oxc", "react", "unicorn", "typescript"],
     jsPlugins: ["./oxlint-plugin-t3code/index.ts", "@shadcn/lint"],
