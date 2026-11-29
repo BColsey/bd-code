@@ -1474,6 +1474,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
         if (hostPlatform !== "win32") {
           const outsideTarget = path.join(baseDir, "outside-target");
           yield* fs.writeFileString(outsideTarget, serverContents, { mode: 0o755 });
+          // A new file's mode is masked by the umask, so compare with what was written.
+          const createdMode = (yield* fs.stat(outsideTarget)).mode & 0o777;
           yield* fs.remove(installed.executablePath);
           yield* fs.symlink(outsideTarget, installed.executablePath);
           const symlinked = yield* makeHarness({ baseDir, native: true });
@@ -1481,7 +1483,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
           expect(yield* symlinked.installation.resolve().pipe(Effect.flip)).toMatchObject({
             operation: "resolve",
           });
-          expect((yield* fs.stat(outsideTarget)).mode & 0o777).toBe(0o755);
+          expect((yield* fs.stat(outsideTarget)).mode & 0o777).toBe(createdMode);
 
           // An unreadable completion record is repairable on reinstall.
           if (process.getuid?.() !== 0) {
@@ -1636,6 +1638,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
           const outsideBinary = path.join(outsideReleaseDir, executableName);
           yield* fs.makeDirectory(outsideReleaseDir, { recursive: true });
           yield* fs.writeFileString(outsideBinary, serverContents, { mode: 0o755 });
+          const outsideBinaryMode = (yield* fs.stat(outsideBinary)).mode & 0o777;
           yield* fs.writeFileString(
             path.join(outsideReleaseDir, ".install-complete.json"),
             encodeJsonString({
@@ -1650,7 +1653,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
 
           const symlinkedRoot = yield* makeHarness({ baseDir, native: true });
           expect((yield* symlinkedRoot.installation.state).phase).toBe("failed");
-          expect((yield* fs.stat(outsideBinary)).mode & 0o777).toBe(0o755);
+          expect((yield* fs.stat(outsideBinary)).mode & 0o777).toBe(outsideBinaryMode);
 
           yield* symlinkedRoot.installation.remove();
           expect(yield* fs.exists(managedDir)).toBe(false);

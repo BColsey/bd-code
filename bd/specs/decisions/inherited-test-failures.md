@@ -7,6 +7,26 @@ untouched base in `/home/ben/.t3/projects/bdcode-worktrees/base` and reproduced 
 An inherited failure is never rewritten to pass. It is either fixed with its cause named, or
 skipped with a reason that points here, so the next person can tell a known problem from a new one.
 
+Failures that BD Code's own changes caused are listed apart, under "Caused by this fork".
+
+## Caused by this fork
+
+- `apps/server/src/storageCleanup.test.ts`, "on a git worktree's dev home, a custom worktrees folder
+  ends kept". It passed on the untouched base and failed on `main`. The rename had turned the shared
+  resolver's dev-home folder into BD Code's own (`packages/shared/src/devHome.ts`), correctly, while
+  the test still modelled that home with the base's folder name. The product was right; the test was
+  stale, and the rebrand check had no anchor for that literal, so it could not see it. Fixed by an
+  anchored rule in `bd/rebrand/rebrand.ts`, applied with the tool: the test now names BD Code's
+  folder, and the check will fail loudly if upstream moves the line. Open question for the owner: a
+  legacy home passed in through `T3CODE_HOME` is not recognised as a worktree dev home, so its custom
+  worktrees folder gets the installed-home rule; accepting both folder names in
+  `storageCleanup.ts` would keep the more conservative rule there. It changes which folders cleanup
+  may remove, so it waits for the owner's word.
+- The CI workflow's "Upload thread transfer result" step failed a job whose 46 tests had passed with
+  "Artifact storage quota has been hit". The repository holds no artifacts: the quota is the
+  account's, filled by other repositories. The step now has `continue-on-error`, since the report is
+  also written to the step summary.
+
 ## Fixed
 
 - `apps/server/src/mcp/OrchestratorMcpService.activity.test.ts`, "requestSecret saves a pasted
@@ -18,6 +38,12 @@ skipped with a reason that points here, so the next person can tell a known prob
 - `apps/server/src/persistence/Migrations/103_ProjectionMessageSearchText.test.ts`. Upstream
   renumbers migrations when it merges: this one moved from 81 to 103 and the test still said 81.
   The test now looks its number up in `migrationManifest`, so the next renumbering cannot break it.
+- `apps/server/src/provider/AntigravityInstallation.test.ts`, "restores displaced files on repair
+  publish failure and rejects symlinked managed binaries". Two assertions expected a file written with
+  `mode: 0o755` to have mode `755`, but the kernel masks a new file's mode by the umask, and the
+  CI runner's entrypoint sets `umask 077` as hardening (this developer shell does too). Each now
+  records the mode right after writing and asserts it is unchanged, which is what the test means:
+  startup does not chmod its target. The file passes in full under `077` and `022`.
 
 ## Skipped, cause not yet found
 
@@ -26,5 +52,19 @@ skipped with a reason that points here, so the next person can tell a known prob
   self-hosted runners, on the untouched base as well. The other fifteen Kiro fixtures pass. It is
   skipped through `itRunsReplayFixtures`'s `skip` option, which leaves it visible in the output.
   Next action: find which step the replay waits on. Start from `OrchestratorReplayRecovery.integration.test.ts`,
-  which fails on the untouched base with `OrchestratorV2ScenarioStepError: Invalid orchestrator
+  which fails the untouched base with `OrchestratorV2ScenarioStepError: Invalid orchestrator
   scenario step await_thread_idle`, and may share the cause.
+- The `await_thread_idle` family: `apps/server/src/orchestration-v2/testkit/MuseReplayFixtures.integration.test.ts`
+  (all eight fixtures), `ThreadMergeBack.integration.test.ts` ("merges two sibling fork deltas into
+  the original codex thread") and `OrchestratorReplayRecovery.integration.test.ts` ("resumes a
+  provider-native Codex thread after recreating the orchestrator runtime"). The scenario runner's
+  `await_thread_idle` step in `OrchestratorScenario.ts` reports a run still in status `starting` with
+  no pending requests. `MuseReplayFixtures` "simple/muse" fails the same way on the untouched base,
+  locally and outside CI; the recovery test was already known there. Not skipped: ten tests should not
+  disappear before the cause is known, because a turn that never leaves `starting` would be serious
+  in the app. Next action: a read-only scout finds what the run waits on in those three harnesses and
+  why the other providers' replays (Kiro's fifteen, for example) pass.
+- `Test Web 2` in CI run 46266603936 died with an unhandled rejection inside vitest's browser mocker
+  ("There was an error when mocking a module") while serving a mocked module to a page; the run
+  printed no summary. It may be flaky. Next action: read the same shard in the next run before
+  changing anything.

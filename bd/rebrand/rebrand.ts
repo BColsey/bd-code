@@ -602,6 +602,12 @@ const ANCHORS: Anchor[] = [
     from: lines("release-mock/", ".t3", ".idea/"),
     to: lines("release-mock/", ".t3", id.dataDir, ".idea/"),
   },
+  // The cleanup test models a linked worktree's dev home by this folder's name.
+  {
+    file: "apps/server/src/storageCleanup.test.ts",
+    from: lines("const baseDir = worktreeHome ? `${checkout}/.t3` : config.baseDir;"),
+    to: lines(`const baseDir = worktreeHome ? \`\${checkout}/${id.dataDir}\` : config.baseDir;`),
+  },
   // Troubleshooting sections link to headings of the user guide, which now name this app.
   ...inFiles(
     [
