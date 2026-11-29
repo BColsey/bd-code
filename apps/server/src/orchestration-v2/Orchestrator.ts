@@ -183,8 +183,9 @@ import {
   failoverKeepsThreadSelection,
   failoverReleasesLimitRecovery,
   failoverSourceRun,
-  serverFailoverMarker,
+  serverTurnMarker,
 } from "./TurnFailoverService.ts";
+import * as ProviderCooldown from "./ProviderCooldown.ts";
 import {
   DispatchModeLimit,
   exceededDispatchModeLimit,
@@ -1695,6 +1696,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   const providerSessions = yield* ProviderSessionManagerV2;
   const providerSwitchService = yield* ProviderSwitchServiceV2;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const providerCooldown = yield* ProviderCooldown.ProviderCooldown;
   const runtimePolicy = yield* RuntimePolicyV2;
   const threadForkService = yield* ThreadForkServiceV2;
   const threadDispatch = yield* ThreadCommandExecutor.ThreadCommandExecutor;
@@ -7346,7 +7348,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // A compacted thread reads every run, but attempts, nodes, messages, provider turns and prompts
     // only for its recent runs and the runs this command names. An idle compaction reads in full:
     // its busy check below looks for a delegated result's message under any old run.
-    const failover = serverFailoverMarker(command);
+    const turnMarker = serverTurnMarker(command);
+    const failover = turnMarker !== undefined && "mode" in turnMarker ? turnMarker : undefined;
+    const retry = turnMarker !== undefined && "notBefore" in turnMarker ? turnMarker : undefined;
     let projection = yield* getProjectionWithPendingEvents(
       command.threadId,
       events,
@@ -7356,7 +7360,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               command.manualContinuationOfRunId,
               command.restartContinuationOfRunId,
               command.usageLimitContinuationOfRunId,
-              failover?.ofRunId,
+              turnMarker?.ofRunId,
               command.steerFollowUpOfRunId,
               ...(command.dispatchMode.type === "steer_active" ||
               command.dispatchMode.type === "restart_active"
@@ -7514,13 +7518,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
     }
 
-    if (failover !== undefined) {
+    if (turnMarker !== undefined) {
       // Superseded rather than rejected, like a stale restart: the server dispatches this after the
       // turn failed, and a person's message, a Stop or a recovery may have run since.
       if (
-        failoverSourceRun(projection.runs, { failover, messageId: command.messageId }) ===
-          undefined ||
-        (yield* stopReachedRun(command, command.threadId, failover.ofRunId))
+        failoverSourceRun(projection.runs, {
+          failover,
+          retry,
+          messageId: command.messageId,
+        }) === undefined ||
+        (yield* stopReachedRun(command, command.threadId, turnMarker.ofRunId))
       ) {
         yield* emit(
           events,
@@ -7533,12 +7540,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         });
         return;
       }
-      const released = failoverReleasesLimitRecovery({
-        thread: projection.thread,
-        now: yield* DateTime.now,
-      });
-      if (released !== null) {
-        projection = applyToProjection(projection, yield* emit(events, command)(released));
+      if (failover !== undefined) {
+        const released = failoverReleasesLimitRecovery({
+          thread: projection.thread,
+          now: yield* DateTime.now,
+        });
+        if (released !== null) {
+          projection = applyToProjection(projection, yield* emit(events, command)(released));
+        }
       }
     }
 
@@ -8170,6 +8179,75 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       dispatchMode.type === "start_immediately" ||
       dispatchMode.type === "queue_after_active";
     const shouldQueue = queueBehindRun !== undefined && startsOrQueuesRun;
+    if (
+      !shouldQueue &&
+      dispatchMode.type === "start_immediately" &&
+      !isNativeMaintenanceCommand(command)
+    ) {
+      const coolingUntil = yield* providerCooldown.until(modelSelection.instanceId);
+      const now = yield* DateTime.now;
+      const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+      const waitMs =
+        coolingUntil === undefined
+          ? 0
+          : DateTime.toEpochMillis(coolingUntil) - DateTime.toEpochMillis(now);
+      if (
+        coolingUntil !== undefined &&
+        waitMs > 0 &&
+        waitMs <= settings.rateLimitMaxWaitSeconds * 1_000
+      ) {
+        yield* emit(
+          events,
+          command,
+        )({
+          type: "turn-item.updated",
+          threadId: command.threadId,
+          providerInstanceId: modelSelection.instanceId,
+          occurredAt: now,
+          payload: {
+            id: TurnItemId.make(`turn-item:provider-cooldown:${command.commandId}`),
+            threadId: command.threadId,
+            runId: null,
+            nodeId: null,
+            providerThreadId: null,
+            providerTurnId: null,
+            nativeItemRef: null,
+            parentItemId: null,
+            ordinal: yield* nextTurnItemOrdinal(projection),
+            status: "completed",
+            title: "Waiting for provider",
+            startedAt: now,
+            completedAt: now,
+            updatedAt: now,
+            type: "system_notice",
+            level: "info",
+            message: `Waiting for ${modelSelection.instanceId}: rate-limited, retrying at ${DateTime.formatIso(coolingUntil).slice(11, 19)}.`,
+          },
+        });
+        yield* Effect.sleep(Duration.millis(waitMs));
+        projection = yield* getProjectionWithPendingEvents(command.threadId, events);
+        if (
+          turnMarker !== undefined &&
+          (failoverSourceRun(projection.runs, {
+            failover,
+            retry,
+            messageId: command.messageId,
+          }) === undefined ||
+            (yield* stopReachedRun(command, command.threadId, turnMarker.ofRunId)))
+        ) {
+          yield* emit(
+            events,
+            command,
+          )({
+            type: "thread.metadata-updated",
+            threadId: command.threadId,
+            occurredAt: yield* DateTime.now,
+            payload: projection.thread,
+          });
+          return;
+        }
+      }
+    }
     // An explicit pick queued ahead reaches the thread only when its run starts. A goal or
     // restart command that stops the active run goes first, so nothing queued applies before it.
     // Buffered provider wakes drain output their own provider already produced.
@@ -8403,6 +8481,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           ? {}
           : { usageLimitContinuationOfRunId: command.usageLimitContinuationOfRunId }),
         ...(failover === undefined ? {} : { failover }),
+        ...(retry === undefined ? {} : { retry }),
         ...(continuedTaskId === undefined ? {} : { delegatedTaskId: continuedTaskId }),
         ...(freshContext ? { freshContext: true } : {}),
         ...output,
@@ -8600,7 +8679,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     );
     const now = yield* DateTime.now;
     if (
-      !failoverKeepsThreadSelection(failover) &&
+      !failoverKeepsThreadSelection(failover, retry) &&
       (!modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||
         projection.thread.providerInstanceId !== modelSelection.instanceId)
     ) {
@@ -8828,6 +8907,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           ? {}
           : { usageLimitContinuationOfRunId: command.usageLimitContinuationOfRunId }),
         ...(failover === undefined ? {} : { failover }),
+        ...(retry === undefined ? {} : { retry }),
         ...(dispatchMode.type === "defer_start" && dispatchMode.workspaceStrategy !== undefined
           ? { workspacePreparation: dispatchMode.workspaceStrategy }
           : {}),
@@ -17656,6 +17736,7 @@ export const layer: Layer.Layer<
   | IdAllocator.IdAllocatorV2
   | ProjectStore.ProjectStoreV2
   | ProviderAdapterRegistryV2
+  | ProviderCooldown.ProviderCooldown
   | ProviderSessionManagerV2
   | ProviderSwitchServiceV2
   | ProjectionStoreV2

@@ -36,6 +36,7 @@ export interface ReplayTurn {
   /** Frames the agent sends: session updates and agent-to-client requests. */
   readonly frames: ReadonlyArray<{ readonly frame: LogicalFrame; readonly afterMs?: number }>;
   readonly stopReason: string;
+  readonly error?: { readonly code: number; readonly message: string };
 }
 
 const FIXTURES = "../src/orchestration-v2/testkit/fixtures";
@@ -68,6 +69,11 @@ export const SCENARIOS = [
     id: "command-output",
     name: "Command output",
     file: "./dev-replay/command_output_transcript.ndjson",
+  },
+  {
+    id: "rate-limited",
+    name: "Rate limited",
+    file: `${FIXTURES}/multi_turn/registry_transcript.ndjson`,
   },
 ] as const;
 
@@ -185,6 +191,21 @@ function runAgent(): void {
     const turns = parseReplayTurns(
       NodeFS.readFileSync(new URL(scenario.file, import.meta.url), "utf8"),
     );
+    if (scenarioId === "rate-limited") {
+      const rateLimitedTurns = [
+        {
+          frames: [],
+          stopReason: "error",
+          error: {
+            code: 1302,
+            message: '429: {"code":"1302","message":"Rate limit reached for requests"}',
+          },
+        },
+        ...turns,
+      ];
+      turnsByScenario.set(scenarioId, rateLimitedTurns);
+      return rateLimitedTurns;
+    }
     turnsByScenario.set(scenarioId, turns);
     return turns;
   };
@@ -221,6 +242,23 @@ function runAgent(): void {
     signal: AbortSignal,
   ): Promise<"cancelled" | undefined> => {
     const session = sessions.get(sessionId)!;
+    if (turn.error !== undefined) {
+      await sleep(FRAME_DELAY_MS, signal);
+      if (signal.aborted) return "cancelled";
+      send({
+        method: "session/update",
+        params: {
+          sessionId,
+          update: {
+            sessionUpdate: "state_update",
+            state: "idle",
+            stopReason: "error",
+            error: turn.error,
+          },
+        },
+      });
+      return;
+    }
     // Random, so a session loaded after a restart cannot reuse earlier tool rows.
     const live = { sessionId, workspace: session.cwd, turnKey: NodeCrypto.randomUUID() };
     for (const recorded of turn.frames) {

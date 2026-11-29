@@ -63,6 +63,7 @@ import * as ThreadIssueService from "./ThreadIssueService.ts";
 import * as ThreadLaunchService from "./ThreadLaunchService.ts";
 import * as ThreadForkService from "./ThreadForkService.ts";
 import * as TurnFailover from "./TurnFailover.ts";
+import * as ProviderCooldown from "./ProviderCooldown.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
@@ -263,6 +264,7 @@ const layerOrchestratorProvided = Orchestrator.layer.pipe(
       layerProviderSessionManagerProvided,
       layerProviderSwitchServiceProvided,
       layerRunExecutionServiceProvided,
+      ProviderCooldown.layer,
       ThreadForkService.layer,
     ),
   ),
@@ -377,6 +379,7 @@ const layerTurnFailoverProvided = TurnFailover.layer.pipe(
       layerProviderSwitchServiceProvided,
       layerEventSink,
       IdAllocator.layer,
+      ProviderCooldown.layer,
     ),
   ),
 );

@@ -3,6 +3,7 @@ import type {
   OrchestrationV2Command,
   OrchestrationV2DomainEvent,
   OrchestrationV2Failover,
+  OrchestrationV2Retry,
   OrchestrationV2Run,
   OrchestrationV2TurnItem,
   ThreadId,
@@ -63,35 +64,38 @@ export function isTurnFailoverWork(type: OrchestrationV2TurnItem["type"]): boole
  * The marker the orchestrator honours on a dispatch (decision 8): only the server may re-run a
  * turn as a fallback; a client that sends one gets a plain run.
  */
-export function serverFailoverMarker(
-  command: Pick<DispatchCommand, "failover" | "creationSource">,
-): OrchestrationV2Failover | undefined {
-  return command.creationSource === "server" ? command.failover : undefined;
+export type ServerTurnMarker = OrchestrationV2Failover | OrchestrationV2Retry;
+
+export function serverTurnMarker(
+  command: Pick<DispatchCommand, "failover" | "retry" | "creationSource">,
+): ServerTurnMarker | undefined {
+  return command.creationSource === "server" ? (command.failover ?? command.retry) : undefined;
 }
 
 /**
- * The run a failover re-runs, which must still be the thread's latest executed run and have
- * failed. A person's message, a retry or a recovered session that ran since supersedes it.
+ * The run a server dispatch re-runs, which must still be the thread's latest executed run and
+ * have failed. A person's message or a recovered session that ran since supersedes it.
  */
 export function failoverSourceRun(
   runs: ReadonlyArray<OrchestrationV2Run>,
-  command: Pick<DispatchCommand, "failover" | "messageId">,
+  command: Pick<DispatchCommand, "failover" | "retry" | "messageId">,
 ): OrchestrationV2Run | undefined {
-  const failover = command.failover;
-  if (failover === undefined) return undefined;
+  const marker = command.failover ?? command.retry;
+  if (marker === undefined) return undefined;
   const latest = latestExecutedRun(runs);
-  return latest?.id === failover.ofRunId &&
+  return latest?.id === marker.ofRunId &&
     latest.status === "failed" &&
     latest.userMessageId === command.messageId
     ? latest
     : undefined;
 }
 
-/** Decision 3: an in-session switch is not sticky; the thread keeps its saved selection. */
+/** Decision 3: server retries and in-session switches are not sticky. */
 export function failoverKeepsThreadSelection(
   failover: OrchestrationV2Failover | undefined,
+  retry: OrchestrationV2Retry | undefined = undefined,
 ): boolean {
-  return failover?.mode === "switch_model_in_session";
+  return retry !== undefined || failover?.mode === "switch_model_in_session";
 }
 
 type ThreadEvent = Extract<

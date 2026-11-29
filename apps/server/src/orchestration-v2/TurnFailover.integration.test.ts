@@ -312,6 +312,8 @@ const runScenario = (input: ScenarioInput) =>
       {
         serverSettings: {
           modelFallbackChains: { [modelFallbackChainKey(PRIMARY_MODEL)]: input.chain },
+          rateLimitRetries: 0,
+          rateLimitMaxWaitSeconds: 1,
         },
         providerInstances: makeProviderInstances(
           input.available ?? new Set(input.adapters.map((adapter) => adapter.instanceId)),
