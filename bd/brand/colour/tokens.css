@@ -1,0 +1,13 @@
+:root {
+  --bd-night-slate: #0E1117; /* The field behind everything */
+  --bd-panel: #171C26; /* Panels and the app icon square */
+  --bd-hairline: #262E3D; /* Borders and dividers */
+  --bd-fur: #C9D1DC; /* The cloud of the head. Secondary text */
+  --bd-blanket: #F4EFE6; /* Main text, edges, muzzle, whiskers. Shared with Nebnet */
+  --bd-couch: #7E97BC; /* The orbit ring, links, quiet marks */
+  --bd-eyes: #D6DC5C; /* The one accent: the eyes, focus, primary actions */
+  --bd-nose: #EAA0AE; /* Nose and inner ears only */
+  --bd-stripes: #5C6F8C; /* Tabby stripes. Never text */
+  --bd-quiet: #9AA6B8; /* Captions and placeholder text */
+  --bd-sweater: #4B5A35; /* A quiet second ground for panels. Not in the logo */
+}

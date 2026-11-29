@@ -28,6 +28,12 @@ if ! node bd/rebrand/rebrand.ts --check > /dev/null 2>&1; then
   echo "Rename pending, or an identity anchor moved. Run: node bd/rebrand/rebrand.ts"; bad=1
 fi
 
+# Every icon the build takes is an output of the brand kit in bd/brand. An upstream merge that
+# brings its own art back, or a hand edit, leaves a file the generator would not write; it names them.
+if ! node bd/brand/generate.mjs --check; then
+  echo "Brand assets differ from bd/brand. Run: node bd/brand/generate.mjs"; bad=1
+fi
+
 # Upstream's name is allowed in factual comments and attribution, never in copy a user reads.
 visible=$(git grep -l "T3 Code" -- \
   'apps/web/src/i18n' 'apps/mobile/src/i18n' 'apps/desktop/src/i18n' \

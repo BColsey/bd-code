@@ -351,6 +351,12 @@ const ANCHORS: Anchor[] = [
   ),
 
   // Mobile identity. Signing and associated domains stay T3's until milestone 7.
+  // The adaptive icon sits on the brand kit's panel colour (bd/brand/colour/tokens.json).
+  ...inFiles(
+    ["apps/mobile/app.config.ts"],
+    'androidAdaptiveBackgroundColor: "#222423",',
+    'androidAdaptiveBackgroundColor: "#171C26",',
+  ),
   {
     file: "apps/mobile/app.config.ts",
     from: '    scheme: "t3code-dev",',

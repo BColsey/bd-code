@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD Code living logo</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0E1117; color: #F4EFE6; font-family: system-ui, sans-serif; }
+main { min-height: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 48px; padding: 48px; box-sizing: border-box; }
+canvas.hero { width: min(560px, 90vw); height: min(560px, 90vw); }
+.side { display: flex; flex-direction: column; gap: 24px; }
+.side img { width: min(420px, 80vw); height: auto; }
+</style>
+</head>
+<body>
+<main>
+<canvas class="hero" id="hero" role="img" aria-label="BD Code logo: a grey cat's head made of points"></canvas>
+<div class="side"><img src="../wordmark/lockup-light.svg" alt="bd code, a tool by nebnet"></div>
+</main>
+<script src="bd-code-logo.js"></script>
+<script>BDCodeLogo.mount(document.getElementById('hero'), { points: 9000, span: 74, hud: true });</script>
+</body>
+</html>

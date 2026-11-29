@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>BD Code social card</title>
+<style>
+body { margin: 0; }
+.card { width: 1280px; height: 640px; background: #0E1117; display: flex; align-items: center; gap: 24px; padding: 0 80px 0 40px; box-sizing: border-box; overflow: hidden; }
+canvas { width: 600px; height: 600px; flex-shrink: 0; }
+.words { display: flex; flex-direction: column; gap: 28px; }
+.words img { width: 520px; height: auto; }
+</style></head>
+<body><div class="card">
+<canvas id="m" role="img" aria-label="BD Code logo"></canvas>
+<div class="words"><img src="../wordmark/lockup-light.svg" alt="bd code, a tool by nebnet"></div>
+</div>
+<script src="../logo/bd-code-logo.js"></script>
+<script>window.drawn = false; BDCodeLogo.mount(document.getElementById('m'), { points: 11000, span: 74, still: true, time: 0, pixels: 1200 }); window.drawn = true;</script>
+</body></html>
