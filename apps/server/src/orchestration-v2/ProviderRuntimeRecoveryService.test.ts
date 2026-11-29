@@ -529,6 +529,7 @@ it.effect.each([
   "queued",
   "preparing",
   "starting",
+  "starting-retry",
   "starting-other-request",
   "starting-own-request",
   "starting-scheduled",
@@ -622,6 +623,17 @@ it.effect.each([
         userMessageId: MessageId.make("message_queued_restart"),
         queuePosition: 1,
         providerInstanceId: ProviderInstanceId.make("codex"),
+        ...(scenario === "starting-retry"
+          ? {
+              createdBy: "server",
+              retry: {
+                attempt: 1,
+                maxAttempts: 5,
+                ofRunId: RunId.make("rate-limited-source"),
+                notBefore: DateTime.makeUnsafe("2026-11-01T19:35:00.000Z"),
+              },
+            }
+          : {}),
         ...(scenario === "running-resume"
           ? { usageLimitContinuationOfRunId: RunId.make("run_queued_restart_limited") }
           : {}),
@@ -792,6 +804,11 @@ it.effect.each([
         assert.isUndefined(nodeEvent);
       }
     }
+    if (scenario === "starting-retry")
+      assert.deepEqual(
+        runEvent?.type === "run.updated" ? runEvent.payload.retry : undefined,
+        projection.runs[0]!.retry,
+      );
     // The unsent auto-resume gets a fresh request id so the limit worker sends it again.
     if (scenario === "running-resume") {
       const rearmed = command.events.find((event) => event.type === "thread.metadata-updated");

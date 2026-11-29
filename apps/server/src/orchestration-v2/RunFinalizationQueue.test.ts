@@ -17,6 +17,8 @@ import * as CheckpointCapture from "./CheckpointCaptureService.ts";
 import * as CheckpointRollback from "./CheckpointRollbackService.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EffectWorker from "./EffectWorker.ts";
+import * as ProviderCooldown from "./ProviderCooldown.ts";
+import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderSessions from "./ProviderSessionManager.ts";
 import * as ProviderTurnControl from "./ProviderTurnControlService.ts";
@@ -90,6 +92,8 @@ const makeWorker = (
     ),
   );
   const executor = EffectWorker.layerExecutor.pipe(
+    Layer.provide(ProviderCooldown.layer),
+    Layer.provide(Layer.mock(EventSink.EventSinkV2)({})),
     Layer.provide(
       Layer.mergeAll(
         finalization,

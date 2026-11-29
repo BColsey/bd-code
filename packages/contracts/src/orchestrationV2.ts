@@ -2675,6 +2675,12 @@ export const OrchestrationV2ThreadVisitJson = Schema.Struct({
 
 export const OrchestrationV2RunJson = OrchestrationV2Run.mapFields((fields) => ({
   ...fields,
+  retry: Schema.optional(
+    OrchestrationV2Retry.mapFields((fields) => ({
+      ...fields,
+      notBefore: Schema.DateTimeUtcFromString,
+    })),
+  ),
   requestedAt: Schema.DateTimeUtcFromString,
   startedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
   completedAt: Schema.NullOr(Schema.DateTimeUtcFromString),

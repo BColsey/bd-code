@@ -17,6 +17,7 @@ import {
   latestProviderTurnForAttempt,
   OrchestrationV2CheckpointFileSummary,
   OrchestrationV2Run,
+  OrchestrationV2RunJson,
   repositoryRewindCheckpoint,
   OrchestrationV2ProviderCapabilities,
   OrchestrationV2ProviderThread,
@@ -816,7 +817,11 @@ describe("run retry marker", () => {
       notBefore: now,
       ofRunId: RunId.make("run-retry-1"),
     };
-    expect(decode({ ...run, retry }).retry).toEqual(retry);
+    const marked = decode({ ...run, retry });
+    expect(marked.retry).toEqual(retry);
+    const storedRun = Schema.fromJsonString(OrchestrationV2RunJson);
+    const restored = Schema.decodeSync(storedRun)(Schema.encodeSync(storedRun)(marked));
+    expect(restored.retry?.notBefore).toEqual(now);
     expect(() => decode({ ...run, retry: { ...retry, attempt: 0 } })).toThrow();
   });
 });

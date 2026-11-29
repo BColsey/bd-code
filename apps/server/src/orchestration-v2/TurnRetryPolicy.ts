@@ -1,4 +1,4 @@
-import type { OrchestrationV2Retry, ServerSettings } from "@t3tools/contracts";
+import type { OrchestrationV2Retry, OrchestrationV2Run, ServerSettings } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
@@ -35,9 +35,23 @@ export type RetryPlanInput = {
   readonly random: () => number;
 };
 
+export function retryFirstFailureAt(
+  run: OrchestrationV2Run,
+  runs: ReadonlyArray<OrchestrationV2Run>,
+): DateTime.Utc {
+  const byId = new Map(runs.map((candidate) => [candidate.id, candidate]));
+  let current = run;
+  for (let remaining = runs.length; remaining > 0 && current.retry !== undefined; remaining--) {
+    const previous = byId.get(current.retry.ofRunId);
+    if (previous === undefined) break;
+    current = previous;
+  }
+  return current.completedAt ?? run.completedAt ?? run.requestedAt;
+}
+
 export function retryDelayMs(attempt: number, random: () => number): number {
   const delay = Math.min(30_000, 2_000 * 2 ** (attempt - 1));
-  return delay / 2 + random() * (delay / 2);
+  return Math.floor(delay / 2 + random() * (delay / 2));
 }
 
 export function retryPlan(input: RetryPlanInput): TurnRetryPlan | undefined {

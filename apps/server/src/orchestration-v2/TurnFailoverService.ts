@@ -69,7 +69,7 @@ export type ServerTurnMarker = OrchestrationV2Failover | OrchestrationV2Retry;
 export function serverTurnMarker(
   command: Pick<DispatchCommand, "failover" | "retry" | "creationSource">,
 ): ServerTurnMarker | undefined {
-  return command.creationSource === "server" ? (command.failover ?? command.retry) : undefined;
+  return command.creationSource === "server" ? (command.retry ?? command.failover) : undefined;
 }
 
 /**
@@ -80,7 +80,7 @@ export function failoverSourceRun(
   runs: ReadonlyArray<OrchestrationV2Run>,
   command: Pick<DispatchCommand, "failover" | "retry" | "messageId">,
 ): OrchestrationV2Run | undefined {
-  const marker = command.failover ?? command.retry;
+  const marker = command.retry ?? command.failover;
   if (marker === undefined) return undefined;
   const latest = latestExecutedRun(runs);
   return latest?.id === marker.ofRunId &&

@@ -37,6 +37,8 @@ import * as CheckpointService from "./CheckpointService.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import { QUEUE_HOLD_RETRY_DELAYS_MS, queueHoldRetryEffectId } from "./QueueHoldResume.ts";
 import * as EffectWorker from "./EffectWorker.ts";
+import * as ProviderCooldown from "./ProviderCooldown.ts";
+import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as RunFinalizationService from "./RunFinalizationService.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
@@ -175,6 +177,8 @@ function layerExecutorFor(input: {
     ),
   );
   return EffectWorker.layerExecutor.pipe(
+    Layer.provide(ProviderCooldown.layer),
+    Layer.provide(Layer.mock(EventSink.EventSinkV2)({})),
     Layer.provide(
       Layer.mergeAll(
         layerDependencies,

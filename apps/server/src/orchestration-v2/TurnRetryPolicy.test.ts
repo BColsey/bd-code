@@ -62,7 +62,9 @@ describe("retryDelayMs", () => {
     const fullDelays = [2_000, 4_000, 8_000, 16_000, 30_000, 30_000];
     for (const [index, fullDelay] of fullDelays.entries()) {
       expect(retryDelayMs(index + 1, () => 0)).toBe(fullDelay / 2);
-      expect(retryDelayMs(index + 1, () => 0.999999)).toBeLessThanOrEqual(fullDelay);
+      const jittered = retryDelayMs(index + 1, () => 0.999999);
+      expect(jittered).toBeLessThanOrEqual(fullDelay);
+      expect(Number.isInteger(jittered)).toBe(true);
     }
   });
 

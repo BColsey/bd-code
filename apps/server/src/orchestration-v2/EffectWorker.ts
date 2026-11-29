@@ -24,6 +24,10 @@ import * as RuntimeRequestService from "./RuntimeRequestService.ts";
 import * as ThreadTitleRegenerationService from "./ThreadTitleRegenerationService.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as EventSink from "./EventSink.ts";
+import { writeCooldownNotice } from "./ProviderCooldownNotice.ts";
+import * as ProviderCooldown from "./ProviderCooldown.ts";
+import { retryFirstFailureAt } from "./TurnRetryPolicy.ts";
 import { continueRestartedRun } from "./RestartContinuation.ts";
 import type * as Orchestrator from "./Orchestrator.ts";
 
@@ -96,6 +100,8 @@ export const layerExecutor: Layer.Layer<
   | ThreadManagementService.ThreadManagementService
   | ProjectionStore.ProjectionStoreV2
   | ServerSettings.ServerSettingsService
+  | ProviderCooldown.ProviderCooldown
+  | EventSink.EventSinkV2
 > = Layer.effect(
   OrchestrationEffectExecutorV2,
   Effect.gen(function* () {
@@ -111,43 +117,71 @@ export const layerExecutor: Layer.Layer<
     const threads = yield* ThreadManagementService.ThreadManagementService;
     const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
     const settings = yield* ServerSettings.ServerSettingsService;
-    const startRun = (
-      effect: EffectOutbox.OrchestrationEffectV2,
-      runId: RunId,
-      willRetry: boolean,
-    ) =>
-      providerTurnStart.start({ threadId: effect.threadId, runId, willRetry }).pipe(
-        Effect.catchCauseIf(
-          (cause) => !willRetry && !Cause.hasInterruptsOnly(cause),
-          (cause) =>
-            Effect.logWarning(
-              "Last run start attempt failed",
-              { effectId: effect.id, effectType: effect.request.type, runId },
-              cause,
-            ).pipe(
-              Effect.andThen(
-                Effect.suspend(() => {
-                  const failure = Option.getOrUndefined(Cause.findErrorOption(cause));
-                  // A failed read cannot identify the attempt. Keep retry ownership
-                  // rather than settling whichever attempt happens to be current.
-                  if (
-                    !ProviderTurnStartService.isProviderTurnStartError(failure) ||
-                    failure.attemptId === undefined ||
-                    failure.rootNodeId === undefined
-                  ) {
-                    return Effect.failCause(cause);
-                  }
-                  return providerTurnStart.failStartingRun({
-                    threadId: effect.threadId,
-                    runId,
-                    attemptId: failure.attemptId,
-                    rootNodeId: failure.rootNodeId,
-                  });
-                }),
+    const providerCooldown = yield* ProviderCooldown.ProviderCooldown;
+    const eventSink = yield* EventSink.EventSinkV2;
+    const startRun = Effect.fn("OrchestrationEffectExecutor.startRun")(
+      (effect: EffectOutbox.OrchestrationEffectV2, runId: RunId, willRetry: boolean) =>
+        Effect.gen(function* () {
+          if (!(yield* providerCooldown.isEmpty)) {
+            const { runs } = yield* projectionStore.getThreadRecords(effect.threadId, ["runs"]);
+            const run = runs.find((candidate) => candidate.id === runId);
+            if (run !== undefined) {
+              const config = yield* settings.getSettings;
+              const budgetStartsAt =
+                run.retry === undefined ? run.requestedAt : retryFirstFailureAt(run, runs);
+              const budgetEndsAt = DateTime.add(budgetStartsAt, {
+                seconds: config.rateLimitMaxWaitSeconds,
+              });
+              const notBefore = yield* providerCooldown.until(run.providerInstanceId);
+              if (
+                notBefore !== undefined &&
+                DateTime.toEpochMillis(notBefore) <= DateTime.toEpochMillis(budgetEndsAt)
+              )
+                yield* writeCooldownNotice(run).pipe(
+                  Effect.provideService(EventSink.EventSinkV2, eventSink),
+                );
+              yield* providerCooldown.wait(run.providerInstanceId, budgetEndsAt);
+            }
+          }
+          yield* providerTurnStart.start({ threadId: effect.threadId, runId, willRetry });
+        }).pipe(
+          Effect.mapError((cause) =>
+            ProviderTurnStartService.isProviderTurnStartError(cause)
+              ? cause
+              : new ProviderTurnStartService.ProviderTurnStartError({ runId, cause }),
+          ),
+          Effect.catchCauseIf(
+            (cause) => !willRetry && !Cause.hasInterruptsOnly(cause),
+            (cause) =>
+              Effect.logWarning(
+                "Last run start attempt failed",
+                { effectId: effect.id, effectType: effect.request.type, runId },
+                cause,
+              ).pipe(
+                Effect.andThen(
+                  Effect.suspend(() => {
+                    const failure = Option.getOrUndefined(Cause.findErrorOption(cause));
+                    // A failed read cannot identify the attempt. Keep retry ownership
+                    // rather than settling whichever attempt happens to be current.
+                    if (
+                      !ProviderTurnStartService.isProviderTurnStartError(failure) ||
+                      failure.attemptId === undefined ||
+                      failure.rootNodeId === undefined
+                    ) {
+                      return Effect.failCause(cause);
+                    }
+                    return providerTurnStart.failStartingRun({
+                      threadId: effect.threadId,
+                      runId,
+                      attemptId: failure.attemptId,
+                      rootNodeId: failure.rootNodeId,
+                    });
+                  }),
+                ),
               ),
-            ),
+          ),
         ),
-      );
+    );
     // A queue held by a provider failure gets `queue-hold.retry` effects on the
     // QUEUE_HOLD_RETRY_DELAYS_MS ladder (enqueued at the hold site in the orchestrator). Each
     // retry clears the holds the way a user's Resume does and starts the queue again; the

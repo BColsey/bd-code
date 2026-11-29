@@ -7349,8 +7349,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // only for its recent runs and the runs this command names. An idle compaction reads in full:
     // its busy check below looks for a delegated result's message under any old run.
     const turnMarker = serverTurnMarker(command);
-    const failover = turnMarker !== undefined && "mode" in turnMarker ? turnMarker : undefined;
-    const retry = turnMarker !== undefined && "notBefore" in turnMarker ? turnMarker : undefined;
+    const failover = command.creationSource === "server" ? command.failover : undefined;
+    const retry = command.creationSource === "server" ? command.retry : undefined;
     let projection = yield* getProjectionWithPendingEvents(
       command.threadId,
       events,
@@ -8179,6 +8179,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       dispatchMode.type === "start_immediately" ||
       dispatchMode.type === "queue_after_active";
     const shouldQueue = queueBehindRun !== undefined && startsOrQueuesRun;
+    let providerStartNotBefore = retry?.notBefore;
     if (
       !shouldQueue &&
       dispatchMode.type === "start_immediately" &&
@@ -8224,28 +8225,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             message: `Waiting for ${modelSelection.instanceId}: rate-limited, retrying at ${DateTime.formatIso(coolingUntil).slice(11, 19)}.`,
           },
         });
-        yield* Effect.sleep(Duration.millis(waitMs));
-        projection = yield* getProjectionWithPendingEvents(command.threadId, events);
-        if (
-          turnMarker !== undefined &&
-          (failoverSourceRun(projection.runs, {
-            failover,
-            retry,
-            messageId: command.messageId,
-          }) === undefined ||
-            (yield* stopReachedRun(command, command.threadId, turnMarker.ofRunId)))
-        ) {
-          yield* emit(
-            events,
-            command,
-          )({
-            type: "thread.metadata-updated",
-            threadId: command.threadId,
-            occurredAt: yield* DateTime.now,
-            payload: projection.thread,
-          });
-          return;
-        }
+        // Delay the outbox start, never the command lock: Stop must remain available.
+        providerStartNotBefore =
+          providerStartNotBefore === undefined ||
+          DateTime.toEpochMillis(coolingUntil) > DateTime.toEpochMillis(providerStartNotBefore)
+            ? coolingUntil
+            : providerStartNotBefore;
       }
     }
     // An explicit pick queued ahead reaches the thread only when its run starts. A goal or
@@ -9163,6 +9148,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         commandId: command.commandId,
         threadId: command.threadId,
         request: { type: "provider-turn.start", runId },
+        ...(providerStartNotBefore === undefined ? {} : { availableAt: providerStartNotBefore }),
       } satisfies PendingOrchestrationEffectV2;
       if (dispatchMode.type !== "defer_start") {
         yield* Ref.update(effects, (existing) => [...existing, pendingEffect]);
@@ -10204,6 +10190,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       commandId: command.commandId,
       threadId: command.threadId,
       request: { type: "provider-turn.start", runId },
+      ...(providerStartNotBefore === undefined ? {} : { availableAt: providerStartNotBefore }),
     } satisfies PendingOrchestrationEffectV2;
     yield* Ref.update(effects, (existing) => [...existing, pendingEffect]);
   });
@@ -14299,12 +14286,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         parentItemId: interruptRequestItem.id,
         ordinal: interruptRequestItem.ordinal + 1,
         status: "interrupted",
-        title: "Interrupted",
+        title: run.retry === undefined ? "Interrupted" : "Provider retry stopped",
         startedAt: now,
         completedAt: now,
         updatedAt: now,
         type: "run_interrupt_result",
-        message: "Run interrupted before provider start",
+        message:
+          run.retry === undefined
+            ? "Run interrupted before provider start"
+            : "Scheduled provider retry stopped before provider start",
       };
       yield* emitEvent({
         type: "turn-item.updated",
