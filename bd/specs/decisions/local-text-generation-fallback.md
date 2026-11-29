@@ -1,11 +1,27 @@
 # Local-first text generation: refuse, or fall through?
 
-Implementation guide: section 13, open decision 5 (how prominent local models are). The owner
-has not decided, so the three tests this affects are skipped in
-`apps/server/src/textGeneration/CodexTextGeneration.test.ts` rather than rewritten. This note is
-the evidence for that decision, not a recommendation.
+Implementation guide: section 13, decision 5 (how prominent local models are). **Decided
+2026-11-29: keep the refusal.** The owner's rule is that BD Code does whatever M3 Code does. This
+note is the evidence that was put to the owner, kept because the behaviour is easy to mistake for
+a bug.
 
-## The two behaviours at stake
+## Decision, and what changed
+
+The application code is untouched. The three tests in
+`apps/server/src/textGeneration/CodexTextGeneration.test.ts` that upstream wrote for the old
+behaviour now assert M3 Code's instead:
+
+- The two preflight rows ("not installed, fallback disabled for project", "signed out, fallback
+  failed") expect a failure whose message contains "No local model is ready for background
+  writing", and no call to a provider.
+- The review-guide test expects `failure.detail` to match "Review guides need a Codex or Claude
+  instance, and no local one is ready", and no call to the text generator, both when a ready agent
+  exists in the registry without being marked local and when no agent is registered at all.
+
+The message under "Any provider" still tells the user to allow any provider, which they have
+already done. It is M3 Code's message and stays unless the owner asks for a reword.
+
+## The evidence that was put to the owner
 
 Both are in `generate` in `apps/server/src/textGeneration/TextGeneration.ts`, around the
 `else if (localPolicy || operation !== "generateReviewGuide") return yield* noLocalModel;` line.
@@ -30,7 +46,7 @@ Both are in `generate` in `apps/server/src/textGeneration/TextGeneration.ts`, ar
    `settings.providerInstances`, so the service refuses with "Review guides need a Codex or Claude
    instance, and no local one is ready". This is the design M3 Code chose, not a slip.
 
-## What each option means for a user
+## What each option would have meant for a user
 
 - **Fall through, as upstream did** (behaviour 1): under "Any provider", a title or commit
   message goes to the requested provider and fails with that provider's real error. The user is
@@ -38,22 +54,3 @@ Both are in `generate` in `apps/server/src/textGeneration/TextGeneration.ts`, ar
 - **Keep the refusal**: under "Any provider", background writing stops with a message about local
   models and "allow any provider", which the user has already done. No call is made to a provider
   the service knows cannot run; the cost is a misleading message.
-
-## Once it is decided
-
-- **Fall through:** in `TextGeneration.ts`, make the refusal at that `else if` hold only under the
-  local policy, or restore `0413a4b938`'s `operation === "generateReviewGuide"`; keep the
-  disabled-provider and text-generator refusals that follow it. Delete `REFUSED_BY_LOCAL_FIRST_ROUTING`
-  and `LOCAL_FIRST_REFUSAL` in the test; the two rows pass as written. For behaviour 2, either
-  mark the test's Claude local, configure it in `settings.providerInstances`, or let review guides
-  consider registry instances; then delete `REVIEW_GUIDE_LOCAL_ONLY`.
-- **Keep the refusal:** in the test, expect `Exit.isFailure` with "No local model is ready for
-  background writing" and no calls for the two rows (fold them into the "disabled, fallback
-  disabled for project" branch); expect the review guide test's `failure.detail` to match "Review
-  guides need a Codex or Claude instance, and no local one is ready", and drop its `calls`
-  assertion. Delete the skip constants. Consider rewording the "any"-policy message, which tells
-  the user to do what they have already done.
-
-Either way, record the outcome in guide section 13, item 5. The review-guide test's second half
-(no agent ready: "Review guides need a coding agent that can read the checkout") is unaffected
-and passes today.

@@ -918,7 +918,7 @@ Keep the `t3` remote. If M3 Code stops being maintained, we switch `mia-main` to
 2. **CLI name.** This guide uses `bdcode`. The shorter `bd` is already the command of the Beads issue tracker, which is popular with people who use coding agents, so check before taking it.
 3. **App identity.** Desktop app ID, mobile bundle IDs, URL scheme.
 4. **Markdown meaning.** Confirm item 7 in section 1.
-5. **Local models.** M3 Code lists local providers first and has a "local models only" mode. Keep that prominence or move it down?
+5. **Local models.** Decided 2026-11-29: BD Code does whatever M3 Code does. Keep its prominence of local providers, its "local models only" mode and its local-first rule for background writing. Evidence: `bd/specs/decisions/local-text-generation-fallback.md`.
 6. **Provider update checks.** Keep the two start-up requests from the feature list, or keep M3 Code's quieter behaviour?
 7. **Self-update code.** Stub now and delete later (recommended), or delete now.
 8. **Remote access before milestone 7.** LAN, Tailscale and SSH only (recommended), or bring our own relay forward.
