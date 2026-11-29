@@ -811,6 +811,22 @@ export const OrchestrationV2RunOutput = Schema.Struct({
 });
 export type OrchestrationV2RunOutput = typeof OrchestrationV2RunOutput.Type;
 
+/**
+ * Marks a run or dispatch that re-runs a failed turn on the next fallback of `rootSelection`'s
+ * chain. Attempts index the root's chain, not the failed selection's own, so a fallback that itself
+ * fails continues the original chain; attempt 0 is the root run, which carries no marker.
+ */
+export const OrchestrationV2Failover = Schema.Struct({
+  attempt: NonNegativeInt,
+  maxAttempts: NonNegativeInt,
+  rootSelection: ModelSelection,
+  fromModelSelection: ModelSelection,
+  mode: Schema.Literals(["switch_model_in_session", "restart_and_resume", "create_with_handoff"]),
+  reason: TrimmedNonEmptyString,
+  ofRunId: RunId,
+});
+export type OrchestrationV2Failover = typeof OrchestrationV2Failover.Type;
+
 export const OrchestrationV2Run = Schema.Struct({
   id: RunId,
   threadId: ThreadId,
@@ -833,6 +849,7 @@ export const OrchestrationV2Run = Schema.Struct({
   restartContinuationOfRunId: Schema.optional(RunId),
   manualContinuationOfRunId: Schema.optional(RunId),
   usageLimitContinuationOfRunId: Schema.optional(RunId),
+  failover: Schema.optional(OrchestrationV2Failover),
   delegatedTaskId: Schema.optional(NodeId),
   workStartedAt: Schema.optional(Schema.DateTimeUtc),
   restartCancelledBackgroundWork: Schema.optional(
@@ -3594,6 +3611,7 @@ export const OrchestrationV2Command = Schema.Union([
     restartContinuationOfRunId: Schema.optional(RunId),
     usageLimitContinuationOfRunId: Schema.optional(RunId),
     manualContinuationOfRunId: Schema.optional(RunId),
+    failover: Schema.optional(OrchestrationV2Failover),
     steerFollowUpOfRunId: Schema.optional(RunId),
     steerFollowUpAfterRunOrdinal: Schema.optional(NonNegativeInt),
     usageLimitRecoveryRequestId: Schema.optional(CommandId),

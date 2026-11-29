@@ -237,6 +237,24 @@ describe("local-first text generation", () => {
 });
 
 describe("serverSettings helpers", () => {
+  it("applies a model fallback chain patch wholesale and preserves chains otherwise", () => {
+    const chains = {
+      "claude::claude-sonnet-4-5": [
+        { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.6-luna" },
+      ],
+    };
+    const withChains = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      modelFallbackChains: chains,
+    });
+    expect(withChains.modelFallbackChains).toEqual(chains);
+
+    const unrelated = applyServerSettingsPatch(withChains, { addProjectBaseDirectory: "/tmp" });
+    expect(unrelated.modelFallbackChains).toEqual(chains);
+
+    const cleared = applyServerSettingsPatch(withChains, { modelFallbackChains: {} });
+    expect(cleared.modelFallbackChains).toEqual({});
+  });
+
   it("translates a shipped client's idle compaction switch into a mode", () => {
     const off = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, { idleCompaction: "off" });
     expect([off.idleCompaction, off.compactIdleThreads]).toEqual(["off", false]);

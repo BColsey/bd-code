@@ -4,7 +4,9 @@ import * as Schema from "effect/Schema";
 
 import {
   EnvironmentId,
+  MessageId,
   NodeId,
+  ProviderInstanceId,
   RunAttemptId,
   RunId,
   ScheduledTaskId,
@@ -14,6 +16,7 @@ import {
 import {
   latestProviderTurnForAttempt,
   OrchestrationV2CheckpointFileSummary,
+  OrchestrationV2Run,
   repositoryRewindCheckpoint,
   OrchestrationV2ProviderCapabilities,
   OrchestrationV2ProviderThread,
@@ -743,5 +746,43 @@ describe("withMessageSenderNote", () => {
     [{ createdBy: "agent", creationSource: "server" }, "Hi", "Hi"],
   ] as const)("labels %j's message %j for the provider", (message, text, expected) => {
     expect(withMessageSenderNote(message, text)).toBe(expected);
+  });
+});
+
+describe("run failover marker", () => {
+  const claude = ProviderInstanceId.make("claude");
+  const sonnet = { instanceId: claude, model: "claude-sonnet-4-5" };
+  const decode = Schema.decodeUnknownSync(OrchestrationV2Run);
+  const run = {
+    id: RunId.make("run-2"),
+    threadId: ThreadId.make("thread-1"),
+    ordinal: 2,
+    providerInstanceId: claude,
+    modelSelection: { instanceId: claude, model: "claude-haiku-4-5" },
+    providerThreadId: null,
+    userMessageId: MessageId.make("message-1"),
+    rootNodeId: null,
+    activeAttemptId: null,
+    status: "failed",
+    requestedAt: now,
+    startedAt: now,
+    completedAt: now,
+    checkpointId: null,
+    contextHandoffId: null,
+  };
+
+  it("is optional on a run and rejects an unknown mode", () => {
+    expect(decode(run).failover).toBeUndefined();
+    const failover = {
+      attempt: 1,
+      maxAttempts: 2,
+      rootSelection: sonnet,
+      fromModelSelection: sonnet,
+      mode: "switch_model_in_session",
+      reason: "usage_limit",
+      ofRunId: RunId.make("run-1"),
+    };
+    expect(decode({ ...run, failover }).failover).toEqual(failover);
+    expect(() => decode({ ...run, failover: { ...failover, mode: "teleport" } })).toThrow();
   });
 });
