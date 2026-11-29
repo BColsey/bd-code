@@ -1147,6 +1147,15 @@ export const SETTINGS_SEARCH_ITEMS = [
     providerSettingsOnly: true,
   },
   {
+    id: "rate-limits",
+    title: msg("Rate limits"),
+    to: "/settings/providers",
+    searchTerms: [
+      msg("rate limit retries wait backoff same model fallback usage limit reset resume"),
+    ],
+    providerSettingsOnly: true,
+  },
+  {
     id: "provider-health-check-interval",
     title: msg("Health check interval"),
     to: "/settings/providers",
