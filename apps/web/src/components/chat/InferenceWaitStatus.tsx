@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { formatThreadInferenceWait } from "@t3tools/client-runtime/state/inference-activity";
+import { useMessages } from "gt-react";
 
 import { threadInferenceWaitAtom } from "../../state/inference";
 
@@ -18,10 +19,11 @@ export function InferenceWaitStatus({
       threadId: threadRef.threadId,
     }),
   );
+  const m = useMessages();
   if (wait === null) return null;
   return (
     <span role="status" className={className}>
-      {formatThreadInferenceWait(wait)}
+      {formatThreadInferenceWait(wait, m)}
     </span>
   );
 }
