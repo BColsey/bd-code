@@ -1,6 +1,10 @@
+<p align="center">
+  <img src="assets/brand/lockup-dark.svg" width="372" alt="bd code, a tool by nebnet">
+</p>
+
 # BD Code
 
-BD Code is a workspace for coding agents: one app that runs Codex, Claude Code, OpenCode, Cursor, Grok, Antigravity, Pi and other agents, each in its own worktree, where you review their work.
+BD Code is a workspace for coding agents: one app that runs Codex, Claude Code, OpenCode, Cursor, Grok, Antigravity, Pi and other agents, each in its own worktree, where you review their work. BD Code is a tool by Nebnet.
 
 It is an **unofficial fork** of [M3 Code](https://github.com/MiaAI-Lab/m3code), which is itself a fork of [T3 Code](https://github.com/pingdotgg/t3code). BD Code is not affiliated with, endorsed by or maintained by T3 Tools, Inc. or MiaAI-Lab. Their names appear here only to say what this project is derived from; "T3 Code", "T3 Connect" and "T3" are trademarks of T3 Tools, Inc.
 

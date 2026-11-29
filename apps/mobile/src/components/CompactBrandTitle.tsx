@@ -11,7 +11,6 @@ import { resolveMobileStageLabel } from "../lib/mobileBranding";
 import { useAndroidControlSizing } from "./ui/useAndroidControlSizing";
 
 const BRAND_MAX_FONT_SCALE = 1.4;
-const WORDMARK_SUFFIX = "Code";
 
 export function brandTitleOffset(): number {
   if (Platform.OS !== "ios") return 0;
@@ -53,15 +52,6 @@ export function CompactBrandTitle(
       ]}
     >
       <M3Wordmark colorClassName="accent-icon" height={Math.round(15 * scale)} />
-      {/* A logo beside a fixed-size wordmark: it may grow with Dynamic Type, not crowd the bar. */}
-      <Text
-        allowFontScaling={props.allowFontScaling}
-        maxFontSizeMultiplier={BRAND_MAX_FONT_SCALE}
-        className="tm-title-strong uppercase tracking-caps text-foreground-muted"
-        style={{ fontSize: 21 * scale }}
-      >
-        {WORDMARK_SUFFIX}
-      </Text>
       {showStage ? (
         <View
           className="rounded-full border border-border-subtle bg-subtle px-1.5 py-0.5"
