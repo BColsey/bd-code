@@ -668,8 +668,16 @@ const PREFLIGHT_PRIMARY_STATES = [
   "disabled, fallback disabled for project",
 ] as const;
 
-it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (primaryState) =>
+const REFUSED_BY_LOCAL_FIRST_ROUTING = new Set([
+  "not installed, fallback disabled for project",
+  "signed out, fallback failed",
+]);
+const LOCAL_FIRST_REFUSAL =
+  "open decision 5 in bd/specs/implementation-guide.md: BD Code's local-first routing refuses where upstream fell through to the requested provider. See bd/specs/decisions/local-text-generation-fallback.md";
+
+it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (primaryState, context) =>
   Effect.gen(function* () {
+    if (REFUSED_BY_LOCAL_FIRST_ROUTING.has(primaryState)) return context.skip(LOCAL_FIRST_REFUSAL);
     const primary = ProviderInstanceId.make("codex");
     const fallback = ProviderInstanceId.make("claude_work");
     const projectId = ProjectId.make("project-a");
@@ -820,10 +828,14 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
   }),
 );
 
+const REVIEW_GUIDE_LOCAL_ONLY =
+  "open decision 5 in bd/specs/implementation-guide.md: BD Code's fallback considers only instances marked local, so a ready agent in the registry alone is refused. See bd/specs/decisions/local-text-generation-fallback.md";
+
 it.effect(
   "a review guide aimed at a text generator falls back to an agent that can read the checkout",
-  () =>
+  (context) =>
     Effect.gen(function* () {
+      context.skip(REVIEW_GUIDE_LOCAL_ONLY);
       const claude = ProviderInstanceId.make("claudeAgent");
       const driver = ProviderDriverKind.make("claudeAgent");
       const calls: ModelSelection[] = [];

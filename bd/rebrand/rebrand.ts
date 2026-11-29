@@ -612,6 +612,12 @@ const ANCHORS: Anchor[] = [
     "the-host-runs-an-older-t3-code",
     `the-host-runs-an-older-${slug(id.productName)}`,
   ),
+  // The bare `t3` command is renamed only by anchors, so this pairing hint needs one of its own.
+  ...inFiles(
+    ["packages/client-runtime/src/connection/diagnosis.ts"],
+    "Or run `t3 auth connect-device approve {code}` on {host}.",
+    `Or run \`${id.cliBinary} auth connect-device approve {code}\` on {host}.`,
+  ),
   // The triage playbook mirrors the prompt byte for byte; a test holds them together.
   ...inFiles(
     [".github/triage/PLAYBOOK.md"],
