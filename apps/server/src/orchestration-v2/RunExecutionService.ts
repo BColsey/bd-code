@@ -59,6 +59,7 @@ import {
 import { makeInterruptResultTurnItem } from "./runInterruptResult.ts";
 import * as RunFinalizationService from "./RunFinalizationService.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+import * as TurnFailoverService from "./TurnFailoverService.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import { userFacingDatabaseErrorMessage } from "./UserFacingErrors.ts";
 
@@ -1102,6 +1103,8 @@ export const layer: Layer.Layer<
           Effect.map(Fiber.join),
         ),
       startRootRun: Effect.fn("RunExecutionService.startRootRun")(function* (input) {
+        // Read per run, from the executor's context: the failover dispatches through the orchestrator.
+        const turnFailover = yield* TurnFailoverService.TurnFailoverService;
         // Startup failure and stream shutdown can report the same attempt.
         const refreshAfterTurn = yield* Effect.cached(
           finalizationObserver.refreshAfterTurn(input.appThread.projectId).pipe(
@@ -1198,6 +1201,7 @@ export const layer: Layer.Layer<
         }
         const terminalEvent = yield* Ref.make<ProviderTerminalEvent | null>(null);
         const latestTurnItemOrdinal = yield* Ref.make(input.providerTurnOrdinal * 100);
+        const rootTurnProducedWork = yield* Ref.make(false);
         const latestProviderThread = yield* Ref.make(input.providerThread);
         const latestRootProviderTurn = yield* Ref.make<OrchestrationV2ProviderTurn | null>(null);
         const routeIdentity: ProviderEventRouteIdentity = {
@@ -1949,11 +1953,22 @@ export const layer: Layer.Layer<
             yield* Ref.update(latestTurnItemOrdinal, (current) =>
               Math.max(current, event.turnItem.ordinal),
             );
+            if (TurnFailoverService.isTurnFailoverWork(event.turnItem.type)) {
+              yield* Ref.set(rootTurnProducedWork, true);
+            }
           }
           if (event.type === "turn.terminal") {
             yield* Ref.set(terminalEvent, event);
             yield* Ref.set(rootTerminalSeen, true);
             yield* finalizeRootRun(event);
+            yield* turnFailover
+              .afterRootRun({
+                threadId: input.run.threadId,
+                run: input.run,
+                terminal: event,
+                producedWork: yield* Ref.get(rootTurnProducedWork),
+              })
+              .pipe(Effect.forkDetach);
           }
           if (event.type === "background_work.updated") {
             if (event.pending) {

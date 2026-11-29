@@ -388,6 +388,14 @@ export function makeManagedProviders(
     );
 
   const cache = new WeakMap<ServerSettings, ServerSettings>();
+  // A chain entry an administrator did not allow is dropped, as a writer selection would be.
+  const narrowFallbackChains = (settings: ServerSettings): ServerSettings["modelFallbackChains"] =>
+    Object.fromEntries(
+      Object.entries(settings.modelFallbackChains).flatMap(([key, chain]) => {
+        const allowedChain = chain.filter((entry) => allowedSelection(settings, entry));
+        return allowedChain.length === 0 ? [] : [[key, allowedChain]];
+      }),
+    );
   const applyLimits = (settings: ServerSettings): ServerSettings => {
     const cached = cache.get(settings);
     if (cached !== undefined) return cached;
@@ -421,6 +429,7 @@ export function makeManagedProviders(
       reviewGuideModelSelection: allowedSelection(settings, settings.reviewGuideModelSelection)
         ? settings.reviewGuideModelSelection
         : null,
+      modelFallbackChains: narrowFallbackChains(settings),
     };
     cache.set(settings, result);
     return result;
