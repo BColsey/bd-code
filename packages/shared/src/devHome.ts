@@ -64,3 +64,20 @@ export const resolveWorktreeT3Home = Effect.fn("devHome.resolveWorktreeT3Home")(
   const path = yield* Path.Path;
   return path.join(worktreePath, ".bdcode");
 });
+
+/**
+ * Whether a home is a linked worktree's own state folder: this app's, or the base fork's for a
+ * home handed down through its environment variable. Such a home is seeded from real data, so
+ * callers that clean up keep more of it than they would elsewhere.
+ */
+export const isWorktreeDevHome = Effect.fn("devHome.isWorktreeDevHome")(function* (
+  baseDir: string,
+): Effect.fn.Return<boolean, never, FileSystem.FileSystem | Path.Path> {
+  const path = yield* Path.Path;
+  const resolved = path.resolve(baseDir);
+  const worktreePath = yield* resolveGitWorktreePath(resolved);
+  return (
+    worktreePath !== undefined &&
+    (resolved === path.join(worktreePath, ".bdcode") || resolved === path.join(worktreePath, ".t3"))
+  );
+});

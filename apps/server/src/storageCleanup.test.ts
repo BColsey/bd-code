@@ -2470,9 +2470,15 @@ describe("orphan worktree reports", () => {
   it.live.each([
     { home: "an installed", worktreeHome: false, customFolderOutcome: "removed" },
     { home: "a git worktree's dev", worktreeHome: true, customFolderOutcome: "kept" },
+    {
+      home: "a legacy git worktree's dev",
+      worktreeHome: true,
+      legacyHome: true,
+      customFolderOutcome: "kept",
+    },
   ] as const)(
     "on $home home, a custom worktrees folder ends $customFolderOutcome",
-    ({ worktreeHome, customFolderOutcome }) =>
+    ({ worktreeHome, legacyHome = false, customFolderOutcome }) =>
       runCleanupTest(
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
@@ -2480,11 +2486,13 @@ describe("orphan worktree reports", () => {
           const checkout = yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-dev-checkout-" });
           yield* fs.writeFileString(`${checkout}/.git`, "gitdir: /repo/.git/worktrees/dev\n");
           const baseDir = worktreeHome ? `${checkout}/.bdcode` : config.baseDir;
+          // A home handed down from the base fork keeps the same rule.
+          const home = legacyHome ? `${checkout}/.t3` : baseDir;
           const fixture = yield* cleanupFixture().pipe(
             Effect.provideService(ServerConfig.ServerConfig, {
               ...config,
-              baseDir,
-              worktreesDir: `${baseDir}/worktrees`,
+              baseDir: home,
+              worktreesDir: `${home}/worktrees`,
             }),
           );
           const customFolder = yield* fs.realPath(

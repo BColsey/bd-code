@@ -17,11 +17,15 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   the test still modelled that home with the base's folder name. The product was right; the test was
   stale, and the rebrand check had no anchor for that literal, so it could not see it. Fixed by an
   anchored rule in `bd/rebrand/rebrand.ts`, applied with the tool: the test now names BD Code's
-  folder, and the check will fail loudly if upstream moves the line. Open question for the owner: a
-  legacy home passed in through `T3CODE_HOME` is not recognised as a worktree dev home, so its custom
-  worktrees folder gets the installed-home rule; accepting both folder names in
-  `storageCleanup.ts` would keep the more conservative rule there. It changes which folders cleanup
-  may remove, so it waits for the owner's word.
+  folder, and the check will fail loudly if upstream moves the line. The owner then decided the
+  related question: a legacy home handed down through `T3CODE_HOME` keeps the same conservative
+  rule. `isWorktreeDevHome` in `packages/shared/src/devHome.ts` recognises both folder names, the
+  cleanup uses it, and the table has a third row for the legacy home.
+- `packages/shared/src/devHome.test.ts`, "answers with .bdcode before the dev runner creates it". The
+  same kind of stale literal: the rebrand had renamed the resolver's answer, and the resolver's own
+  test still expected the base fork's folder, so it failed on `main` unannounced. Two anchored
+  rules in the rebrand tool now carry its title and its assertion. It was the only failure in the
+  shared package's 1,932 tests.
 - The CI workflow's "Upload thread transfer result" step failed a job whose 46 tests had passed with
   "Artifact storage quota has been hit". The repository holds no artifacts: the quota is the
   account's, filled by other repositories. The step now has `continue-on-error`, since the report is

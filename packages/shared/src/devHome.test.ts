@@ -6,7 +6,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
 
-import { resolveGitWorktreePath, resolveWorktreeT3Home } from "./devHome.ts";
+import { isWorktreeDevHome, resolveGitWorktreePath, resolveWorktreeT3Home } from "./devHome.ts";
 
 const makeRepo = (
   kind:
@@ -72,12 +72,24 @@ describe("resolveGitWorktreePath", () => {
 });
 
 describe("resolveWorktreeT3Home", () => {
-  it.effect("answers with .t3 before the dev runner creates it", () =>
+  it.effect("answers with .bdcode before the dev runner creates it", () =>
     Effect.gen(function* () {
       const { root, nested } = yield* makeRepo("worktree");
       const home = yield* resolveWorktreeT3Home(nested);
-      assert.equal(home, NodePath.join(NodePath.resolve(root), ".t3"));
+      assert.equal(home, NodePath.join(NodePath.resolve(root), ".bdcode"));
       assert.isFalse(NodeFS.existsSync(home ?? ""));
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});
+
+describe("isWorktreeDevHome", () => {
+  it.effect("recognises this app's folder in a linked worktree, and the base fork's", () =>
+    Effect.gen(function* () {
+      const { root } = yield* makeRepo("worktree");
+      assert.isTrue(yield* isWorktreeDevHome(NodePath.join(root, ".bdcode")));
+      assert.isTrue(yield* isWorktreeDevHome(NodePath.join(root, ".t3")));
+      assert.isFalse(yield* isWorktreeDevHome(NodePath.join(root, "elsewhere")));
+      assert.isFalse(yield* isWorktreeDevHome(root));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

@@ -421,6 +421,17 @@ const ANCHORS: Anchor[] = [
     from: '  return path.join(worktreePath, ".t3");',
     to: `  return path.join(worktreePath, "${id.dataDir}");`,
   },
+  // The resolver's test names the folder it answers with, in its title and its assertion.
+  ...inFiles(
+    ["packages/shared/src/devHome.test.ts"],
+    'it.effect("answers with .t3 before the dev runner creates it", () =>',
+    `it.effect("answers with ${id.dataDir} before the dev runner creates it", () =>`,
+  ),
+  ...inFiles(
+    ["packages/shared/src/devHome.test.ts"],
+    'assert.equal(home, NodePath.join(NodePath.resolve(root), ".t3"));',
+    `assert.equal(home, NodePath.join(NodePath.resolve(root), "${id.dataDir}"));`,
+  ),
   {
     file: "apps/desktop/src/app/DesktopStatePaths.ts",
     from: '    input.joinPath(input.homeDirectory, ".t3"),',
