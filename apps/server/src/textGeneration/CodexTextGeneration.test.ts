@@ -801,7 +801,7 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
       modelSelection: selection,
       projectId,
     });
-    // BD Code keeps M3 Code's rule: under "Any provider", background writing that finds no usable
+    // BD Code keeps the base fork's rule: under "Any provider", background writing that finds no usable
     // local model is refused instead of going to a provider known not to run.
     if (
       primaryState === "disabled, fallback disabled for project" ||
@@ -896,7 +896,7 @@ it.effect("a review guide aimed at a text generator is refused when no local age
       settledReview: "",
       modelSelection: { instanceId: ProviderInstanceId.make("openrouter"), model: "some/model" },
     };
-    // BD Code keeps M3 Code's rule: only a local Codex or Claude instance takes over a review
+    // BD Code keeps the base fork's rule: only a local Codex or Claude instance takes over a review
     // guide; a ready agent in the registry alone is not used.
     const refusal = yield* Effect.flip((yield* serviceWith([instance])).generateReviewGuide(input));
     expect(refusal.detail).toMatch(

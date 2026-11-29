@@ -81,9 +81,10 @@ differ, the difference is named and the owner's decision wins unless it cannot h
   `message.dispatch` command in `packages/contracts/src/orchestrationV2.ts`: the optional `failover`
   key, optional so retained events stay decodable.
 - **Pure policy.** A new `apps/server/src/orchestration-v2/TurnFailoverPolicy.ts`: `isCapacityFailure`
-  (decision 7), `resolveChain(settings, rootSelection)` returning the entries after the current one,
-  and `nextAttempt(run, settings)` returning the entry at `attempt + 1` or nothing. No Effect, no I/O;
-  tests for each rule including the root-chain indexing.
+  (decision 7), `resolveChain(settings, rootSelection)` returning the chain stored for the root
+  selection, `nextAttempt(run, settings)` returning the entry a marked run's next attempt uses (index
+  `attempt` of the root's chain), or nothing when exhausted, and `isFallbackTargetUsable(snapshot)`. No
+  Effect, no I/O; tests for each rule including the root-chain indexing.
 - **Trigger.** One hook in `RunExecutionService.ts` where the root terminal is finalised (the
   `finalizeRootRun` call in the stream consumer), after the run's final events are written. It hands
   the run, the terminal, the work flag and the thread id to a new Effect service
@@ -94,6 +95,9 @@ differ, the difference is named and the owner's decision wins unless it cannot h
   picking it would be.
 - **Dispatch.** `dispatchMessage` reads the marker for decision 3 and creates the run with the
   marker. Nothing else in the command changes.
+- **Managed providers.** `apps/server/src/policy/managedProviders.ts` narrows the writer and
+  review-guide selections to the providers a managed policy allows. It narrows chain entries the
+  same way, dropping any whose instance is not allowed.
 - **Web.** `apps/web/src/modelFallbackChains.ts` ports as it is. `ModelFallbackSettings.tsx` is
   mounted in `ProviderSettingsPanel.tsx` after `UsageProviderSettings` and before Advanced, takes
   the required `environmentId`, uses `providerInstanceEntriesFor`, no `useMemo` or `useCallback`
