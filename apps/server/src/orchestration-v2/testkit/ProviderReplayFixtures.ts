@@ -214,11 +214,13 @@ export function findReplayFixture(name: string) {
 
 /**
  * Registers one test per recorded fixture variant of `driver`. Call it inside the
- * provider file's `describe`. `run` picks the harness for each variant.
+ * provider file's `describe`. `run` picks the harness for each variant. `skip` returns
+ * the reason a fixture is skipped, or nothing to run it.
  */
 export function itRunsReplayFixtures<E>(
   driver: string,
   run: (input: ReplayFixtureCase) => Effect.Effect<unknown, E>,
+  options?: { readonly skip?: (fixtureName: string) => string | undefined },
 ) {
   it.effect.each(
     ORCHESTRATOR_REPLAY_FIXTURES.flatMap((fixture) =>
@@ -226,7 +228,12 @@ export function itRunsReplayFixtures<E>(
         .filter((provider) => provider.driver === driver)
         .map((provider) => [fixture.name, provider.driver, fixture, provider] as const),
     ),
-  )("runs %s/%s through OrchestratorV2 using deterministic replay", ([, , fixture, provider]) =>
-    run({ fixtureName: fixture.name, buildInput: fixture.buildInput, driver: provider }),
+  )(
+    "runs %s/%s through OrchestratorV2 using deterministic replay",
+    ([, , fixture, provider], context) => {
+      const reason = options?.skip?.(fixture.name);
+      if (reason !== undefined) return context.skip(reason);
+      return run({ fixtureName: fixture.name, buildInput: fixture.buildInput, driver: provider });
+    },
   );
 }

@@ -5,7 +5,7 @@ import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { runMigrations } from "../Migrations.ts";
+import { migrationManifest, runMigrations } from "../Migrations.ts";
 
 const createdAt = "2026-10-01T00:00:00.000Z";
 const quote = serializeAssistantCitation({
@@ -31,14 +31,18 @@ const indexed = (sql: SqlClient.SqlClient, phrase: string) =>
     WHERE orchestration_v2_message_search MATCH ${phrase}
   `.pipe(Effect.map((rows) => rows.map((row) => row.message_id)));
 
-it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
-  "081_ProjectionMessageSearchText",
-  (it) => {
-    it.effect("backfills readable text only for messages whose citations read differently", () =>
-      Effect.gen(function* () {
-        const sql = yield* SqlClient.SqlClient;
-        yield* runMigrations({ toMigrationInclusive: 80 });
-        const insertMessage = (messageId: string, text: unknown) => sql`
+it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))("ProjectionMessageSearchText", (it) => {
+  it.effect("backfills readable text only for messages whose citations read differently", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      // Upstream renumbers migrations when it merges, so look the number up instead of writing it.
+      const migration = migrationManifest.find(
+        ([, name]) => name === "ProjectionMessageSearchText",
+      );
+      assert.ok(migration, "the search-text migration is in the manifest");
+      const [migrationId] = migration;
+      yield* runMigrations({ toMigrationInclusive: migrationId - 1 });
+      const insertMessage = (messageId: string, text: unknown) => sql`
           INSERT INTO orchestration_v2_projection_messages (
             message_id, thread_id, role, streaming, created_at, updated_at, payload_json
           ) VALUES (
@@ -46,51 +50,50 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
             ${JSON.stringify({ text })}
           )
         `;
-        yield* insertMessage("quoted", `${quote} quiet silver lantern`);
-        yield* insertMessage("plain", "quiet silver lantern");
-        yield* insertMessage("invalid", "[Assistant quote](t3-citation://v1/not-a-citation)");
-        yield* insertMessage("unreadable", 20261001);
-        yield* insertMessage(
-          "accented",
-          serializeAssistantCitation({
-            version: 1,
-            environmentId: EnvironmentId.make("environment:local"),
-            threadId: ThreadId.make("thread:quoted"),
-            messageId: MessageId.make("quoted-answer"),
-            text: "The kittiwake's résumé",
-            start: 0,
-            end: 22,
-            prefix: "",
-            suffix: "",
-          }),
-        );
-        yield* Effect.forEach(
-          Array.from({ length: 501 }, (_, index) => `page-${String(index).padStart(3, "0")}`),
-          (messageId) => insertMessage(messageId, quote),
-          { discard: true },
-        );
+      yield* insertMessage("quoted", `${quote} quiet silver lantern`);
+      yield* insertMessage("plain", "quiet silver lantern");
+      yield* insertMessage("invalid", "[Assistant quote](t3-citation://v1/not-a-citation)");
+      yield* insertMessage("unreadable", 20261001);
+      yield* insertMessage(
+        "accented",
+        serializeAssistantCitation({
+          version: 1,
+          environmentId: EnvironmentId.make("environment:local"),
+          threadId: ThreadId.make("thread:quoted"),
+          messageId: MessageId.make("quoted-answer"),
+          text: "The kittiwake's résumé",
+          start: 0,
+          end: 22,
+          prefix: "",
+          suffix: "",
+        }),
+      );
+      yield* Effect.forEach(
+        Array.from({ length: 501 }, (_, index) => `page-${String(index).padStart(3, "0")}`),
+        (messageId) => insertMessage(messageId, quote),
+        { discard: true },
+      );
 
-        assert.deepEqual(yield* runMigrations({ toMigrationInclusive: 81 }), [
-          [81, "ProjectionMessageSearchText"],
-        ]);
-        const rows = yield* sql<{
-          readonly message_id: string;
-          readonly search_text: string | null;
-        }>`SELECT message_id, search_text FROM orchestration_v2_projection_messages`;
-        const searchText = new Map(rows.map((row) => [row.message_id, row.search_text]));
-        assert.equal(searchText.get("quoted"), `${readable} quiet silver lantern`);
-        assert.isNull(searchText.get("plain"));
-        assert.isNull(searchText.get("invalid"));
-        assert.isNull(searchText.get("unreadable"));
-        assert.equal(searchText.get("page-000"), readable);
-        assert.equal(searchText.get("page-500"), readable);
+      assert.deepEqual(yield* runMigrations({ toMigrationInclusive: migrationId }), [
+        [migrationId, "ProjectionMessageSearchText"],
+      ]);
+      const rows = yield* sql<{
+        readonly message_id: string;
+        readonly search_text: string | null;
+      }>`SELECT message_id, search_text FROM orchestration_v2_projection_messages`;
+      const searchText = new Map(rows.map((row) => [row.message_id, row.search_text]));
+      assert.equal(searchText.get("quoted"), `${readable} quiet silver lantern`);
+      assert.isNull(searchText.get("plain"));
+      assert.isNull(searchText.get("invalid"));
+      assert.isNull(searchText.get("unreadable"));
+      assert.equal(searchText.get("page-000"), readable);
+      assert.equal(searchText.get("page-500"), readable);
 
-        // Messages indexed as stored are indexed again as they read.
-        assert.deepEqual(yield* indexed(sql, '"résumé"'), ["accented"]);
-        assert.deepEqual(yield* indexed(sql, `"kittiwake's"`), ["accented"]);
-        assert.deepEqual(yield* indexed(sql, '"beacon01"'), []);
-        assert.lengthOf(yield* indexed(sql, '"what are you talking about"'), 502);
-      }),
-    );
-  },
-);
+      // Messages indexed as stored are indexed again as they read.
+      assert.deepEqual(yield* indexed(sql, '"résumé"'), ["accented"]);
+      assert.deepEqual(yield* indexed(sql, `"kittiwake's"`), ["accented"]);
+      assert.deepEqual(yield* indexed(sql, '"beacon01"'), []);
+      assert.lengthOf(yield* indexed(sql, '"what are you talking about"'), 502);
+    }),
+  );
+});
