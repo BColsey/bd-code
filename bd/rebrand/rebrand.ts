@@ -619,6 +619,33 @@ const ANCHORS: Anchor[] = [
     from: lines("const baseDir = worktreeHome ? `${checkout}/.t3` : config.baseDir;"),
     to: lines(`const baseDir = worktreeHome ? \`\${checkout}/${id.dataDir}\` : config.baseDir;`),
   },
+  // The single executable carries this app's command name, like the npm binary.
+  ...inFiles(
+    ["apps/server/scripts/cli.ts"],
+    'outputPath: path.join(serverDir, "dist-exe/t3"),',
+    `outputPath: path.join(serverDir, "dist-exe/${id.cliBinary}"),`,
+  ),
+  ...inFiles(
+    ["apps/server/scripts/cli.ts"],
+    '"[cli] Built dist-exe/t3 (expects client/',
+    `"[cli] Built dist-exe/${id.cliBinary} (expects client/`,
+  ),
+  ...inFiles(
+    ["apps/server/vite.config.ts"],
+    '"1" builds dist-exe/t3 from the bootstrap.',
+    `"1" builds dist-exe/${id.cliBinary} from the bootstrap.`,
+  ),
+  ...inFiles(
+    [".github/workflows/ci.yml"],
+    "apps/server/dist-exe/t3 --version",
+    `apps/server/dist-exe/${id.cliBinary} --version`,
+  ),
+  // The evals rebuild the device prompt from this checkout, whose heading now names this app.
+  ...inFiles(
+    ["evals/mcp-tool-use/run.test.ts"],
+    'assert.include(t3SystemAppend("claude-sonnet-5-5"), "## T3 Code devices");',
+    `assert.include(t3SystemAppend("claude-sonnet-5-5"), "## ${id.productName} devices");`,
+  ),
   // Troubleshooting sections link to headings of the user guide, which now name this app.
   ...inFiles(
     [

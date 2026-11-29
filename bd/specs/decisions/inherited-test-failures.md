@@ -35,6 +35,12 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   "first-party" to mean the `@t3tools/` scope alone, so this fork's own package looked like a
   stranger's. The scope list now includes `@bdcode/`. Verified with a web build, which writes
   `third-party-licenses.json` again.
+- The single executable was still built as `dist-exe/t3` and run under that name in CI, although
+  the npm binary had been renamed. Anchored rules in the rebrand tool now carry the output path, the
+  log line, the config comment and the workflow line.
+- `evals/mcp-tool-use/run.test.ts`, "rebuilds the template from this checkout and sends a child
+  T3's task prompt". It asserts the device prompt's heading, which the rename had changed; the
+  evals folder was outside the tool's reach. An anchored rule carries the expectation.
 
 ## Fixed
 
@@ -62,6 +68,13 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   gateway with the token read from the environment". The extension source registers a service-tier
   command through `pi.registerCommand`; this test's stand-in `pi` object never gained that method,
   although the other test kit has it. The stand-in now does. The test fails on the untouched base.
+- `apps/server/src/secrets/SecretRequests.test.ts`, "traces and counts a saved answer without ever
+  recording the value". It counted `t3_secret_refs_consumed_total`, another counter the base fork's
+  telemetry removal deleted. The assertion is gone; the span assertions beside it are kept.
+- `apps/desktop/scripts/verify-preload-bundle.mjs`, run by CI's "Verify preload bundle output"
+  step. It required the preload to expose a Clerk passkeys global that no source in the base or here
+  sets any more; the base's verifier and its test carry the same stale requirement. The requirement
+  and the test's two references to it are removed.
 
 ## Skipped, cause not yet found
 

@@ -55,6 +55,9 @@ node_modules/
 
 # Agent handoff notes stay local.
 /handoff.md
+
+# Serena writes its project config into the project root when an agent session starts there.
+/.serena/
 /E2EE_HANDOFF.md
 /docs/handoffs/
 /plan.md
