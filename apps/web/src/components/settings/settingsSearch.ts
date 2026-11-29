@@ -1136,6 +1136,17 @@ export const SETTINGS_SEARCH_ITEMS = [
     textGeneratorsOnly: true,
   },
   {
+    id: "model-fallback",
+    title: msg("Fallback models"),
+    to: "/settings/providers",
+    searchTerms: [
+      msg(
+        "fallback chain retry overloaded out of capacity rate limit server errors alternate backup model switch move thread provider account primary ordered list",
+      ),
+    ],
+    providerSettingsOnly: true,
+  },
+  {
     id: "provider-health-check-interval",
     title: msg("Health check interval"),
     to: "/settings/providers",
