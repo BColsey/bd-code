@@ -433,8 +433,15 @@ const ANCHORS: Anchor[] = [
   },
   {
     file: "apps/server/src/project/AgentSessionScanner.ts",
-    from: '    normalized.includes("/.t3/worktrees/")',
-    to: `    normalized.includes("/${id.dataDir}/worktrees/")`,
+    // The closing line is part of both sides: without it the search text would be a prefix of
+    // its own replacement, and the tool could never tell the anchor had been applied.
+    from: lines('    normalized.includes("/.t3/worktrees/")', "  );"),
+    // Both apps' managed worktrees are sandboxes: BD Code installs beside T3 Code.
+    to: lines(
+      '    normalized.includes("/.t3/worktrees/") ||',
+      `    normalized.includes("/${id.dataDir}/worktrees/")`,
+      "  );",
+    ),
   },
   {
     file: "apps/desktop/src/wsl/DesktopWslEnvironment.ts",
@@ -1456,6 +1463,13 @@ const rebrand = Effect.fn("rebrand")(function* (
   });
 
   for (const anchor of ANCHORS) {
+    // An anchor whose search text survives its own replacement can never be recognised as
+    // applied, and applying it again would duplicate the block.
+    if (anchor.to.includes(anchor.from)) {
+      problems.push(
+        `${anchor.file}: the anchor's replacement contains its search text; make the search text longer:\n${anchor.from}`,
+      );
+    }
     const text = yield* read(anchor.file);
     if (text.length === 0) {
       problems.push(`${anchor.file}: missing, so this anchor cannot be checked:\n${anchor.from}`);
