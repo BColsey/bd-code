@@ -85,3 +85,9 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   flake. Next action: a read-only scout finds what the mocker fails to resolve there, starting from
   the differences between the runner image and a developer machine (umask `077`, a single-user
   container, four shared CPUs), and proposes the smallest fix.
+  Update: the same unhandled rejection then appeared locally, once in five runs of a single browser
+  test, at the moment a late-mounted component (the real model picker) requested a module the test
+  had mocked with a factory. It is a race in vitest's browser mocker, made likelier by a slow
+  machine; the formatter hides the underlying error behind the generic message. Next action
+  unchanged: capture the inner error (run the test with the mocker's debug logging), and check the
+  vitest changelog for a fix before changing concurrency.
