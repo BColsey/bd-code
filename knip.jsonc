@@ -21,7 +21,6 @@
     "bd/ci-runner/**",
     // The brand kit's living logo code is copied as it is; nothing imports it.
     "bd/brand/logo/bd-code-logo.js",
-    ".github/scripts/mirror-play-apk.cjs",
     "scripts/resolve-nightly-release.ts",
     "scripts/smoke-cli-archive.ts",
   ],
@@ -32,8 +31,6 @@
       "entry": [
         // CodeRabbit loads its configuration by filename.
         ".coderabbit.config.ts",
-        ".github/scripts/thread-transfer-report.cjs",
-        ".github/scripts/pr-limits.cjs",
       ],
       "vite": { "entry": [".github/**/*.test.cjs"] },
       "vitest": { "entry": [".github/**/*.test.cjs"] },
