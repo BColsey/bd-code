@@ -1,8 +1,10 @@
 # Security policy
 
-Report security vulnerabilities affecting T3 Code or T3 Tools-operated infrastructure to
-[security@t3.codes](mailto:security@t3.codes). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
+BD Code is an unofficial fork derived from T3 Code, and is maintained separately from it.
 
-See the [full security policy](https://t3.codes/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+Report a vulnerability in BD Code privately, with **Report a vulnerability** on this repository's
+[Security tab](https://github.com/BColsey/bd-code/security), not in a public issue. Please allow a
+reasonable time for a fix before you disclose it.
+
+If the vulnerability is also in T3 Code, report it to T3 Code's maintainers as well, under
+[T3 Code's security policy](https://t3.codes/security-policy).

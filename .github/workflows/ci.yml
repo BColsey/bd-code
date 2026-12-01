@@ -2,10 +2,11 @@ name: CI
 
 # Self-hosted Docker runners, registered to this repository only and labelled by machine: the
 # light jobs on the small tower (t340), the rest on the big box (r720). The macOS job has no
-# self-hosted runner and stays on GitHub's.
+# self-hosted runner and stays on GitHub's. The repository is public, so CI runs only for pushes
+# to main: a pull request from anyone's fork would otherwise run its code on these machines
+# (bd/adr/0007).
 
 on:
-  pull_request:
   push:
     branches:
       - main

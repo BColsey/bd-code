@@ -75,4 +75,17 @@ if git grep -qF 'com.t3tools.t3code' -- scripts/build-desktop-artifact.ts apps/d
   echo "The desktop app id is still upstream's"; bad=1
 fi
 
+# The repository is public and CI runs on BD Code's own machines (bd/adr/0007). A workflow that
+# uses them must never run for a pull request, or anyone's fork could run its code there.
+for f in $(git grep -l 'self-hosted' -- .github/workflows); do
+  if awk '/^on:/{p=1; print; next} p && /^[^[:space:]#]/{exit} p' "$f" | grep -q 'pull_request'; then
+    echo "$f: a pull request would run on the self-hosted runners"; bad=1
+  fi
+done
+
+# Reports of a BD Code vulnerability go to BD Code, not to T3 Code's security team.
+if git grep -qF 'security@t3.codes' -- SECURITY.md .github/SECURITY.md; then
+  echo "SECURITY.md sends reports to T3 Code's team; BD Code's policy is .github/SECURITY.md"; bad=1
+fi
+
 exit $bad

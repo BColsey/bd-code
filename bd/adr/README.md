@@ -13,6 +13,7 @@ Status: `Accepted` unless the record says otherwise. `Proposed` means it is bein
 | [0003](0003-identity-defined-once.md)                   | Identity values are defined once, with interim values                   | Accepted            |
 | [0004](0004-runtime-downloads-name-our-own-releases.md) | Runtime downloads name BD Code's own releases, until none do            | Accepted, temporary |
 | [0005](0005-translation-catalogs-are-rekeyed.md)        | Translation catalogs are rekeyed, never retranslated                    | Accepted            |
-| [0006](0006-ci-runs-on-a-gorx-style-runner-pool.md)     | CI runs on a GORX-style runner pool with the toolchain in the job image | Accepted            |
+| [0006](0006-ci-runs-on-a-gorx-style-runner-pool.md)     | CI runs on a GORX-style runner pool with the toolchain in the job image | Accepted, amended   |
+| [0007](0007-ci-runs-only-for-pushes-to-main.md)         | CI runs only for pushes to `main`, because the repository is public     | Accepted            |
 
 The plan these decisions serve is [bd/specs/implementation-guide.md](../specs/implementation-guide.md).

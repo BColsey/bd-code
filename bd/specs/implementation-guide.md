@@ -914,7 +914,7 @@ Keep the `t3` remote. If M3 Code stops being maintained, we switch `mia-main` to
 
 ## 13. Open decisions
 
-1. **Repository.** Owner, name and private or public. Assumed: private mirror named `bd-code`.
+1. **Repository.** Decided 2026-12-01: public, at `BColsey/bd-code`. CI runs only for pushes to `main` (`bd/adr/0007`).
 2. **CLI name.** This guide uses `bdcode`. The shorter `bd` is already the command of the Beads issue tracker, which is popular with people who use coding agents, so check before taking it.
 3. **App identity.** Desktop app ID, mobile bundle IDs, URL scheme.
 4. **Markdown meaning.** Confirm item 7 in section 1.
