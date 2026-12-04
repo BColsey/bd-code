@@ -17,6 +17,16 @@ function isPreviewPeerLinksHistory(history: ReadonlyArray<MigrationRow>, manifes
   );
 }
 
+/** The history as startup leaves it after this reconciliation. */
+export function reconciledPreviewPeerLinksHistory(
+  history: ReadonlyArray<MigrationRow>,
+  manifest: Manifest,
+): ReadonlyArray<MigrationRow> {
+  return isPreviewPeerLinksHistory(history, manifest)
+    ? history.filter((row) => row.id !== 61)
+    : history;
+}
+
 export const reconcilePreviewPeerLinksMigration = Effect.fn("reconcilePreviewPeerLinksMigration")(
   function* (manifest: Manifest) {
     const sql = yield* SqlClient.SqlClient;
