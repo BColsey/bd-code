@@ -193,6 +193,7 @@ export const make = Effect.gen(function* () {
       return { threadId, state: null, requestId: null, runCompletedAtMs: null };
     }
     if (isListedThreadLineage(shell.lineage)) {
+      if (shell.archivedAt !== null) return yield* resolveListed(shell, null);
       // Only a thread that waits on nothing of its own can be waiting on a child.
       const child = ownRequestId(shell) === null ? yield* waitingChildOf(threadId) : null;
       return yield* resolveListed(shell, child);
@@ -211,7 +212,7 @@ export const make = Effect.gen(function* () {
 
   // Failures are logged with what names them and nothing of the request: no token, no body.
   const deviceFailure = (error: PushDeviceError) =>
-    Effect.logWarning("push registration lookup failed", { operation: error.operation });
+    Effect.logWarning("push registration store failed", { operation: error.operation });
   const credentialFailure = (error: PushCredentials.PushCredentialError) =>
     Effect.logWarning("push credentials could not be read", { provider: error.provider });
 
