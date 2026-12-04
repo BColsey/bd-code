@@ -1,12 +1,27 @@
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import * as NodeModule from "node:module";
+import * as NodePath from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import appleAppSiteAssociation from "../web/public/.well-known/apple-app-site-association.json";
-import assetLinks from "../web/public/.well-known/assetlinks.json";
+const require = NodeModule.createRequire(import.meta.url);
+const { getConfig } = require("expo/config");
+const APP_DIR = NodePath.resolve(import.meta.dirname);
 
-// Keep config parsing independent of local env files and build credentials.
+// Keep config parsing independent of local env files, but let the test set the build variables.
 vi.mock("../../scripts/lib/public-config.ts", () => ({
-  loadRepoEnv: () => ({ APP_VARIANT: process.env.APP_VARIANT }),
+  loadRepoEnv: () => ({
+    APP_VARIANT: process.env.APP_VARIANT,
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => name.startsWith("BDCODE_")),
+    ),
+  }),
 }));
+
+const T3_TEAM_ID = "ARK85ZXQ4Z";
+const OWNER_TEAM_ID = "A1B2C3D4E5";
+
+beforeEach(() => {
+  vi.stubEnv("BDCODE_IOS_APPLE_TEAM_ID", "");
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -33,14 +48,75 @@ it.each([
   const config = await loadConfig(value);
   expect(config.ios?.bundleIdentifier).toBe(identifier);
   expect(config.android?.package).toBe(identifier);
-  // Copied thread links open this app only while the configured hosted app lists it.
-  const { HOSTED_APP_HOST } = await import("./app.config.ts");
-  expect(config.ios?.associatedDomains).toContain(`applinks:${HOSTED_APP_HOST}`);
-  expect(appleAppSiteAssociation.applinks.details[0]?.appIDs).toContain(
-    `${config.ios?.appleTeamId}.${identifier}`,
+});
+
+describe("no host of T3's", () => {
+  it.each(["development", "preview", "production"])(
+    "APP_VARIANT=%s declares no associated domain, no verified Android link and no team",
+    async (variant) => {
+      const config = await loadConfig(variant);
+      // Links open the app through its scheme; no domain of ours answers Apple's or
+      // Android's checks yet (bd/specs/relay-and-mobile.md, 2.5).
+      expect(config.ios?.associatedDomains).toBeUndefined();
+      expect(config.android?.intentFilters).toBeUndefined();
+      expect(config.ios?.appleTeamId).toBeUndefined();
+      expect(config.plugins).toContainEqual([
+        "./plugins/withIosSigningTeam.cjs",
+        { teamSetting: "BDCODE_IOS_APPLE_TEAM_ID" },
+      ]);
+    },
   );
-  expect(config.android?.intentFilters?.[0]?.data).toEqual([
-    { scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" },
-  ]);
-  expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
+
+  it.each(["development", "preview", "production"])(
+    "the resolved APP_VARIANT=%s config names neither t3.codes nor T3's team",
+    async (variant) => {
+      vi.stubEnv("APP_VARIANT", variant);
+      const { exp } = getConfig(APP_DIR, { skipSDKVersionRequirement: true });
+      const json = JSON.stringify(exp);
+      expect(json).not.toContain("t3.codes");
+      expect(json).not.toContain(T3_TEAM_ID);
+      expect(json).not.toContain("associatedDomains");
+      expect(json).not.toContain("autoVerify");
+      expect(exp.ios?.appleTeamId).toBeUndefined();
+    },
+  );
+});
+
+describe("the Apple team", () => {
+  it("comes from BDCODE_IOS_APPLE_TEAM_ID and nowhere else", async () => {
+    const config = await loadConfig("production");
+    expect(config.ios?.appleTeamId).toBeUndefined();
+
+    vi.stubEnv("BDCODE_IOS_APPLE_TEAM_ID", ` ${OWNER_TEAM_ID} `);
+    const signed = await loadConfig("production");
+    expect(signed.ios?.appleTeamId).toBe(OWNER_TEAM_ID);
+
+    vi.stubEnv("BDCODE_IOS_APPLE_TEAM_ID", "");
+    vi.stubEnv("T3CODE_APPLE_TEAM_ID", OWNER_TEAM_ID);
+    vi.stubEnv("APPLE_TEAM_ID", OWNER_TEAM_ID);
+    expect((await loadConfig("production")).ios?.appleTeamId).toBeUndefined();
+  });
+
+  it.each(["A1B2C3D4", "a1b2c3d4e5", "A1B2C3D4E5F", "A1B2 C3D4"])(
+    "rejects a malformed team ID %j",
+    async (value) => {
+      vi.stubEnv("BDCODE_IOS_APPLE_TEAM_ID", value);
+      await expect(loadConfig("production")).rejects.toThrow(
+        "BDCODE_IOS_APPLE_TEAM_ID must be the ten-character Apple Developer team ID, or unset.",
+      );
+    },
+  );
+});
+
+describe("google-services.json", () => {
+  it("comes from BDCODE_ANDROID_GOOGLE_SERVICES_FILE, not T3CODE_ANDROID_GOOGLE_SERVICES_FILE", async () => {
+    vi.stubEnv("BDCODE_ANDROID_GOOGLE_SERVICES_FILE", "/tmp/google-services.json");
+    expect((await loadConfig("development")).android?.googleServicesFile).toBe(
+      "/tmp/google-services.json",
+    );
+
+    vi.stubEnv("BDCODE_ANDROID_GOOGLE_SERVICES_FILE", "");
+    vi.stubEnv("T3CODE_ANDROID_GOOGLE_SERVICES_FILE", "/tmp/google-services.json");
+    expect((await loadConfig("development")).android?.googleServicesFile).toBeUndefined();
+  });
 });

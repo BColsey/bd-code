@@ -32,8 +32,10 @@ controls, so that it is his to register with Apple and Google later.
 ## Consequences
 
 - Changing a value is one edit and one run of the tool.
-- Mobile signing is not covered. The Apple team and the associated domains in
-  `apps/mobile/app.config.ts` are still T3's, and the mobile app cannot be built under BD Code's
-  name until the owner replaces them. Mobile is milestone 7.
+- Mobile signing is the owner's at build time, not a value in the repository. `apps/mobile/app.config.ts`
+  reads the Apple team from `BDCODE_IOS_APPLE_TEAM_ID` (the prefix follows `homeEnv`) with no default;
+  an iOS device build without it fails, a simulator build needs none, and the app has no associated
+  domain of anyone's until BD Code has a domain to verify against (`bd/specs/relay-and-mobile.md`,
+  J3).
 - Icons and the wordmark are still M3's. That is acceptable for private use and is not acceptable
   for any distribution: `TRADEMARK.md` requires a fork to use its own branding.

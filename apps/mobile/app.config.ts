@@ -2,6 +2,7 @@ import type { ExpoConfig } from "expo/config";
 
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
+import { BD_BUILD_ENV_PREFIX } from "../../bd/rebrand/identity.ts";
 
 type AppVariant = "development" | "preview" | "production";
 
@@ -29,6 +30,17 @@ if (
 ) {
   throw new Error(
     "T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.t3code when T3CODE_IOS_PERSONAL_TEAM=1.",
+  );
+}
+
+// The Apple team is the owner's, given at build time and never defaulted. A device build without it
+// fails in plugins/withIosSigningTeam.cjs; a simulator build needs none.
+const APPLE_TEAM_ID_VARIABLE = `${BD_BUILD_ENV_PREFIX}IOS_APPLE_TEAM_ID`;
+const GOOGLE_SERVICES_FILE_VARIABLE = `${BD_BUILD_ENV_PREFIX}ANDROID_GOOGLE_SERVICES_FILE`;
+const appleTeamId = repoEnv[APPLE_TEAM_ID_VARIABLE]?.trim();
+if (appleTeamId && !/^[A-Z0-9]{10}$/.test(appleTeamId)) {
+  throw new Error(
+    `${APPLE_TEAM_ID_VARIABLE} must be the ten-character Apple Developer team ID, or unset.`,
   );
 }
 
@@ -77,7 +89,6 @@ const VARIANT_CONFIG = {
     scheme: "bdcode-dev",
     iosBundleIdentifier: "io.github.bcolsey.bdcode.dev",
     androidPackage: "io.github.bcolsey.bdcode.dev",
-    relyingParty: "clerk.t3.codes",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
@@ -85,7 +96,6 @@ const VARIANT_CONFIG = {
     scheme: "bdcode-preview",
     iosBundleIdentifier: "io.github.bcolsey.bdcode.preview",
     androidPackage: "io.github.bcolsey.bdcode.preview",
-    relyingParty: "clerk.t3.codes",
     assets: PREVIEW_ASSETS,
   },
   production: {
@@ -93,7 +103,6 @@ const VARIANT_CONFIG = {
     scheme: "bdcode",
     iosBundleIdentifier: "io.github.bcolsey.bdcode",
     androidPackage: "io.github.bcolsey.bdcode",
-    relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
 } as const;
@@ -112,8 +121,6 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. The hosted app's .well-known lists every variant's identifiers.
-export const HOSTED_APP_HOST = "app.t3.codes";
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -294,13 +301,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
-    // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-    appleTeamId: "ARK85ZXQ4Z",
-    associatedDomains: [
-      `applinks:${variant.relyingParty}`,
-      `webcredentials:${variant.relyingParty}`,
-      `applinks:${HOSTED_APP_HOST}`,
-    ],
+    ...(appleTeamId ? { appleTeamId } : {}),
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
     },
@@ -338,8 +339,8 @@ const config: ExpoConfig = {
     package: variant.androidPackage,
     // Sideloaded releases must raise this: Android refuses to install an equal or lower code.
     versionCode: 2,
-    ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
-      ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }
+    ...(repoEnv[GOOGLE_SERVICES_FILE_VARIABLE]
+      ? { googleServicesFile: repoEnv[GOOGLE_SERVICES_FILE_VARIABLE] }
       : {}),
     // Legacy launchers (API < 26) get the full-bleed graphite square; adaptive ones get the layers.
     icon: "./assets/android-icon-legacy.png",
@@ -355,14 +356,6 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: true,
     // expo-sensors declares this for its pedometer, which the app does not use.
     blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],
-    intentFilters: [
-      {
-        action: "VIEW",
-        autoVerify: true,
-        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],
-        category: ["BROWSABLE", "DEFAULT"],
-      },
-    ],
   },
   web: {
     favicon: variant.assets.appIcon,
@@ -497,6 +490,7 @@ const config: ExpoConfig = {
     "./plugins/withAndroidWindowDisplayMetrics.cjs",
     "./plugins/withAndroidTabletOrientation.cjs",
     ...(isIosPersonalTeamBuild ? ["./plugins/withoutIosPersonalTeamCapabilities.cjs"] : []),
+    ["./plugins/withIosSigningTeam.cjs", { teamSetting: APPLE_TEAM_ID_VARIABLE }],
   ],
   extra: {
     appVariant: APP_VARIANT,
