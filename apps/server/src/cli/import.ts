@@ -12,6 +12,7 @@ import * as NodeSqlite from "node:sqlite";
 
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
+import { IMPORT_HOLD_FILE, writeImportHold } from "../bd/checkpointProtection.ts";
 import { expandHomePath, resolveBaseDir } from "../os-jank.ts";
 import { baseDirFlag } from "./config.ts";
 import { configuredHome } from "./home.ts";
@@ -184,6 +185,17 @@ const runImport = Effect.fn("cli.import.run")(function* (input: ImportInput) {
     .pipe(
       Effect.catchCause(() => Effect.logWarning("Could not restrict state directory permissions.")),
     );
+  // Written before the copy: interrupted or finished, the imported threads' refs and worktrees
+  // stay out of cleanup here, since the install they came from may still use them.
+  const hold = yield* writeImportHold(destinationUserdata, sourceDir).pipe(
+    Effect.mapError(
+      (cause) =>
+        new ImportFailedError({
+          step: `write ${IMPORT_HOLD_FILE} in ${destinationUserdata}`,
+          cause,
+        }),
+    ),
+  );
 
   const copied: Array<string> = [];
   if (sourceDatabase.value.name === V2_DATABASE) {
@@ -216,6 +228,9 @@ const runImport = Effect.fn("cli.import.run")(function* (input: ImportInput) {
 
   yield* Console.log(`Copied ${sourceDir} into ${destinationDir}:`);
   for (const entry of copied) yield* Console.log(`  ${entry}`);
+  yield* Console.log(
+    `Storage cleanup here keeps the imported threads' checkpoint refs and worktrees until ${hold} is deleted. Delete it once ${sourceDir} is retired.`,
+  );
   yield* Console.log(
     `Left behind: this install's identity and runtime state (environment-id, server-runtime.json, mtls/, logs/, caches).`,
   );

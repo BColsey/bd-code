@@ -19,6 +19,7 @@ import { Command } from "effect/cli";
 import { expect } from "vite-plus/test";
 
 import { makeCli } from "../binCli.ts";
+import { IMPORT_HOLD_FILE, importedHoldFile } from "../bd/checkpointProtection.ts";
 import {
   ImportDestinationInUseError,
   ImportSameFolderError,
@@ -52,10 +53,23 @@ const openLiveDatabase = Effect.acquireRelease(
     const home = makeHome("bdcode-import-source-");
     NodeFS.mkdirSync(NodePath.join(home, "userdata"));
     const database = new NodeSqlite.DatabaseSync(NodePath.join(home, "userdata", "statev2.sqlite"));
-    database.exec("PRAGMA journal_mode=WAL; CREATE TABLE threads(id INTEGER PRIMARY KEY)");
+    database.exec(`
+      PRAGMA journal_mode=WAL;
+      CREATE TABLE threads(id INTEGER PRIMARY KEY);
+      CREATE TABLE projection_projects(id TEXT PRIMARY KEY, workspace_root TEXT);
+      CREATE TABLE orchestration_v2_projection_threads(thread_id TEXT PRIMARY KEY);
+      CREATE TABLE scheduled_tasks(id TEXT PRIMARY KEY, enabled INTEGER, thread_id TEXT);
+      INSERT INTO projection_projects VALUES ('project-1', '/repo'), ('project-2', '/other');
+      INSERT INTO orchestration_v2_projection_threads VALUES ('thread-1'), ('thread-2'), ('thread-3');
+      INSERT INTO scheduled_tasks VALUES ('task-1', 1, 'thread-1'), ('task-2', 0, NULL);
+    `);
     database.exec("INSERT INTO threads VALUES (1), (2)");
     database.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    // Written after the checkpoint, so only the backup (which reads the log) carries them.
     database.exec("INSERT INTO threads VALUES (3)");
+    database.exec(
+      "INSERT INTO orchestration_v2_projection_threads VALUES ('thread-4'); INSERT INTO scheduled_tasks VALUES ('task-3', 1, 'thread-4')",
+    );
     return { home, database };
   }),
   ({ database }) =>
@@ -68,11 +82,11 @@ const withLiveDatabase = <A, E, R>(
   use: (fixture: { home: string; database: NodeSqlite.DatabaseSync }) => Effect.Effect<A, E, R>,
 ) => openLiveDatabase.pipe(Effect.flatMap(use));
 
-const countRows = (path: string) =>
+const countRows = (path: string, table: string = "threads") =>
   Effect.sync(() => {
     const database = new NodeSqlite.DatabaseSync(path, { readOnly: true });
     try {
-      return Number(database.prepare("SELECT COUNT(*) AS count FROM threads").get()?.count);
+      return Number(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()?.count);
     } finally {
       database.close();
     }
@@ -144,7 +158,7 @@ const populateUserdata = (home: string) => {
 
 describe("bdcode import", () => {
   it.effect(
-    "copies the database with its write-ahead log, attachments, themes, settings and keybindings, and nothing else",
+    "copies the database with its write-ahead log, projects, threads and scheduled tasks, attachments, themes, settings and keybindings, and nothing else",
     () =>
       withLiveDatabase(({ home, database }) =>
         Effect.gen(function* () {
@@ -155,16 +169,25 @@ describe("bdcode import", () => {
           yield* runCli(["import", "--from", home, "--base-dir", destination]);
 
           const userdata = NodePath.join(destination, "userdata");
+          const hold = NodePath.join(userdata, IMPORT_HOLD_FILE);
           // Listed before the copy is opened: a read-only open leaves its own -wal and -shm beside it.
           assert.deepEqual(yield* listFiles(userdata), [
             NodePath.join("attachments", "a", "note.txt"),
             NodePath.join("attachments", "linked.bin"),
+            IMPORT_HOLD_FILE,
             "keybindings.json",
             "settings.json",
             "statev2.sqlite",
             NodePath.join("themes", "dusk.json"),
           ]);
-          assert.equal(yield* countRows(NodePath.join(userdata, "statev2.sqlite")), 3);
+          const copied = NodePath.join(userdata, "statev2.sqlite");
+          assert.equal(yield* countRows(copied), 3);
+          for (const [table, count] of [
+            ["projection_projects", 2],
+            ["orchestration_v2_projection_threads", 4],
+            ["scheduled_tasks", 3],
+          ] as const)
+            assert.equal(yield* countRows(copied, table), count, table);
           assert.isFalse(
             NodeFS.lstatSync(NodePath.join(userdata, "attachments", "linked.bin")).isSymbolicLink(),
           );
@@ -181,9 +204,16 @@ describe("bdcode import", () => {
             Number(database.prepare("SELECT COUNT(*) AS count FROM threads").get()?.count),
             3,
           );
+          // The hold storage cleanup reads is the one the import wrote, and it names the source.
+          assert.strictEqual(yield* importedHoldFile(copied), hold);
+          assert.include(NodeFS.readFileSync(hold, "utf8"), `Imported from ${home} on `);
           const printed = yield* output;
           assert.include(printed, `Copied ${home} into ${destination}:`);
           assert.include(printed, "userdata/statev2.sqlite");
+          assert.include(
+            printed,
+            `checkpoint refs and worktrees until ${hold} is deleted. Delete it once ${home} is retired.`,
+          );
           assert.include(printed, "Pass --with-secrets");
         }),
       ).pipe(Effect.provide(testLayer)),
@@ -301,7 +331,7 @@ describe("bdcode import", () => {
       assert.include(help, "OAuth tokens");
     }).pipe(Effect.provide(testLayer)),
   );
-  it.effect("leaves a closed source exactly as it was: no sidecar file appears", () =>
+  it.effect("leaves a closed source byte-for-byte as it was: no sidecar file appears", () =>
     Effect.gen(function* () {
       const source = makeHome("bdcode-import-closed-");
       NodeFS.mkdirSync(NodePath.join(source, "userdata"));
@@ -312,12 +342,12 @@ describe("bdcode import", () => {
       database.exec("INSERT INTO threads VALUES (1), (2)");
       database.close();
       populateUserdata(source);
-      const before = yield* listFiles(source);
+      const before = yield* snapshot(source);
       const destination = makeHome("bdcode-import-destination-");
 
       yield* runCli(["import", "--from", source, "--base-dir", destination]);
 
-      assert.deepEqual(yield* listFiles(source), before);
+      assert.deepEqual(yield* snapshot(source), before);
       assert.equal(yield* countRows(NodePath.join(destination, "userdata", "statev2.sqlite")), 2);
     }).pipe(Effect.provide(testLayer)),
   );
