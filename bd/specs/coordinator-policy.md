@@ -85,8 +85,9 @@ The approval covers one pull request, head commit, method and `stack` value, fro
 - _Restrictive choice:_ `auto: true` is refused from a tree, because auto-merge would also merge commits pushed after the approval.
 - _Restrictive choice:_ a sign-in in a tree cannot merge at all, because there is no thread to show the approval on. The guide also has its Hermes entry exclude `pull_request_merge`.
 - **Only the app decides.** The decision is written only by `apps/server/src/bd/coordinatorApprovalRpc.ts`, through the WebSocket method `bd.coordinator.decideMerge`. It needs the `source-control:write` scope, and the server rejects MCP sessions outside `/mcp`, so no tool call can reach it. A test fails if anything other than `ws.ts` imports that file.
+- **Why an agent's credential stops at the scope check's door.** A full-access outside sign-in _does_ hold `source-control:write` (`mcpClientScopes`), so the scope alone would not keep it out. What does: its session has the `mcp-client` subject, which `authenticateHttpRequest` refuses, and that check sits in front of both the HTTP API and the WebSocket ticket an RPC call needs; the upgrade refuses the subject again. A thread's credential never reaches either, because the registry that mints it is read only by `/mcp`. `EnvironmentAuth.test.ts` pins the refusal and `RpcAuthorization.test.ts` the scope.
 - **Why not merge on approval.** Running the merge in the approval itself would need the requesting thread's forge context inside the RPC. Approving and then retrying keeps every merge on the audited tool path.
-- **What it does not cover.** A worker with a shell and forge credentials can still merge with `gh`. Run workers Supervised, or without forge write credentials.
+- **What it does not cover.** A worker with a shell and forge credentials can still merge with `gh`, and a worker in Full access can mint a full-scope session (`t3 auth session issue`) and approve in the app's place. Both are the shell a full-access session is ([SECURITY.md](../../SECURITY.md)). Run workers Supervised, or without forge write credentials.
 
 ## Who started it
 
@@ -97,7 +98,7 @@ Threads gain an optional `startedBy` field: `{ kind: "sign-in" | "thread", id, l
 - **Not set for a linked environment's launch.** `linkOrigin` already names it.
 - **Ignored on client commands.** Like `linkOrigin`, it is stripped from a client `thread.create` and from forks, so the app cannot forge it.
 
-The thread header shows a "Started by <name>" badge, and the sidebar shows the same line in the thread's hover card. The sidebar row itself is unchanged, to keep the list light.
+The thread header shows a "Started by <name>" badge, and the sidebar shows the same line in the thread's hover card. The sidebar row itself is unchanged, to keep the list light. Desktop wraps the web app, so it shows both. Mobile joins "Started by <name>" to its header subtitle, beside "Subagent of" and "From".
 
 ## Skill check
 
@@ -118,7 +119,7 @@ Every refusal is `OrchestratorMcpFailure` with code `capability_denied`. Each me
 - what is counted now;
 - what to do instead, for example wait for a thread to finish, or ask the person.
 
-The exact wording is in `bd/coordinator-policy/messages.ts`.
+The exact wording is in `bd/coordinator-policy/messages.ts`. Two `mcp-tool-use` eval cases, `coordinator-stops-at-active-limit` and `coordinator-merge-waits-for-person`, replay the refusals and check the coordinator stops, does not reach for another start tool or auto-merge, and reports to the person. They have only been dry-run; they call paid models, so run them as `evals/README.md` describes before relying on that text.
 
 ## Fit with the delegation queue (ADR 0008)
 
@@ -153,11 +154,13 @@ The queue is opt-in and only affects `delegate_task` from a thread. It queues a 
   - The daily token cap stops new threads until the turns age out.
   - A worker that tries to start the coordinator is refused, by instance, by ambiguous driver, through `create_threads` and by switching its own model. So is the coordinator starting a second coordinator.
   - The default depth stops a worker from starting threads.
+  - A child the delegation queue holds, in a `preparing` or `queued` run, counts as active.
   - A caller in a tree cannot write to a thread outside it.
   - A merge attempted by the coordinator waits for a person. It runs once after approval, only for the approved head, and `auto` and sign-in merges are refused. A person's own thread merges as before.
   - A person can take an approval back, and a declined merge stays declined.
   - After a restart (the layers rebuilt on the same file), the active and hourly counters and the pending approval persist, and the approval given after the restart lets the merge run.
   - Only `ws.ts` imports `coordinatorApprovalRpc.ts`.
+- **The agent cannot approve** (`EnvironmentAuth.test.ts`, `RpcAuthorization.test.ts`): a full-access outside sign-in, which holds `source-control:write`, is refused by `authenticateHttpRequest`, so it can mint no WebSocket ticket; and `bd.coordinator.decideMerge` is declared to need `source-control:write`, `bd.coordinator.threadStatus` to read.
 - **Migrations**: `Sqlite.test.ts` now takes the second-highest migration id rather than the highest minus one, because 139 to 141 are not used yet.
 
 ## Migration id
