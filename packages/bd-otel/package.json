@@ -1,0 +1,27 @@
+{
+  "name": "@bdcode/otel",
+  "private": true,
+  "description": "BD Code's optional OTLP trace export. No endpoint of its own; it exports only to the receiver the user enters in Settings.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/TraceExport.ts",
+      "import": "./src/TraceExport.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@bdcode/kit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

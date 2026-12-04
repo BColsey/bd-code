@@ -79,6 +79,15 @@ checks" refers to catalogues that providers deliver. If the test finds an uncond
 host at start-up, that is a bug to fix or a request that needs the owner's decision and a row in
 `PRIVACY.md` before it gets an entry. A request is never allow-listed to make the test pass.
 
+## Requests whose host the user chooses
+
+The trace export (bd/specs/trace.md) posts to a receiver address the user enters. Its host is
+never on the allow-list: the session runs with no receiver set, so any attempt to a receiver
+fails the run as unlisted, which is the proof that nothing is exported by default. The request is
+listed under `userConfigured` in `allow-list.json`, with its setting, and PRIVACY.md's "Hosts you
+configure" table names the same setting and trigger; a test compares them. A proof that runs
+without the whole app, under the same hook, is `packages/bd-otel/src/egress.test.ts`.
+
 ## The scripted session
 
 It reuses the scenario harness (`scripts/scenarios/start-app.ts` and the `e2e` web driver), with a

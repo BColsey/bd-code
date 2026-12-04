@@ -14,5 +14,13 @@
       "setting": "enableProviderUpdateChecks",
       "source": "apps/server/src/provider/Drivers/CodexDriver.ts"
     }
+  ],
+  "userConfigured": [
+    {
+      "setting": "traceExportReceiver",
+      "purpose": "OpenTelemetry (OTLP/HTTP) traces receiver the user entered in Settings",
+      "trigger": "Trace export is on: a receiver address is saved under Settings \u2192 Diagnostics. Clear it to stop; nothing is sent while it is empty",
+      "source": "packages/bd-otel/src/TraceExport.ts"
+    }
   ]
 }

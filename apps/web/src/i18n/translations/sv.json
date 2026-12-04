@@ -11857,6 +11857,24 @@
   "42d843f45e1de53b": "Läggs till i prompten för nya och omgenererade trådtitlar.",
   "169d0ed4364b4644": "Återställ instruktioner för trådtitlar till standard",
   "f307391eb1c5c9d7": "Håll titlarna till några ord. Börja med huvudämnet.",
+  "e2a92d0799622c2a": "Trace export",
+  "6774b1f13d2670be": "Receiver address",
+  "835f8f5ca5aeff83": "An http or https address of an OpenTelemetry (OTLP/HTTP) traces receiver, such as a collector you run. While it is set, BD Code sends the same span records it writes to its local trace log: operations that failed or took 250 ms or more, with their timing, attributes and error messages. Credentials are removed before a record exists. Nothing is sent while this is empty.",
+  "8cee4b57203b8685": "https://collector.example:4318",
+  "3c78219e69431ad8": "Local trace log",
+  "90bcc5efb748f50b": "BD Code always keeps this log on the machine that runs the server, in userdata/logs/trace.log, rotated at 5 MiB. Read it with bdcode trace show in a terminal, follow it with bdcode trace tail, or copy it for a bug report with bdcode trace export.",
+  "c8863bfd861e6845": [
+    "Exporting to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "b65e036920755208": "Not exporting: the address is not http or https.",
+  "4a6db521cef0228c": "Enter an http or https address, without a user name or password, or leave it empty to stop exporting.",
+  "6fc34ee0c607cffe": "Empty means off. Clear the address to stop; the last records leave when you save.",
+  "6f6221308782fbdf": "Always on",
   "ea6f97bad03faf84": "Systemets teckensnitt med fast bredd",
   "afa0ba3d124d9b8a": "Återställ gränssnittets typsnitt till standard",
   "eb19ce0364bb9a6e": "Allt utanför kodblock och terminalen.",
@@ -12414,6 +12432,7 @@
   "3188bc3b3c4508bc": "Integritetspolicy",
   "95fc356dfbf2792e": "usage data tracking legal opt out",
   "4dca0a658bd8c759": "logs processes resource history failures cpu memory",
+  "97c209701b784abc": "opentelemetry otel receiver traces diagnostics span export privacy",
   "9e9b978dd76d3ff4": "Uninstall BD Code",
   "2a66b7feb0fb260f": "uninstall remove delete purge wipe reset completely",
   "f537f91e1ee41d47": "kortkommandon snabbtangenter kommandon tangentbindningar json",
@@ -12599,6 +12618,16 @@
   "1bc189242bfa159d": "{count, plural, =1 {Lossad,} other {Lossade {count},}}",
   "0cb1701d57cffefc": "{count, plural, =1 {Arkiverad,} other {Arkiverade {count},}}",
   "3cb98bdea58716bf": "{count, plural, =1 {Kastad,} other {Kastade {count},}}",
+  "2a80700406a4db46": "Trace export on",
+  "958759f1bb3ff55d": [
+    "Span records go to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ". Change or clear it under Trace export."
+  ],
   "d941432304b69645": "startar om om {seconds} s",
   "f511b80e4fa895b8": "startar om",
   "c85d558b9b692fd1": "laddar ned",
