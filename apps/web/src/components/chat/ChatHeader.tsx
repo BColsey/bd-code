@@ -45,6 +45,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
+import { CoordinatorThreadControls } from "../../bd/coordinator/CoordinatorThreadControls";
 
 interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
@@ -410,6 +411,9 @@ export const ChatHeader = memo(function ChatHeader({
                 </T>
               </TooltipPopup>
             </Tooltip>
+          ) : null}
+          {renamingTitle === null && isServerThread ? (
+            <CoordinatorThreadControls threadRef={activeThreadRef} />
           ) : null}
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>

@@ -3245,6 +3245,72 @@
   "1e358a7392662403": "Datos de inicio de terminal no válidos",
   "78afe8f657a424b5": "Este entorno no pudo informar del uso.",
   "7e007018635dcd2b": "Esta conexión no puede cambiar hilos ni proyectos.",
+  "64fc7bfed2398c89": "{count, plural, =1 {Merge waits for you} other {{count} merges wait for you}}",
+  "2ffca16b5e5d5c5d": "Merge approved",
+  "19bd065286807e89": "Could not save the decision",
+  "0eaad5218c6575d5": "At {head}, default merge method",
+  "1856590fe8f43cc1": "At {head}, {method} merge",
+  "cbbb8103a4d0e429": [
+    "Started by ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "91890e7afb5d45b8": [
+    "Started through MCP by the thread ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "a4a62331ebe19018": [
+    "Started through MCP by the outside agent signed in as ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "d9e3b60fe6f6b3c0": "The coordinator cannot merge until you approve here. An approval covers this head and merge method once; a new push needs a new approval.",
+  "6cab2d569c6e31ce": "Approve merge",
+  "a5d211c810f56b07": "Rechazar",
+  "9ec323bdb59b839a": "Approved. The coordinator can merge it once.",
+  "195c821293a523d6": "Take back",
+  "e65b65839dc61f1b": "Skill not checked",
+  "95e2275bb88e8461": "Skill differs",
+  "b9c6710dc11f5b88": [
+    "The bd-coordinator skill is missing at ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ". Install the reviewed copy before trusting this coordinator."
+  ],
+  "fc70f08486ed31f7": [
+    "The bd-coordinator skill at ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " differs from the copy BD Code reviewed. Reinstall it, or review the change."
+  ],
+  "714147c925ccdbda": [
+    "This build of BD Code has no reviewed copy of the bd-coordinator skill to compare with",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "87e3e1be8d076ca6": "No se pudo acceder a este entorno. Vuelve a intentarlo.",
   "74a8fc3d3e10acaf": "Este enlace de inicio de sesión está incompleto",
   "820397d04d4ea2df": "Cierra esta página y vuelve a iniciar sesión desde tu agente.",
@@ -3801,7 +3867,6 @@
   "8b61f3e4b14d099b": "Usar este vínculo",
   "c2d6cca430d99a2e": "Vincular",
   "28321d00a88a4417": "Máquina",
-  "a5d211c810f56b07": "Rechazar",
   "481373fbd4042755": "Solo una sesión que gestione el acceso aquí puede responder a esto.",
   "474774458cbb272c": "Dirección",
   "89a68ae66d9266dc": "Esta app no tiene una dirección de esta máquina a la que pueda llegar otra máquina. Introduce su dirección https o de Tailscale.",
