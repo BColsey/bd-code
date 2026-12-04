@@ -116,7 +116,11 @@ export function PluginSettings() {
               <T>No plugins yet. Install one above.</T>
             ) : (
               <T>
-                No plugins yet. Install one above. Plugins are kept in <code>{pluginsDir}</code>.
+                No plugins yet. Install one above. Plugins are kept in{" "}
+                <code>
+                  <Var>{pluginsDir}</Var>
+                </code>
+                .
               </T>
             )}
           </p>
