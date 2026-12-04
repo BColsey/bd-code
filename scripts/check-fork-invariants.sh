@@ -150,13 +150,9 @@ fi
 if git grep -qF 'ARK85ZXQ4Z' -- . ':!bd' ':!.repos' ':!*.test.*' ':!scripts/check-fork-invariants.sh'; then
   echo "T3 Code's Apple team ID is in the repository:"; git grep -F 'ARK85ZXQ4Z' -- . ':!bd' ':!.repos' ':!*.test.*' ':!scripts/check-fork-invariants.sh'; bad=1
 fi
-# Links under BD Code's schemes (J2) still name app.t3.codes in these files. When J2 fixes them the
-# exclusion is stale and this check says so.
-composer='apps/mobile/modules/t3-composer-editor'
-t3_hosts=$(git grep -lE 't3\.codes' -- apps/mobile ':!*.test.*' ":!$composer/*")
+# The composer's native modules once treated app.t3.codes thread links as chips (J2 dropped that),
+# so nothing under apps/mobile names a t3.codes host, the composer included.
+t3_hosts=$(git grep -lE 't3\.codes' -- apps/mobile ':!*.test.*')
 for f in $t3_hosts; do echo "$f names a t3.codes host"; bad=1; done
-if ! git grep -qE 't3\.codes' -- "$composer" ':!*.test.*'; then
-  echo "scripts/check-fork-invariants.sh: $composer no longer names t3.codes; drop its exclusion above"; bad=1
-fi
 
 exit $bad
