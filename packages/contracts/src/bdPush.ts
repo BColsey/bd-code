@@ -69,10 +69,17 @@ export const PushDeviceListOutput = Schema.Struct({
 export type PushDeviceListOutput = typeof PushDeviceListOutput.Type;
 
 export class PushDeviceError extends Schema.TaggedError<PushDeviceError>()("PushDeviceError", {
-  operation: Schema.Literals(["register", "unregister", "list"]),
+  operation: Schema.Literals([
+    "register",
+    "unregister",
+    "list",
+    "listActive",
+    "prune",
+    "deleteDeadToken",
+  ]),
   cause: Schema.optional(Schema.Defect()),
 }) {
   override get message(): string {
-    return `Failed to ${this.operation} this session's push registration.`;
+    return `Failed to ${this.operation} a push registration.`;
   }
 }

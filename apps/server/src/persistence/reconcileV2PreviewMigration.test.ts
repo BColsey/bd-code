@@ -98,6 +98,7 @@ describe("V2 preview upgrade", () => {
         [137, "WorkflowRunIndexes"],
         [138, "WorkflowRunTags"],
         [140, "BoardMessages"],
+        [143, "PushDevices"],
       ]);
       assert.deepStrictEqual(yield* runMigrations(), []);
       assert.deepStrictEqual(yield* sql`SELECT * FROM orchestration_v2_legacy_imports`, imports);
@@ -239,6 +240,7 @@ describe("V2 preview upgrade", () => {
         [137, "WorkflowRunIndexes"],
         [138, "WorkflowRunTags"],
         [140, "BoardMessages"],
+        [143, "PushDevices"],
       ]);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );

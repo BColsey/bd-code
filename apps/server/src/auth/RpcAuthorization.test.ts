@@ -27,6 +27,7 @@ import {
   WsRpcGroup,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -208,6 +209,75 @@ it.effect("allows issue reads but requires a source-control grant before comment
     yield* writer[WS_METHODS.issuesComment](comment);
     expect(comments).toEqual(["Repro attached."]);
   }).pipe(Effect.scoped),
+);
+
+it.effect(
+  "lets a client that reads threads manage its own push registration, and refuses one that cannot before the handler runs",
+  () =>
+    Effect.gen(function* () {
+      const tested = [
+        WS_METHODS.pushDeviceRegister,
+        WS_METHODS.pushDeviceUnregister,
+        WS_METHODS.pushDeviceList,
+      ] as const;
+      const group = WsRpcGroup.omit(
+        ...[...WsRpcGroup.requests.keys()].filter(
+          (tag): tag is Exclude<keyof typeof RPC_REQUIRED_SCOPES, (typeof tested)[number]> =>
+            !(tested as ReadonlyArray<string>).includes(tag),
+        ),
+      );
+      const handled: string[] = [];
+      const handlers = Layer.mergeAll(
+        group.toLayerHandler(WS_METHODS.pushDeviceRegister, (input) =>
+          Effect.sync(() => handled.push(`register:${input.platform}`)).pipe(
+            Effect.andThen(
+              Effect.succeed({
+                platform: "android" as const,
+                bundleId: input.bundleId,
+                registeredAt: DateTime.makeUnsafe(0),
+                updatedAt: DateTime.makeUnsafe(0),
+              }),
+            ),
+          ),
+        ),
+        group.toLayerHandler(WS_METHODS.pushDeviceUnregister, () =>
+          Effect.sync(() => handled.push("unregister")),
+        ),
+        group.toLayerHandler(WS_METHODS.pushDeviceList, () =>
+          Effect.sync(() => handled.push("list")).pipe(
+            Effect.andThen(Effect.succeed({ registrations: [] })),
+          ),
+        ),
+      );
+      const input = {
+        platform: "android" as const,
+        deviceToken: "dQw4w9WgXcQ:APA91b-test",
+        bundleId: "io.github.bcolsey.bdcode",
+      };
+
+      const stranger = yield* RpcTest.makeClient(group).pipe(
+        Effect.provide(Layer.merge(handlers, RpcAuthorization.layer([]))),
+      );
+      for (const call of [
+        stranger[WS_METHODS.pushDeviceRegister](input),
+        stranger[WS_METHODS.pushDeviceUnregister]({}),
+        stranger[WS_METHODS.pushDeviceList]({}),
+      ]) {
+        expect(yield* Effect.flip(call)).toMatchObject({
+          _tag: "EnvironmentAuthorizationError",
+          requiredPermission: AuthOrchestrationReadScope,
+        });
+      }
+      expect(handled).toEqual([]);
+
+      const reader = yield* RpcTest.makeClient(group).pipe(
+        Effect.provide(Layer.merge(handlers, RpcAuthorization.layer([AuthOrchestrationReadScope]))),
+      );
+      yield* reader[WS_METHODS.pushDeviceRegister](input);
+      expect(yield* reader[WS_METHODS.pushDeviceList]({})).toEqual({ registrations: [] });
+      yield* reader[WS_METHODS.pushDeviceUnregister]({});
+      expect(handled).toEqual(["register:android", "list", "unregister"]);
+    }).pipe(Effect.scoped),
 );
 
 it.effect("reads a linked environment's thread only for a client that may read threads here", () =>
