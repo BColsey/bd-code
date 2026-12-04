@@ -1484,7 +1484,15 @@ const SWEEPS: Sweep[] = [
     to: id.linuxDesktopStem,
   },
   {
-    scope: ["apps/mobile/app.config.ts", "apps/mobile/app.config.test.ts"],
+    // The bundle id, in the app config, its plugins' fixtures, and every script or skill that
+    // launches the dev or showcase build by package name.
+    scope: [
+      "apps/mobile/app.config.ts",
+      "apps/mobile/app.config.test.ts",
+      "apps/mobile/plugins/",
+      "scripts/",
+      ".agents/skills/test-t3-mobile/",
+    ],
     from: "com.m3tools.m3code",
     to: id.appId,
   },
