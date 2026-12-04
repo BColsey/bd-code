@@ -647,13 +647,38 @@ describe("AcpRegistryAdapterV2", () => {
       code: -31001,
       errorMessage: "Rate limit exceeded for mistral (model: mistral-vibe-cli-latest).",
     });
+    // Decision 10 of bd/specs/rate-limit-backoff.md: rate-limit text without a reset is a
+    // retryable provider error, whichever agent and code carry it.
     assert.deepEqual(acpRegistryPromptFailure("mistral-vibe", limit), {
-      class: "usage_limit",
+      class: "provider_error",
       message: limit.errorMessage,
       code: "-31001",
-      retryable: null,
+      retryable: true,
     });
-    assert.equal(acpRegistryPromptFailure("other-agent", limit).class, "provider_error");
+    assert.deepEqual(acpRegistryPromptFailure("other-agent", limit), {
+      class: "provider_error",
+      message: limit.errorMessage,
+      code: "-31001",
+      retryable: true,
+    });
+    // Mistral's own code still names a rate limit whose text does not, and a parsed reset is kept.
+    const quietLimit = new EffectAcpErrors.AcpRequestError({
+      code: -31001,
+      errorMessage: "Vibe is busy for model mistral-vibe-cli-latest.",
+    });
+    assert.equal(acpRegistryPromptFailure("mistral-vibe", quietLimit).class, "usage_limit");
+    assert.equal(acpRegistryPromptFailure("other-agent", quietLimit).class, "provider_error");
+    const reset = "2026-04-20T06:30:00.000Z";
+    assert.equal(
+      acpRegistryPromptFailure(
+        "other-agent",
+        new EffectAcpErrors.AcpRequestError({
+          code: -32603,
+          errorMessage: `HTTP 429: rate limit resets at ${reset}`,
+        }),
+      ).resetAt,
+      reset,
+    );
     assert.equal(
       acpRegistryPromptFailure("mistral-vibe", new Error("private defect")).message,
       "Provider turn failed.",

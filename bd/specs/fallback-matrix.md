@@ -1,6 +1,10 @@
 # Fallback matrix: turn-level model fallback on orchestration-v2
 
-Status: planned. Source of the design: the owner's `MODEL_FALLBACK.md` in `t3upgrades`, implemented
+Status: implemented and accepted against this spec on 2026-12-04 (`bd/release-1-acceptance`, from `main`
+at `51ff30a0dd`): the behaviour, decisions 2 to 10 and every named test pass. Not proven through
+the failover harness: decision 1's `restart_and_resume` mode, which the harness cannot reach (its
+adapters have per-instance continuation keys); `ProviderSwitchService` picks that mode in its own
+tests and the failover adds no branch of its own for it. Source of the design: the owner's `MODEL_FALLBACK.md` in `t3upgrades`, implemented
 on T3 Code v0.0.40 in `upstream/t3code-fallback` (five commits on `09e8de9c6`). That orchestrator no
 longer exists here, so this spec carries the design onto BD Code's `orchestration-v2`. Where the two
 differ, the difference is named and the owner's decision wins unless it cannot hold.
@@ -68,7 +72,9 @@ differ, the difference is named and the owner's decision wins unless it cannot h
 10. **A failover releases usage-limit recovery.** v2 arms `limitRecovery` on a thread whose last run
     failed with `usage_limit` and later re-dispatches "Continue where you left off." at `resetAt`. A
     failover run supersedes that run: the arming is released when the failover dispatch is sent, and
-    recovery applies only to the thread's latest executed run.
+    recovery applies only to the thread's latest executed run. A usage limit whose reset is within
+    the retry budget is recovery's alone when the user's recovery settings would arm it, and no
+    failover is sent for it (rate-limit backoff, decision 4).
 
 ## Where it plugs in
 
