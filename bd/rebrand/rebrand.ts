@@ -646,6 +646,25 @@ const ANCHORS: Anchor[] = [
     'assert.include(t3SystemAppend("claude-sonnet-5-5"), "## T3 Code devices");',
     `assert.include(t3SystemAppend("claude-sonnet-5-5"), "## ${id.productName} devices");`,
   ),
+  // Codex replay fixtures record the `initialize` frame the product sends, and one the wrapper
+  // on a delegated message, so they name the product like the code that sends them. Recorded
+  // provider content keeps upstream's name.
+  ...inFiles(
+    [
+      "apps/server/src/orchestration-v2/testkit/fixtures/codex_model_reroute/codex_transcript.ndjson",
+      "apps/server/src/orchestration-v2/testkit/fixtures/command_output_streaming/codex_transcript.ndjson",
+      "apps/server/src/orchestration-v2/testkit/fixtures/delegated_task_status/codex_transcript.ndjson",
+    ],
+    '"clientInfo":{"name":"T3 Code","title":"T3 Code"',
+    `"clientInfo":{"name":"${id.productName}","title":"${id.productName}"`,
+  ),
+  ...inFiles(
+    [
+      "apps/server/src/orchestration-v2/testkit/fixtures/delegated_task_status/codex_transcript.ndjson",
+    ],
+    "[T3 Code: the agent in T3 thread",
+    `[${id.productName}: the agent in T3 thread`,
+  ),
   // Troubleshooting sections link to headings of the user guide, which now name this app.
   ...inFiles(
     [

@@ -61,6 +61,16 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   `TurnRetryPolicy.ts` decides it. The test's assertion is unchanged; its harness gained the one
   setting it already gave the recovery worker, `autoResumeLimitedThreads`, because the orchestrator
   reads it too now and the test had modelled a server whose two halves disagreed.
+- `apps/server/src/mcp/OrchestratorMcpToolkit.integration.test.ts` (4 of 4), and the
+  `codex_model_reroute` and `command_output_streaming` cases of
+  `apps/server/src/orchestration-v2/testkit/CodexReplayFixtures.integration.test.ts`. Each passed on
+  the untouched base and failed on `main` when run alone: three recorded Codex transcripts carry the
+  `initialize` frame with T3 Code's `clientInfo`, and one the `[T3 Code: the agent in T3 thread …]`
+  wrapper on a delegated message, while BD Code sends its own name. `vp run check:changed` never
+  selected these files, so the failures were invisible there. Fixed by anchored rules in
+  `bd/rebrand/rebrand.ts`, applied with the tool, so an upstream merge re-applies them and the check
+  fails loudly if the lines move. Recorded provider content keeps upstream's name; the replay already
+  ignores `clientInfo.version`.
 
 ## Fixed
 
