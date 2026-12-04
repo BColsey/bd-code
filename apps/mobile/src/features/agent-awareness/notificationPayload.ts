@@ -125,7 +125,11 @@ export function routeAgentNotificationResponseOnce(input: {
   }
 }
 
-/** The environment of a thread deep link this module produced, decoded. */
+/** The environment of a thread deep link this module produced, decoded; empty when it does not decode. */
 function environmentIdOf(deepLink: string): string {
-  return decodeURIComponent(deepLink.split("/")[2] ?? "");
+  try {
+    return decodeURIComponent(deepLink.split("/")[2] ?? "");
+  } catch {
+    return "";
+  }
 }

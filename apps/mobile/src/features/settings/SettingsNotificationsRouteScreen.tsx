@@ -4,6 +4,7 @@ import { useAtomValue } from "@effect/atom-react";
 import * as Effect from "effect/Effect";
 import { AsyncResult } from "effect/reactivity";
 import { Linking, Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -32,6 +33,7 @@ import { resolveNotificationsPresentation } from "./SettingsNotificationsRouteSc
 export function SettingsNotificationsRouteScreen() {
   const gt = useGT();
   const m = useMessages();
+  const insets = useSafeAreaInsets();
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const permission = useAtomValue(notificationPermissionStatusAtom);
   const statuses = useAtomValue(pushRegistrationStatusesAtom);
@@ -117,6 +119,7 @@ export function SettingsNotificationsRouteScreen() {
         showsVerticalScrollIndicator={false}
         className="flex-1"
         contentContainerClassName="gap-6 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
         <SettingsSection title={gt("Agent activity")}>
           <SettingsSwitchRow
