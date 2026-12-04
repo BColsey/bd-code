@@ -21,7 +21,7 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { readServerSettingsFromDisk } from "../serverSettings.ts";
 import { baseDirFlag, resolveCliAuthConfig } from "./config.ts";
 
-export class PushSourceUnreadableError extends Schema.TaggedError<PushSourceUnreadableError>()(
+class PushSourceUnreadableError extends Schema.TaggedError<PushSourceUnreadableError>()(
   "PushSourceUnreadableError",
   { source: Schema.String, cause: Schema.optional(Schema.Defect()) },
 ) {
