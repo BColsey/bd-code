@@ -1,23 +1,23 @@
 # Prompt links
 
-A prompt link opens BD Code with a prompt ready to send. Use one to share a prompt on social
-media, or to put a one-click fix in a pull request comment.
+A prompt link opens BD Code with a prompt ready to send. Use one to share a prompt, or to put a
+one-click fix in a pull request comment.
 
 A link never runs anything. It opens a draft. You read the prompt, then press Send. A link cannot
 change your permission mode, branch, or worktree. Your own defaults apply.
 
 ## Make a link
 
-Open the command palette and choose **Copy prompt link**. It copies the draft in the composer.
-When the project is on GitHub, **Copy prompt link with repo and model** also adds the repository
-and the model you picked. Sent messages have a **Copy prompt link** button too.
-
-You can also write a link by hand:
+When the build names a separate web app, the command palette has **Copy prompt link**, which copies
+the draft in the composer. On a GitHub project, **Copy prompt link with repo and model** also adds
+the repository and the model you picked, and sent messages have a **Copy prompt link** button.
+BD Code's own build names no web app, so these are not shown. Write a link by hand instead, on the
+address of the environment it should open:
 
 ```
-https://app.t3.codes/new?prompt=Rate%20my%20swearing
-https://app.t3.codes/new?prompt=Fix%20the%20build&repo=owner/name&provider=codex&model=gpt-5.5
-https://app.t3.codes/new?pr=owner/name/123&prompt=Fix%20the%20failing%20check
+https://<environment-address>/new?prompt=Rate%20my%20swearing
+https://<environment-address>/new?prompt=Fix%20the%20build&repo=owner/name&provider=codex&model=gpt-5.5
+https://<environment-address>/new?pr=owner/name/123&prompt=Fix%20the%20failing%20check
 ```
 
 | Parameter  | Meaning                                                                       |
@@ -32,9 +32,8 @@ Encode the prompt for a URL. In JavaScript, use `encodeURIComponent`.
 
 ## Open a link
 
-On app.t3.codes, the link first asks where to open it: the desktop or mobile app, this browser
-when it is connected to a machine, or the download page. Select **Remember my choice** to skip
-this step next time.
+Open the link in a browser that is signed in to that environment. The environment's web app opens
+the draft there.
 
 - **No `repo`**: the draft opens without a project, on the machine you used last.
 - **`repo`**: the draft opens in your most recently used project for that repository. A fork
@@ -47,7 +46,7 @@ this step next time.
   worktree. BD Code checks the code out only after you confirm, because the checkout runs your
   setup script on it.
 
-A thread link with a prompt, such as `https://app.t3.codes/<environment>/<thread>?prompt=…`,
+A thread link with a prompt, such as `https://<environment-address>/<environment>/<thread>?prompt=…`,
 puts the prompt in that thread's composer. If you already typed a draft there, BD Code asks
 before it replaces it.
 
@@ -57,8 +56,7 @@ malicious.
 
 ## Share a thread
 
-**Copy thread** copies a link such as `https://app.t3.codes/threads/<environment>/<thread>`. Paste
-it anywhere, such as Slack, a GitHub comment, or your notes. On a phone with BD Code installed, it
-opens the thread in the app. Elsewhere, opening it asks where to open it, like a prompt link, then
-opens the thread. Only someone connected to the machine that runs the thread can see it. In BD Code,
-a thread link in a message opens the thread in the app.
+**Copy thread** copies a link such as `[Fix the login flow](t3-thread://v2/<environment>/<thread>)`.
+It opens the thread in BD Code, in any app signed in to the machine that runs it, and nowhere
+else. Paste it into a BD Code message or composer and it becomes a link to the thread there.
+Only someone connected to that machine can open it.
