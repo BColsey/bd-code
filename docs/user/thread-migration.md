@@ -87,3 +87,8 @@ attachments, settings, themes and keybindings into BD Code's data folder. Nothin
 `--from` is changed or moved, and BD Code keeps its own identity and runtime state. Add
 `--with-secrets` to copy provider credentials as well. It refuses when the source holds no
 database, when BD Code's folder already holds one, or when both folders are the same.
+
+Both installs then point at the same checkpoint refs and worktrees in your repositories, so
+BD Code's storage cleanup keeps all of them until you delete
+`~/.bdcode/userdata/bd-preserve-imported`. The import prints that path. Delete the file once you
+have stopped using the other install, and cleanup resumes as normal.

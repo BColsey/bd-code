@@ -11,10 +11,11 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
-import type * as Path from "effect/Path";
+import * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { SCAN_CACHE_FILE_NAME } from "./usage/usageScanCache.ts";
+import { IMPORT_HOLD_FILE } from "./bd/checkpointProtection.ts";
 import { TestClock } from "effect/testing";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Sqlite from "./persistence/Sqlite.ts";
@@ -698,10 +699,12 @@ const runCleanupTest = <A, E>(
 const legacyCheckpointRef = (threadId: string, turn: number) =>
   `refs/t3/checkpoints/${Base64Url.encode(threadId)}/turn/${turn}`;
 
-const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(function* () {
+const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(function* (
+  storageCleanup: StorageCleanupSettings = DEFAULT_SERVER_SETTINGS.storageCleanup,
+) {
   const sql = yield* SqlClient.SqlClient;
   const git = yield* GitVcsDriver.GitVcsDriver;
-  const fixture = yield* cleanupFixture(DEFAULT_SERVER_SETTINGS.storageCleanup, sql);
+  const fixture = yield* cleanupFixture(storageCleanup, sql);
   const { repo, worktree, command } = fixture;
   const timestamp = DateTime.formatIso(at(0));
   yield* sql`INSERT INTO projection_projects ${sql.insert({
@@ -868,6 +871,63 @@ describe("checkpoint ref cleanup", () => {
         expect(yield* listRefs()).toEqual([]);
       }).pipe(Effect.provide(Sqlite.layerMemory)),
     ),
+  );
+
+  it.live(
+    "keeps an imported database's checkpoint refs and worktrees until its hold file is deleted",
+    () =>
+      runCleanupTest(
+        Effect.gen(function* () {
+          const path = yield* Path.Path;
+          // The rules would remove the live thread's worktree: it has been inactive for 30 days.
+          const { service, sql, fs, config, worktree, addThread, listRefs } =
+            yield* checkpointCleanupFixture({
+              ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+              worktreeAfterDays: 8,
+            });
+          const hold = path.join(path.dirname(config.dbPath), IMPORT_HOLD_FILE);
+          yield* fs.writeFileString(hold, "hold");
+          const deleted = yield* addThread("deleted", { deleted: true });
+          const active = yield* addThread("active");
+
+          let report = yield* service.runNow;
+
+          expect(yield* listRefs()).toEqual([...deleted, ...active].sort());
+          expect(yield* fs.exists(worktree)).toBe(true);
+          expect(report.entries).toEqual([
+            expect.objectContaining({
+              kind: "worktree",
+              outcome: "kept",
+              reason: `Imported database: checkpoint refs and worktrees stay until ${hold} is deleted`,
+            }),
+          ]);
+
+          // Without the hold the same database is cleaned as any other. The deleted thread
+          // keeps no worktree here, so only its refs go.
+          yield* fs.remove(hold);
+          yield* sql`UPDATE orchestration_v2_projection_threads SET payload_json = ${JSON.stringify(
+            shell({
+              id: ThreadId.make("deleted"),
+              worktreePath: null,
+              branch: null,
+              deletedAt: at(0),
+            }),
+          )} WHERE thread_id = 'deleted'`;
+
+          report = yield* service.runNow;
+
+          expect(yield* listRefs()).toEqual(active.sort());
+          expect(yield* fs.exists(worktree)).toBe(false);
+          expect(report.entries).toEqual([
+            expect.objectContaining({
+              kind: "worktree",
+              outcome: "removed",
+              path: worktree,
+              reason: expect.stringMatching(/^Inactive for \d+ days$/),
+            }),
+          ]);
+        }).pipe(Effect.provide(Sqlite.layerMemory)),
+      ),
   );
 });
 
