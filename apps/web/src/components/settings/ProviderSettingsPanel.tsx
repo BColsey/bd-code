@@ -106,6 +106,7 @@ import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
 import { ModelFallbackSettings } from "./ModelFallbackSettings";
 import { RateLimitSettings } from "./RateLimitSettings";
+import { DelegationSettings } from "./DelegationSettings";
 import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetupSection";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
@@ -1164,6 +1165,7 @@ export function EnvironmentProviderSettings({
       />
 
       <RateLimitSettings readOnly={readOnly} />
+      <DelegationSettings readOnly={readOnly} />
 
       {/* The server drops text generators under a provider allow-list. */}
       {managedPolicy?.limits?.providers?.allowedDrivers === undefined ? (
