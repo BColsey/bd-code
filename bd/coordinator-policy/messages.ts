@@ -10,7 +10,11 @@ export const refusalMessage = (refusal: Refusal): string => {
     case "ambiguous-target":
       return `BD Code refused: driver \`${refusal.driver}\` could resolve to the coordinator. Pass \`target.providerInstanceId\` from \`orchestrator_capabilities\`.`;
     case "indirect":
-      return `BD Code refused: a coordinator and the threads it starts cannot ${refusal.what}. Start threads with \`delegate_task\` or \`t3_thread_launch\`, or ask the person.`;
+      return `BD Code refused: a coordinator and the threads it starts cannot ${refusal.what}. Start threads with \`delegate_task\`, \`create_threads\` or \`t3_thread_launch\`, or ask the person.`;
+    case "outside-tree":
+      return "BD Code refused: a coordinator and the threads it starts can change only threads it started. Ask the person to change other threads.";
+    case "auto-merge":
+      return "BD Code refused: auto-merge would also merge commits pushed after a person approves. When the checks pass, call `pull_request_merge` without `auto`.";
     case "depth":
       return `BD Code refused: delegation depth limit is ${refusal.limit}, so this thread cannot start threads. Report back to the coordinator instead.`;
     case "daily":

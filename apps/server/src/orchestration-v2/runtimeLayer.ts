@@ -1,4 +1,5 @@
 import * as DelegationQueue from "../bd/DelegationQueue.ts";
+import * as CoordinatorPolicy from "../bd/CoordinatorPolicy.ts";
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
@@ -449,6 +450,7 @@ export const layer = Layer.mergeAll(
 );
 
 export const layerProduction = Layer.mergeAll(
+  CoordinatorPolicy.layer,
   DelegationQueue.worker.pipe(
     Layer.provide(
       Layer.mergeAll(layerOrchestratorProvided, layerThreadLaunchProvided, ProjectionStore.layer),

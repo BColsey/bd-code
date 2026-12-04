@@ -76,6 +76,8 @@ export type Refusal =
   | { readonly kind: "loop" }
   | { readonly kind: "ambiguous-target"; readonly driver: string }
   | { readonly kind: "indirect"; readonly what: string }
+  | { readonly kind: "outside-tree" }
+  | { readonly kind: "auto-merge" }
   | { readonly kind: "depth"; readonly limit: number }
   | { readonly kind: "daily"; readonly limit: number; readonly tokens: number }
   | {
@@ -119,26 +121,46 @@ export const decideStart = (
   return null;
 };
 
-export const decideSend = (usage: TreeUsage, limits: CoordinatorLimits): Refusal | null =>
-  usage.tokensLastDay >= limits.maxTokensPerDay
-    ? { kind: "daily", limit: limits.maxTokensPerDay, tokens: usage.tokensLastDay }
-    : null;
+/** A tree may change only its own threads, so it cannot have another thread start or merge. */
+export const inTree = (tree: Tree, threadId: string, recorded: Tree | undefined): boolean =>
+  recorded?.key === tree.key || treeKeyOfThread(threadId) === tree.key;
+
+/** A send to an idle thread starts a run, so it needs room under the active limit too. */
+export const decideSend = (
+  usage: TreeUsage,
+  limits: CoordinatorLimits,
+  targetLive: boolean,
+): Refusal | null => {
+  if (usage.tokensLastDay >= limits.maxTokensPerDay)
+    return { kind: "daily", limit: limits.maxTokensPerDay, tokens: usage.tokensLastDay };
+  if (!targetLive && usage.active + 1 > limits.maxActiveThreads)
+    return { kind: "active", limit: limits.maxActiveThreads, active: usage.active, requested: 1 };
+  return null;
+};
 
 /**
- * The provider a `delegate_task` child would get, as the server resolves it: the named instance,
- * else the caller's own. A driver kind alone may resolve to a coordinator, so it is refused.
+ * The provider a `delegate_task` child could get, as the server resolves it: the named instance;
+ * a driver kind no coordinator uses is safe, one a coordinator uses is ambiguous; else the caller's.
  */
 export const delegateTarget = (
-  target: { readonly providerInstanceId?: string; readonly driverKind?: string } | undefined,
+  target:
+    | {
+        readonly providerInstanceId?: string | undefined;
+        readonly driverKind?: string | undefined;
+      }
+    | undefined,
   callerInstanceId: string,
   coordinatorDrivers: ReadonlySet<string>,
 ):
   | { readonly kind: "instance"; readonly instanceId: string }
+  | { readonly kind: "not-coordinator" }
   | { readonly kind: "ambiguous"; readonly driver: string } => {
   if (target?.providerInstanceId !== undefined)
     return { kind: "instance", instanceId: target.providerInstanceId };
-  if (target?.driverKind !== undefined && coordinatorDrivers.has(target.driverKind))
-    return { kind: "ambiguous", driver: target.driverKind };
+  if (target?.driverKind !== undefined)
+    return coordinatorDrivers.has(target.driverKind)
+      ? { kind: "ambiguous", driver: target.driverKind }
+      : { kind: "not-coordinator" };
   return { kind: "instance", instanceId: callerInstanceId };
 };
 
@@ -148,7 +170,6 @@ export interface MergeRequest {
   readonly number: number;
   readonly headSha: string;
   readonly method: string | null;
-  readonly auto: boolean;
   readonly stack: boolean;
 }
 
@@ -163,7 +184,6 @@ const sameRequest = (a: MergeRequest, b: MergeRequest) =>
   a.number === b.number &&
   a.headSha === b.headSha &&
   a.method === b.method &&
-  a.auto === b.auto &&
   a.stack === b.stack;
 
 export type MergeGate =

@@ -6,6 +6,7 @@ import {
   decideSend,
   decideStart,
   delegateTarget,
+  inTree,
   isCoordinatorInstance,
   mergeGate,
   type MergeRequest,
@@ -83,16 +84,27 @@ describe("decideStart", () => {
   });
 
   it("refuses at the daily token limit, for starts and sends", () => {
-    assert.isNull(decideSend({ ...idle, tokensLastDay: 99 }, limits));
+    assert.isNull(decideSend({ ...idle, tokensLastDay: 99 }, limits, false));
     assert.deepStrictEqual(start(1, { ...idle, tokensLastDay: 100 }), {
       kind: "daily",
       limit: 100,
       tokens: 100,
     });
-    assert.deepStrictEqual(decideSend({ ...idle, tokensLastDay: 100 }, limits), {
+    assert.deepStrictEqual(decideSend({ ...idle, tokensLastDay: 100 }, limits, true), {
       kind: "daily",
       limit: 100,
       tokens: 100,
+    });
+  });
+
+  it("refuses waking an idle thread at the active limit, but not steering a live one", () => {
+    const full = { ...idle, active: 3 };
+    assert.isNull(decideSend(full, limits, true));
+    assert.deepStrictEqual(decideSend(full, limits, false), {
+      kind: "active",
+      limit: 3,
+      active: 3,
+      requested: 1,
     });
   });
 
@@ -111,7 +123,7 @@ describe("decideStart", () => {
 
 describe("delegateTarget", () => {
   const drivers = new Set(["acpRegistry"]);
-  it("uses the named instance, then the caller's own; a coordinator driver alone is ambiguous", () => {
+  it("uses the named instance, then the caller's own; only a coordinator's driver is ambiguous", () => {
     assert.deepStrictEqual(delegateTarget({ providerInstanceId: "codex" }, "hermes", drivers), {
       kind: "instance",
       instanceId: "codex",
@@ -121,13 +133,20 @@ describe("delegateTarget", () => {
       instanceId: "hermes",
     });
     assert.deepStrictEqual(delegateTarget({ driverKind: "codex" }, "hermes", drivers), {
-      kind: "instance",
-      instanceId: "hermes",
+      kind: "not-coordinator",
     });
     assert.deepStrictEqual(delegateTarget({ driverKind: "acpRegistry" }, "hermes", drivers), {
       kind: "ambiguous",
       driver: "acpRegistry",
     });
+  });
+});
+describe("inTree", () => {
+  it("holds the root coordinator thread and the threads recorded in its tree", () => {
+    assert.isTrue(inTree(root, "coordinator", undefined));
+    assert.isTrue(inTree(root, "worker", { key: root.key, depth: 1 }));
+    assert.isFalse(inTree(root, "someone-else", undefined));
+    assert.isFalse(inTree(root, "other-worker", { key: "session:other", depth: 1 }));
   });
 });
 
@@ -138,7 +157,6 @@ describe("mergeGate", () => {
     number: 7,
     headSha: "abc",
     method: null,
-    auto: false,
     stack: false,
   };
   const recorded = (status: RecordedApproval["status"], change: Partial<MergeRequest> = {}) => ({
@@ -169,7 +187,7 @@ describe("mergeGate", () => {
     assert.deepStrictEqual(mergeGate(request, [recorded("approved", { headSha: "def" })]), {
       kind: "ask",
     });
-    assert.deepStrictEqual(mergeGate(request, [recorded("approved", { auto: true })]), {
+    assert.deepStrictEqual(mergeGate(request, [recorded("approved", { stack: true })]), {
       kind: "ask",
     });
   });
