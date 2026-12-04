@@ -592,6 +592,31 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
       }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
     );
 
+    it.effect("refuses an outside agent's sign-in outside /mcp, even at full access", () =>
+      Effect.gen(function* () {
+        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        const hermes = yield* serverAuth.issueMcpClientSession({
+          label: "Hermes",
+          access: "full-access",
+          peerLink: false,
+          client: requestMetadata,
+        });
+        // Full access holds source-control:write, which is what deciding a coordinator's merge
+        // needs (bd/specs/coordinator-policy.md). The scope is not what keeps the agent out.
+        expect(
+          yield* serverAuth.authenticateMcpClient(makeBearerRequest(hermes.token)),
+        ).toMatchObject({ access: "full-access" });
+        // The API, and so the WebSocket ticket an RPC call needs, go through this check.
+        const refused = yield* serverAuth
+          .authenticateHttpRequest(makeBearerRequest(hermes.token))
+          .pipe(Effect.flip);
+        expect(refused._tag).toBe("ServerAuthInvalidCredentialError");
+        expect(refused.diagnostic).toBe(
+          "MCP client sessions are only accepted by the MCP endpoint.",
+        );
+      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
+    );
+
     it.effect("preserves pairing grants after rejecting scopes they do not grant", () =>
       Effect.gen(function* () {
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
