@@ -452,6 +452,62 @@ it.layer(NodeServices.layer)("CoordinatorPolicy", (it) => {
     }),
   );
 
+  it.effect(
+    "the skill check runs for a coordinator thread and a sign-in's threads, and nobody else",
+    () =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        // A stand-in profile in a temporary folder, never the real ~/.hermes.
+        const profile = yield* fileSystem.makeTempDirectoryScoped({ prefix: "bd-hermes-" });
+        const insertThread = (
+          sql: SqlClient.SqlClient,
+          threadId: string,
+          instance: string | null,
+        ) =>
+          sql`
+          INSERT INTO orchestration_v2_projection_threads (
+            thread_id, project_id, title, default_provider, runtime_mode, interaction_mode,
+            created_at, updated_at, payload_json, provider_instance_id
+          ) VALUES (${threadId}, 'project', ${threadId}, 'claudeAgent', 'auto', 'default',
+            '1970-01-01T00:00:00.000Z', '1970-01-01T00:00:00.000Z', '{}', ${instance})
+        `;
+        const installed = path.join(profile, "skills/bd-coordinator/SKILL.md");
+
+        const h = yield* harness({ hermesProfilePath: profile });
+        yield* h.boot(
+          Effect.gen(function* () {
+            const sql = yield* SqlClient.SqlClient;
+            const policy = yield* CoordinatorPolicy.CoordinatorPolicy;
+            yield* insertThread(sql, "coordinator", "hermes");
+            yield* insertThread(sql, "plain", "claudeAgent");
+            // A thread an outside sign-in started, which is where seat B shows up in the app.
+            yield* h.createThreads(1).pipe(as(signIn));
+            yield* insertThread(sql, "worker-1", "claudeAgent");
+            const skillOf = (threadId: string) =>
+              Effect.map(policy.threadStatus(ThreadId.make(threadId)), (status) => status.skill);
+            for (const threadId of ["coordinator", "worker-1"]) {
+              const skill = yield* skillOf(threadId);
+              assert.isNotNull(skill);
+              assert.equal(skill?.installedPath, installed);
+            }
+            assert.isNull(yield* skillOf("plain"));
+          }),
+        );
+
+        // Off until a profile is configured.
+        const off = yield* harness();
+        yield* off.boot(
+          Effect.gen(function* () {
+            const sql = yield* SqlClient.SqlClient;
+            const policy = yield* CoordinatorPolicy.CoordinatorPolicy;
+            yield* insertThread(sql, "coordinator", "hermes");
+            assert.isNull((yield* policy.threadStatus(coordinator)).skill);
+          }),
+        );
+      }),
+  );
+
   it.effect("only the app's WebSocket handlers can decide a merge", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

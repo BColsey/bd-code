@@ -160,6 +160,7 @@ The queue is opt-in and only affects `delegate_task` from a thread. It queues a 
   - A person can take an approval back, and a declined merge stays declined.
   - After a restart (the layers rebuilt on the same file), the active and hourly counters and the pending approval persist, and the approval given after the restart lets the merge run.
   - Only `ws.ts` imports `coordinatorApprovalRpc.ts`.
+  - The skill check is read for a coordinator thread and for a sign-in's threads, for no other thread, and is off until `hermesProfilePath` is set. Its profile is a temporary folder.
 - **The agent cannot approve** (`EnvironmentAuth.test.ts`, `RpcAuthorization.test.ts`): a full-access outside sign-in, which holds `source-control:write`, is refused by `authenticateHttpRequest`, so it can mint no WebSocket ticket; and `bd.coordinator.decideMerge` is declared to need `source-control:write`, `bd.coordinator.threadStatus` to read.
 - **Migrations**: `Sqlite.test.ts` takes the second-highest migration id in the manifest rather than the highest minus one, because ids 139 and 141 are not in it.
 
