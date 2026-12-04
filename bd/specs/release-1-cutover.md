@@ -71,22 +71,44 @@ Finished branches are merged into `bd/release-1` (worktree `bdcode-worktrees/rel
 they are checked together. `main` does not move until the owner has reviewed the branches that
 need it; `bd/release-1` then merges into `main` in one step.
 
-Opus workers are limited to two at a time: five at once exhausted the Claude rate limit within
-an hour on 2026-12-04 and cut four tasks off mid-work. GLM workers take the rest.
+Opus workers are limited to one at a time: five at once, and then two at once, exhausted the
+Claude rate limit on 2026-12-04, cut tasks off mid-work and stalled the coordinating thread for
+hours. GLM workers take the rest.
 
-| Id  | State on 2026-12-04                                                                                                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------ |
-| A   | Done, in `bd/release-1`. Owner review pending.                                                                                 |
-| B   | Done in two rounds, in `bd/release-1`. App pass and paid evals pending.                                                        |
-| C   | Done. Found one unmet rule and fixed it. Follow-up C2 running: the rate-limit retry broke usage-limit recovery (`af05d8ce93`). |
-| D   | Done, in `bd/release-1`. Owner review pending.                                                                                 |
-| E   | Done, in `bd/release-1`. Owner review pending. No mobile surface for the setting.                                              |
-| F   | Round 2 running (GLM) after the rate limit.                                                                                    |
-| H1  | Round 2 running (Opus) after the rate limit.                                                                                   |
-| I1  | Round 2 running (Opus) after the rate limit.                                                                                   |
-| J0  | Done: `bd/specs/relay-and-mobile.md`, 14 tasks, decisions D1 to D5 open.                                                       |
-| J1  | Round 2 running (GLM) after the rate limit.                                                                                    |
-| J5  | Done, in `bd/release-1`. Owner review pending. Delivery to a real device untested.                                             |
+| Id      | State on 2026-12-04, 17:00                                                           |
+| ------- | ------------------------------------------------------------------------------------ |
+| A       | Done, merged. Owner review pending.                                                  |
+| B       | Done in two rounds, merged. App pass and paid evals pending.                         |
+| C       | Done, merged, with C2: a usage limit with a reset belongs to recovery when it is on. |
+| D       | Done, merged. Owner review pending.                                                  |
+| E       | Done, merged. Owner review pending. No mobile surface for the setting.               |
+| F       | Done, merged. Paid evals pending.                                                    |
+| G       | Done, merged. App pass pending.                                                      |
+| H1      | Done on `bd/plugin-host-v2`. Owner review pending.                                   |
+| H2      | Done on `bd/plugin-host-v2`. Ten of eleven attack classes blocked in Chromium.       |
+| H3      | Running (Opus): WebRTC, merge of `bd/release-1`, translations.                       |
+| I1      | Round 3 running (GLM): verify and finish.                                            |
+| I2      | Not started: waits for I1.                                                           |
+| J0      | Done: `bd/specs/relay-and-mobile.md`. Decisions D1 to D5 open.                       |
+| J1      | Done, merged. Owner review pending.                                                  |
+| J2      | Done, merged. Copy prompt link still removed. Native composer change unbuilt.        |
+| J3      | Done, merged. No device build run.                                                   |
+| J4, J12 | Running (GLM), one branch.                                                           |
+| J5      | Done, merged. Delivery to a real device untested.                                    |
+| J6      | Done, merged. Owner review pending.                                                  |
+| J7      | Done, merged. Whole-app egress session passes in three states.                       |
+| J8      | Done, merged. Off by default. Owner review pending.                                  |
+| J9      | Running (GLM).                                                                       |
+| J10     | Done, merged. Live Activities not started; Android alert channel unset.              |
+| J11     | Running (GLM), on decision D1 as recommended, not yet confirmed.                     |
+| J13     | Not started: needs the owner's Apple team, a Mac and devices.                        |
+| J14     | Not started: on-device acceptance, needs everything above and the owner.             |
+| K1      | Done, merged: desktop single-instance lock and link intake. No packaged build run.   |
+| L1      | Running (GLM): rehearsal, cutover and rollback scripts.                              |
+| T1      | Done, merged: six browser test files were dead on the base; fixture fixed.           |
+
+On `bd/release-1` at `8e26c71df5`'s parent, `vp run check:changed main --timeout 3600` passed:
+144 test files, 3,005 tests.
 
 Rules for every worker: one writer per worktree; `vp test run <files>`, `vp run typecheck` and
 `scripts/check-fork-invariants.sh` before reporting; local commits only, no push and no pull
