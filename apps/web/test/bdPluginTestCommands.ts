@@ -57,8 +57,6 @@ interface Fixture {
   readonly servers: ReadonlyArray<NodeHttp.Server>;
   readonly udp: NodeDgram.Socket;
   readonly events: EgressEvent[];
-  /** Resolved by the first event from their server, so a test can wait for traffic without polling. */
-  readonly waiters: Set<{ readonly server: EgressEvent["server"]; readonly resolve: () => void }>;
   readonly unroute: () => Promise<void>;
 }
 
@@ -167,15 +165,7 @@ async function start(
   const host = new BdPluginHost({ homeDir: NodePath.join(home, "home"), now: () => clock.now });
   const bearerToken = NodeCrypto.randomBytes(16).toString("hex");
   const events: EgressEvent[] = [];
-  const waiters: Fixture["waiters"] = new Set();
-  const log: Log = (event) => {
-    events.push(event);
-    for (const waiter of waiters) {
-      if (waiter.server !== event.server) continue;
-      waiters.delete(waiter);
-      waiter.resolve();
-    }
-  };
+  const log: Log = (event) => events.push(event);
 
   let appOrigin = "";
   const app = logged(
@@ -221,7 +211,6 @@ async function start(
     servers: [app, outside],
     udp,
     events,
-    waiters,
     unroute: async () => {
       if (routed.size > 0) await page.unroute(matcher, handler);
     },
@@ -314,16 +303,6 @@ export const bdPluginTestCommands = {
   /** Every event logged since the last call, in order. */
   bdPluginFixtureTake: async (_context: BrowserCommandContext, fixtureId: string) =>
     fixture(fixtureId).events.splice(0),
-  /** Settles once `server` has logged anything, counting what is logged but not yet taken. */
-  bdPluginFixtureAwait: async (
-    _context: BrowserCommandContext,
-    fixtureId: string,
-    server: EgressEvent["server"],
-  ) => {
-    const found = fixture(fixtureId);
-    if (found.events.some((event) => event.server === server)) return;
-    await new Promise<void>((resolve) => found.waiters.add({ server, resolve }));
-  },
   /** The app server's status for `path`, asked from outside the browser and with no session. */
   bdPluginFixtureStatus: async (
     _context: BrowserCommandContext,

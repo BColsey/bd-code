@@ -35,7 +35,7 @@ Every plugin has one trust level, shown in Settings and next to its panel.
 | Helper process  | A plugin that starts a program on this computer | Anything your user account can reach. The program runs with your user rights.                          |
 | Full trust      | An older plugin, written for version 1          | Anything you can do in BD Code, including reading your sessions and running commands.                  |
 
-Panels and connected panels run in a sealed frame: they have no access to BD Code's page, cookies or sign-in, cannot submit forms or open windows, and their own browser storage is not available, so they save settings through the `storage` permission instead. One way out stays open: a sealed frame can still open a WebRTC connection to a server of its choice, and browsers give BD Code no way to block it. Treat anything a panel can see as something it could send out.
+Panels and connected panels run in a sealed frame: they have no access to BD Code's page, cookies or sign-in, cannot submit forms or open windows, and their own browser storage is not available, so they save settings through the `storage` permission instead. BD Code also blocks WebRTC from sealed frames in the desktop app and in Chrome, Edge and other Chromium browsers from version 152. Firefox, Safari and older browsers give BD Code no way to block it fully: there, a sealed frame can still open a WebRTC connection to a server of its choice. Treat anything a panel can see as something it could send out.
 
 **Helper processes** are off until you turn on **Helper processes** in Settings → Plugins. While it is off, no helper program runs, including those of version 1 plugins. A helper program starts with only `PATH`, `HOME`, `LANG`, the temp folder, its port and the variables its plugin declares, not BD Code's own environment.
 
@@ -97,7 +97,7 @@ A plugin is a folder with a `plugin.json` and the page it shows. [`bd/plugin-sam
 
 ### The page
 
-The page runs with inline scripts and styles, images from `data:` and `blob:` URLs, and the plugin's own files. It cannot load anything from elsewhere, and it can send web requests only to the origins in `network`. A page that is a single HTML file, with nothing else in the folder but `plugin.json` and text files such as `README.md` and `LICENSE`, loads fastest. A page with scripts, styles or images in separate files works too.
+The page runs with inline scripts and styles, images from `data:` and `blob:` URLs, and the plugin's own files. It cannot load anything from elsewhere, and it can send web requests only to the origins in `network`. Do not use WebRTC: BD Code removes it from the page, and blocks it wherever the browser lets it. Start the page with `<!doctype html>`; BD Code adds a small script of its own right after it. The page can be a single HTML file, or have scripts, styles or images in separate files.
 
 ### Talking to BD Code
 
@@ -148,7 +148,7 @@ Events arrive as `{ version: 1, type: "m3:event", event, payload, timestamp }`. 
 | `message:sent`      | `messageId`, `text` | `events:thread` or `events:content` |
 | `plugins:reloaded`  | nothing             | nothing                             |
 
-`message:sent` includes the message `text` only for a plugin with `events:content` that also lists web addresses in `network`. Any other plugin is told that you sent a message, never what it said: a panel without web addresses is the one you were told cannot send data out, and the WebRTC gap above would let it send text it could read.
+`message:sent` includes the message `text` only for a plugin with `events:content` that also lists web addresses in `network`. Any other plugin is told that you sent a message, never what it said: a panel without web addresses is the one you were told cannot send data out, and in Firefox, Safari and older browsers WebRTC would still let it send text it could read.
 
 ## Version 1 plugins
 

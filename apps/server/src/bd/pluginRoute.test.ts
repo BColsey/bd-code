@@ -167,7 +167,9 @@ describe("frame route", () => {
     auth.scopes = null;
     const response = await call(url);
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe('<script src="app.js"></script>');
+    expect(await response.text()).toBe(
+      '<script>delete window.RTCPeerConnection;delete window.webkitRTCPeerConnection</script><script src="app.js"></script>',
+    );
     expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
     const folder = `http://bd.test/api/bd-plugin-frames/board/${token}/`;
     const csp = response.headers.get("content-security-policy");
@@ -175,10 +177,12 @@ describe("frame route", () => {
     expect(csp).toContain("connect-src 'none';");
     expect(csp).toMatch(/; sandbox allow-scripts$/);
     expect(csp).not.toContain("'self'");
+    expect(response.headers.get("connection-allowlist")).toBe(`("${folder}*"); webrtc=block`);
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("set-cookie")).toBeNull();
+    expect(await (await call(`/api/bd-plugin-frames/board/${token}/app.js`)).text()).toBe("run()");
     expect((await call(`/api/bd-plugin-frames/board/${token}/plugin.json`)).status).toBe(200);
     expect(
       (await call(`/api/bd-plugin-frames/board/${token}/%2E%2E%2Fboard%2Fplugin.json`)).status,

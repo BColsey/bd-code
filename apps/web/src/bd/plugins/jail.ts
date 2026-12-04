@@ -5,10 +5,6 @@
 
 export const JAIL_MARK = "bdPluginJail";
 
-export type JailInner =
-  | { readonly kind: "srcdoc"; readonly html: string }
-  | { readonly kind: "src"; readonly url: string };
-
 /** What the jail tells the app. `message` carries the panel's own message, unread by the jail. */
 export type JailNotice =
   | { readonly kind: "message"; readonly data: unknown }
@@ -19,11 +15,10 @@ export type JailNotice =
 const FRAME_URL = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?\/[A-Za-z0-9._~%/-]*$/;
 
 /** The source that lets the jail load the panel's document, and no other. `null` when unsafe. */
-export function panelFrameSource(inner: JailInner): string | null {
-  if (inner.kind === "srcdoc") return "'none'";
+export function panelFrameSource(panelUrl: string): string | null {
   let url: URL;
   try {
-    url = new URL(inner.url);
+    url = new URL(panelUrl);
   } catch {
     return null;
   }
@@ -31,20 +26,16 @@ export function panelFrameSource(inner: JailInner): string | null {
   return FRAME_URL.test(source) && !url.pathname.includes("/../") ? source : null;
 }
 
-// Escaping "<" keeps "</script>" and "<!--" in the panel's text from ending the jail's script.
+// Escaping "<" keeps "</script>" and "<!--" in the panel's URL from ending the jail's script.
 const scriptLiteral = (value: string) => JSON.stringify(value).replaceAll("<", "\\u003c");
 
 /**
- * The jail's `srcdoc`. Its own policy names `frame-src` only: a `srcdoc` panel inherits the jail's
- * policy, and anything more would narrow the panel's granted `connect-src` and images.
+ * The jail's `srcdoc`. Its own policy names `frame-src` only. The panel loads from its URL, so its
+ * policy and connection allowlist come with its own response, not from the jail or the app.
  */
-export function jailDocument(inner: JailInner): string | null {
-  const frameSource = panelFrameSource(inner);
+export function jailDocument(panelUrl: string): string | null {
+  const frameSource = panelFrameSource(panelUrl);
   if (frameSource === null) return null;
-  const load =
-    inner.kind === "srcdoc"
-      ? `frame.srcdoc = ${scriptLiteral(inner.html)};`
-      : `frame.src = ${scriptLiteral(inner.url)};`;
   return `<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="frame-src ${frameSource}">
 <meta name="referrer" content="no-referrer">
@@ -79,7 +70,7 @@ export function jailDocument(inner: JailInner): string | null {
       tell("message", event.data);
     }
   });
-  ${load}
+  frame.src = ${scriptLiteral(panelUrl)};
   document.body.appendChild(frame);
 })();
 </script></body>`;

@@ -5,6 +5,7 @@ import * as NodePath from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import type { M3PluginHttpRequest } from "../../m3/plugin-host/server/httpHandler.ts";
+import { withoutWebRtc } from "../plugin-policy/csp.ts";
 import { BdPluginHost, HostError, MAX_STORAGE_BYTES, STAGING_TTL_MS } from "./BdPluginHost.ts";
 import { FRAME_TOKEN_TTL_MS } from "./frameTokens.ts";
 
@@ -76,7 +77,7 @@ const request = (method = "GET"): M3PluginHttpRequest => ({
 const ORIGIN = "https://host.example:3773";
 
 describe("install with consent", () => {
-  it("installs a panel only after its terms are confirmed, then serves it as srcdoc", async () => {
+  it("installs a panel only after its terms are confirmed, then serves it as a frame", async () => {
     const { host } = await setup();
     const prepared = await host.prepare({ source: await source(panel("notes")) }, false);
     expect(prepared).toMatchObject({
@@ -88,16 +89,18 @@ describe("install with consent", () => {
     expect((await host.list()).plugins).toEqual([]);
 
     const plugin = await host.confirm(prepared, false);
-    expect(plugin.bd).toMatchObject({ state: "ready", delivery: "srcdoc", trust: "panel" });
+    expect(plugin.bd).toMatchObject({ state: "ready", delivery: "frame", trust: "panel" });
     expect(plugin.entryUrl).toBeNull();
     expect(plugin.bd.install).toMatchObject({ kind: "copy" });
 
-    const srcdoc = await host.srcdoc("notes");
-    expect(srcdoc.startsWith('<!doctype html><meta http-equiv="Content-Security-Policy"')).toBe(
-      true,
+    const { token } = await host.mintFrame("notes");
+    const page = await host.serveFrame("notes", token, "index.html", request(), ORIGIN);
+    expect(page.status).toBe(200);
+    expect(page.body).toEqual(withoutWebRtc(new TextEncoder().encode(PAGE)));
+    expect(page.headers["content-security-policy"]).toContain("connect-src 'none'");
+    expect(page.headers["connection-allowlist"]).toBe(
+      `("${ORIGIN}/api/bd-plugin-frames/notes/${token}/*"); webrtc=block`,
     );
-    expect(srcdoc).toContain("connect-src &#39;none&#39;".replaceAll("&#39;", "'"));
-    expect(srcdoc.endsWith(PAGE)).toBe(true);
   });
 
   it("answers each staged install once, and only with the terms it showed", async () => {
@@ -165,7 +168,7 @@ describe("plugins changed outside the host", () => {
       problem: "index.html changed.",
       delivery: null,
     });
-    expect((await failure(host.srcdoc("notes"))).status).toBe(409);
+    expect((await failure(host.mintFrame("notes"))).status).toBe(409);
 
     const review = await host.prepare({ review: "notes" }, false);
     expect((await host.confirm(review, false)).bd.state).toBe("ready");
@@ -200,7 +203,9 @@ describe("plugins changed outside the host", () => {
     await host.confirm(await host.prepare({ source: from, link: true }, false), false);
     await NodeFSP.writeFile(NodePath.join(from, "index.html"), "<p>edited</p>");
     expect((await host.get("notes")).bd.state).toBe("ready");
-    expect((await host.srcdoc("notes")).endsWith("<p>edited</p>")).toBe(true);
+    const { token } = await host.mintFrame("notes");
+    const page = await host.serveFrame("notes", token, "index.html", request(), ORIGIN);
+    expect(new TextDecoder().decode(page.body as Uint8Array)).toMatch(/<p>edited<\/p>$/);
   });
 });
 
@@ -253,10 +258,10 @@ describe("frames", () => {
     expect((await host.serveFrame("board", token, "app.js", request(), ORIGIN)).status).toBe(404);
   });
 
-  it("are not offered to a single-file panel", async () => {
-    const { host, install } = await setup();
-    await install(panel("notes"));
-    expect((await failure(host.mintFrame("notes"))).status).toBe(409);
+  it("are not offered to a full-trust plugin", async () => {
+    const { host } = await setup();
+    await host.confirm(await host.prepare({ source: await source(legacy("old")) }, true), true);
+    expect((await failure(host.mintFrame("old"))).status).toBe(409);
   });
 });
 

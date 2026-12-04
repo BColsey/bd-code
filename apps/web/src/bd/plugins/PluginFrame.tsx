@@ -31,8 +31,8 @@ type JailState =
   | { readonly status: "failed"; readonly message: string };
 
 /**
- * One plugin's panel. A version 2 panel loads inside its jail (see `jail.ts`), as `srcdoc` text or
- * from a short-lived frame URL. A version 1 plugin is full trust and loads in the app's origin, as it always did.
+ * One plugin's panel. A version 2 panel loads inside its jail (see `jail.ts`) from a short-lived
+ * frame URL. A version 1 plugin is full trust and loads in the app's origin, as it always did.
  */
 export function PluginFrame({
   plugin,
@@ -59,7 +59,7 @@ export function PluginFrame({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- fetches the panel from the plugin server and keeps its frame token alive until unmount
   useEffect(() => {
-    if (delivery !== "srcdoc" && delivery !== "frame") return;
+    if (delivery !== "frame") return;
     let cancelled = false;
     let token: string | null = null;
     let renew: ReturnType<typeof setInterval> | undefined;
@@ -74,23 +74,19 @@ export function PluginFrame({
           ? { status: "failed", message: m(msg("The panel's address cannot be confined.")) }
           : { status: "ready", document },
       );
-    if (delivery === "srcdoc") {
-      api.srcdoc(pluginId).then((html) => show(jailDocument({ kind: "srcdoc", html })), fail);
-    } else {
-      api.mintFrame(pluginId).then((minted) => {
-        if (cancelled) {
-          api.revokeFrame(minted.token).catch(() => {});
-          return;
-        }
-        token = minted.token;
-        renew = setInterval(() => {
-          api.renewFrame(minted.token).catch(() => {
-            if (!cancelled) setGeneration((value) => value + 1);
-          });
-        }, RENEW_EVERY_MS);
-        show(jailDocument({ kind: "src", url: minted.url }));
-      }, fail);
-    }
+    api.mintFrame(pluginId).then((minted) => {
+      if (cancelled) {
+        api.revokeFrame(minted.token).catch(() => {});
+        return;
+      }
+      token = minted.token;
+      renew = setInterval(() => {
+        api.renewFrame(minted.token).catch(() => {
+          if (!cancelled) setGeneration((value) => value + 1);
+        });
+      }, RENEW_EVERY_MS);
+      show(jailDocument(minted.url));
+    }, fail);
     return () => {
       cancelled = true;
       clearInterval(renew);

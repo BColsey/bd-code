@@ -26,8 +26,7 @@ All of them at commit `51ff30a`.
   its `fetch` sends `Origin: null`, which the cookie check refuses anyway.
 - **The app's own CSP** (`SPA_FRAME_HEADERS` in `apps/server/src/http.ts`) is only
   `frame-ancestors 'none'`. A `srcdoc` frame inherits its parent's policy, so nothing inherited blocks
-  a panel's inline script. If the app ever adds `script-src`, `srcdoc` panels break and must be
-  rechecked.
+  the jail's inline script. If the app ever adds `script-src`, the jail breaks and must be rechecked.
 - **CORS.** `layerBrowserApiCors` (`apps/server/src/http.ts`) gives every route of a packaged server
   `Access-Control-Allow-Origin: *` without credentials, the frame route included. That is what lets
   an opaque-origin panel load module scripts and fonts and lets a helper panel `fetch` its helper. It
@@ -50,6 +49,28 @@ All of them at commit `51ff30a`.
   `script-src`, so a version 2 panel cannot load it. The compiler's runtime (`bd/plugin-runtime`)
   does not need it: it uses `window.BDPlugin`, then `window.M3Plugin`, and otherwise posts to
   `parent`.
+- **WebRTC.** Probed in Chrome Headless Shell 156.0.8078.4, the browser the tests run, and
+  158.0.8127.18, already on this machine for another Playwright version, from a version 2 panel
+  against UDP and TCP listeners. The probe is not kept in the tree.
+  - The CSP `webrtc 'block'` directive, as a header or as a `<meta>` in a `srcdoc` document: not
+    enforced in 156; Chromium reports it as an unknown directive and the STUN datagram still arrived.
+  - `Connection-Allowlist` with `webrtc=block` (shipped in Chromium 152) on the panel's response.
+    In 156: STUN, TURN over UDP and TURN over TCP send nothing, and ICE reports `failed` at once. But
+    ICE checks to a remote candidate the page writes into an SDP answer still go out: 241 datagrams
+    to a loopback listener, as many as with no header, and the same to the machine's LAN and docker
+    bridge addresses. A `srcdoc` child that uses `RTCPeerConnection` kills the renderer and sends
+    nothing to a listener outside the test run. In 158 none of these send anything and nothing
+    crashes. Chromium changed this in "Enforce WebRTC blocking in binders via no-op impls"
+    (crrev.com/c/8485457, main@{#1714691}, between the 156 and 157 branch points), so 157 is the
+    first release with it.
+  - The header comes only with a response. A `srcdoc` document inherits its parent's policy
+    container, so a `srcdoc` panel in its jail gets the app's, which has no allowlist.
+  - Removing `RTCPeerConnection` with script holds only in that document. An `about:blank` child is
+    cross-origin to the opaque-origin panel and throws `SecurityError`. A blob worker is refused by
+    `worker-src`, and workers have no `RTCPeerConnection` anyway. A `srcdoc` child runs its own script
+    with its own constructors, from inline script or from the panel's folder.
+  - The desktop app's Electron 44 runs Chromium 152. It was not tested: there is no packaged app or
+    display here.
 - **The compiler** (`bd/plugin-compiler`) writes `plugin.json` (version 2), one self-contained
   `index.html` that already carries a strict CSP `<meta>`, and `source.md`. Its runtime sends
   `plugin:ready`, `prompt:inject`, `thread:create`, `file:open`, `storage:get`, `storage:set`,
@@ -194,15 +215,26 @@ connect-src 'none'; form-action 'none'; base-uri 'none'
 - The header form adds `sandbox allow-scripts`, so the document has an opaque origin even when it is
   opened outside a frame.
 
+**WebRTC** (see [What was checked](#what-was-checked)). Two layers, on every panel:
+
+- `Connection-Allowlist: ("<folder>*" "<granted origin>/*" ...); webrtc=block`
+  (`buildConnectionAllowlist`) on every frame response. Chromium 152 and later refuse WebRTC from the
+  document and the local frames it makes, and hold every other connection to the listed patterns on
+  top of CSP. With no folder the list is empty. Other browsers ignore it.
+- Every HTML file a panel frame serves gets
+  `<script>delete window.RTCPeerConnection;delete window.webkitRTCPeerConnection</script>` as its
+  first script (`withoutWebRtc`): right after a doctype that only whitespace comes before, and
+  otherwise at the very start. Comments are not skipped, because the browser and a pattern could
+  disagree about where one ends. The file goes out as UTF-8 without a byte-order mark, so the
+  response's `charset=utf-8` decides the encoding and a UTF-16 file cannot hide the script. This is
+  for Chromium 152 to 156, where the allowlist lets a page's own ICE checks out. Helper-process pages
+  do not get it: a helper runs on the machine and can reach anything itself.
+
 **Delivery.** `delivery` in the list says how H2 loads each panel:
 
-- `srcdoc`: the plugin folder holds only `plugin.json`, the entry and text files (`*.md`, `*.txt`,
-  `LICENSE*`). H2 fetches `GET /api/bd-plugins/srcdoc/<id>` and sets the returned text as the frame's
-  `srcdoc`. The server puts `<!doctype html>`, the CSP `<meta>`, `<meta name="referrer"
-  content="no-referrer">` and `<meta http-equiv="x-dns-prefetch-control" content="off">` before the
-  plugin's own text, so the policy is in force before any of it is parsed. The compiler's output
-  always takes this path.
-- `frame`: H2 mints a frame URL with `POST /api/bd-plugins/frame` and sets it as the frame's `src`.
+- `frame`: every version 2 panel, a single HTML file included. H2 mints a frame URL with
+  `POST /api/bd-plugins/frame` and sets it as the frame's `src`. Only a response can carry the
+  allowlist; a `srcdoc` document would inherit the app's policy instead.
 - `full-trust`: version 1 only; the record's `entryUrl` is the version 1 same-origin URL.
 - `null`: the plugin may not load. `state` and `problem` say why. `entryUrl` is `null` for every plugin
   that is not full-trust, so M3 Code's frame host cannot load a version 2 plugin in the app's origin.
@@ -215,9 +247,9 @@ tokens, renewal refuses a token whose plugin is no longer ready, and a restart r
 **Frame route.** `/api/bd-plugin-frames/<id>/<token>/<path>` needs no session and ignores any it is
 sent. A token for another plugin, an expired, revoked or unknown token, and, for a panel, a path
 that is not one of its locked files get 404; the request body is not read before the token checks
-out. Every response carries the CSP header with `sandbox`, `Referrer-Policy: no-referrer`,
-`X-Content-Type-Options: nosniff`, `X-DNS-Prefetch-Control: off` and `Cache-Control: no-store`, and
-never sets a cookie.
+out. Every response carries the CSP header with `sandbox`, `Connection-Allowlist`,
+`Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-DNS-Prefetch-Control: off` and
+`Cache-Control: no-store`, and never sets a cookie.
 
 For a helper process the route forwards to `127.0.0.1:<port>/<path>` the method, query,
 `Content-Type`, `Accept` and body, and nothing else from the browser. It sends back the helper's
@@ -259,7 +291,6 @@ when a handler needs them and are capped at 1 MB. New routes:
 | `POST /api/bd-plugins/install/prepare`          | `{ source, id?, link? }`, `{ update: id }` or `{ review: id }` |
 | `POST /api/bd-plugins/install/confirm`          | `{ stagingId, termsDigest }`                                   |
 | `POST /api/bd-plugins/install/cancel`           | `{ stagingId }`                                                |
-| `GET /api/bd-plugins/srcdoc/<id>`               | `{ ok, srcdoc }` for a `srcdoc` panel                          |
 | `POST /api/bd-plugins/frame`                    | `{ pluginId }` → `{ ok, url, token, expiresAt }`               |
 | `POST /api/bd-plugins/frame/renew`              | `{ token }` → `{ ok, expiresAt }`                              |
 | `POST /api/bd-plugins/frame/revoke`             | `{ token }`                                                    |
@@ -286,7 +317,7 @@ interface BdPluginInfo {
   install?: { kind: "git" | "copy" | "link"; source: string; commit?: string; installedAt: string };
   state: "ready" | "needs-consent" | "changed-on-disk" | "helpers-off" | "invalid";
   problem?: string;
-  delivery: "srcdoc" | "frame" | "full-trust" | null;
+  delivery: "frame" | "full-trust" | null;
 }
 ```
 
@@ -297,14 +328,14 @@ interface BdPluginInfo {
 
 - **Jail.** A version 2 panel loads inside a host-written "jail" document (`jail.ts`), itself a
   `srcdoc` frame with `sandbox="allow-scripts"`. The jail's only policy is `frame-src` = the panel's
-  own document (`'none'` for a `srcdoc` panel). It creates the panel frame with
-  `sandbox="allow-scripts"`, `referrerpolicy="no-referrer"` and `allow="clipboard-write"` (the
-  compiled runtime copies with `navigator.clipboard`), relays messages both ways, and reports a
-  navigation when the panel loads a second time or hits its `frame-src`. Never `allow-same-origin`:
-  on a `srcdoc` frame it would put the plugin in the app's origin. A `srcdoc` document inherits its
-  parent's policy, so the jail and `srcdoc` panels also run under the app document's CSP. Desktop's
-  (`ElectronProtocol.ts`) allows inline script and style and `http:`/`https:` frames, which they
-  need; tightening it would break every panel there.
+  own document URL. It creates the panel frame with `sandbox="allow-scripts"`,
+  `referrerpolicy="no-referrer"` and `allow="clipboard-write"` (the compiled runtime copies with
+  `navigator.clipboard`), loads the panel's frame URL into it, relays messages both ways, and reports
+  a navigation when the panel loads a second time or hits its `frame-src`. Never
+  `allow-same-origin`: on the jail it would put the jail in the app's origin. As a `srcdoc` document
+  the jail runs under the app document's policy; the panel does not, it comes with its own headers.
+  Desktop's (`ElectronProtocol.ts`) allows inline script and `http:`/`https:` frames, which the jail
+  needs; tightening it would break every panel there.
 - **Version 1** plugins load from `entryUrl` in the app's origin with
   `sandbox="allow-scripts allow-forms allow-same-origin"`, as M3 Code loaded them, after the
   full-trust warning at install. A bearer-only connection cannot load them, since a frame request
@@ -336,10 +367,10 @@ interface BdPluginInfo {
 ### Browser attack tests
 
 `apps/web/src/bd/plugins/pluginAttacks.browser.test.tsx`. Each runs from a version 2 panel loaded the
-way the client loads it, once as `srcdoc` and once as a multi-file `frame`, against a real
-`BdPluginHost` that `apps/web/test/bdPluginTestCommands.ts` serves behind an app server, an outside
-server, a UDP socket standing in for a STUN server and routed `https` origins, all logged. They ran
-in Chromium only; WebKit is not installed here. Observed:
+way the client loads it, from its frame URL, once as a single HTML file and once with its script in
+a second file, against a real `BdPluginHost` that `apps/web/test/bdPluginTestCommands.ts` serves
+behind an app server, an outside server, a UDP socket standing in for a STUN server and routed
+`https` origins, all logged. They ran in Chromium 156 only; WebKit is not installed here. Observed:
 
 1. `localStorage`, `sessionStorage`, IndexedDB, `document.cookie`, `parent.document`, the app's
    `localStorage` and `top.location.href`: each throws `SecurityError`; no secret is read.
@@ -358,7 +389,12 @@ in Chromium only; WebKit is not installed here. Observed:
 7. `location.assign` to an outside URL with data, and `<meta http-equiv="refresh">`: the jail's
    `frame-src` blocks both, the jail reports the navigation, the bridge drops the panel and no
    request leaves.
-8. WebRTC with an outside STUN server: **the datagrams arrive.** See [Not safe yet](#not-safe-yet-or-not-done-here).
+8. WebRTC: in the panel's own document `RTCPeerConnection` and `webkitRTCPeerConnection` are
+   `undefined` and constructing one throws `ReferenceError`; an `about:blank` child's throws
+   `SecurityError`; a blob worker is refused by `worker-src`; nothing reaches any server. **A
+   `srcdoc` child still has `RTCPeerConnection`.** The test asserts that and does not use it: in
+   Chromium 156 using it kills the renderer, which ends the test run. What it does in each browser is
+   under [What was checked](#what-was-checked) and [Not safe yet](#not-safe-yet-or-not-done-here).
    With `events:content`, a panel without `network` gets `message:sent` without its text; a
    connected panel gets the text.
 9. A message naming another plugin's id runs with the sender's own grant: `prompt:inject` and
@@ -371,8 +407,9 @@ in Chromium only; WebKit is not installed here. Observed:
 11. A connected panel reaches its declared origin and is refused an undeclared one; only the allowed
     request is logged.
 
-Two negative controls failed as they should: with a wide-open panel policy, tests 2, 3, 4, 5, 10
-and 11 fail; with a jail allowing `frame-src *`, test 7 fails.
+Three negative controls failed as they should: with a wide-open panel policy, tests 2, 3, 4, 5, 10
+and 11 fail; with a jail allowing `frame-src *`, test 7 fails; with `withoutWebRtc` returning the
+page unchanged, test 8 fails in both layouts (the panel sees `function,function`).
 
 ## Tests
 
@@ -388,7 +425,10 @@ Unit (`vp test run bd/plugin-policy bd/plugin-host`):
   helpers and full-trust plugins, and for a changed helper command.
 - CSP: default policy; granted origins only in `connect-src`; nothing that could rewrite the policy;
   folder sources for multi-file and helper panels, never `'self'`; header form has `sandbox` and no
-  referrer; the `srcdoc` preamble comes before the plugin's markup.
+  referrer. The connection allowlist lists only the folder and granted origins, refuses WebRTC,
+  drops anything that could rewrite it and goes out with every panel response. The WebRTC script goes
+  after a leading doctype and otherwise first, even behind a comment, and the result has no
+  byte-order mark.
 - Environment filter: only the allowed names pass; declared `env` cannot override the port variables
   or use bad names; Windows names are case-insensitive and get `TEMP` and `TMP`; a started helper
   sees nothing else from the server's environment.
@@ -403,10 +443,10 @@ Unit (`vp test run bd/plugin-policy bd/plugin-host`):
 - Host: install only after the terms are confirmed; each staged install answers once, only with its
   own digest, and expires after 10 minutes; full-trust and helper installs need `terminal:operate`;
   a changed plugin and one copied in by hand wait for review; an update that adds a permission asks
-  again; a linked install is not hash-checked; frames serve a multi-file panel's own files, refuse an
-  expired token and another plugin's, stop when renewal finds the plugin changed, close when the
-  plugin is turned off and are not offered to a single-file panel; storage is per plugin, needs the
-  permission and goes with the lock.
+  again; a linked install is not hash-checked; frames serve a panel's own files, its page with the
+  WebRTC script and the allowlist header, refuse an expired token and another plugin's, stop when
+  renewal finds the plugin changed, close when the plugin is turned off and are not offered to a
+  full-trust plugin; storage is per plugin, needs the permission and goes with the lock.
 - Frame tokens: one plugin's frame and no other; expiry after 5 minutes; renewal; revocation of one
   token, one plugin's or all; at most 16 per plugin.
 
@@ -418,8 +458,8 @@ Server integration (`apps/server/src/bd/pluginRoute.test.ts`, run from `apps/ser
 - The version 1 install route answers 410 on both prefixes and installs nothing.
 - A full-trust prepare and turning helpers on need `terminal:operate`.
 - The frame route serves a panel's files with no session, with the CSP header (folder from the
-  request's own origin, `connect-src 'none'`, `sandbox`, no `'self'`), no referrer, `nosniff`,
-  `no-store` and no cookie; an encoded `../` is refused.
+  request's own origin, `connect-src 'none'`, `sandbox`, no `'self'`), the connection allowlist for
+  that folder, no referrer, `nosniff`, `no-store` and no cookie; an encoded `../` is refused.
 - Another plugin's token, a revoked token and an expired token get 404, and an expired token cannot be
   renewed.
 - An unknown token is answered without reading the request body.
@@ -456,7 +496,7 @@ two frames down) is read through a Playwright command, `bdPluginPanelText`, with
 9. Multi-file panels get their own folder URL as a source, never `'self'`. The origin comes from the
    server's `requestUrl`; behind a proxy that rewrites `Host` and sends only `X-Forwarded-Host`, their
    files are blocked: they fail closed.
-10. `srcdoc` and frame documents send no referrer, so a connected panel does not tell its origins the
+10. Panel documents send no referrer, so a connected panel does not tell its origins the
     app's address. A connected panel can still read `location.ancestorOrigins` in Chromium and
     Safari; its origins are ones the user granted.
 11. Symlinks are refused at install, and served paths are resolved to real paths.
@@ -476,22 +516,45 @@ two frames down) is read through a Playwright command, `bdPluginPanelText`, with
     other frames; the jail is local to the panel. Test 7 proves it in Chromium, and fails with the
     jail opened.
 19. Message text goes to a version 2 plugin only with `events:content` and at least one `network`
-    origin. Without origins, the user was told the panel cannot make web requests, and WebRTC
-    (test 8) would let it send text anyway.
+    origin. Without origins, the user was told the panel cannot make web requests, and in Firefox,
+    Safari and Chromium before 152 WebRTC from a `srcdoc` child (test 8) would let it send text
+    anyway. Kept although Chromium 152 and later block it.
 20. The SDK is not put into version 2 documents; `window.BDPlugin` is only the version 1 SDK's
     second name.
 21. `thread:create` and `prompt:inject` never send. `threads:send` reaches only the thread on screen
     on this computer's environment.
+22. Every version 2 panel loads from a frame URL, never as `srcdoc`, although guide 5.6 item 2 has a
+    single-file panel loaded with `srcdoc`: only a response can carry `Connection-Allowlist`. The
+    compiler's output loads this way too.
+23. The host removes `RTCPeerConnection` from every panel page it serves, for Chromium 152 to 156.
+    There the remaining way out, a `srcdoc` child, kills the renderer instead of sending. So a panel
+    can crash its renderer there. It could already hang a renderer it shares with a busy loop. A page
+    with anything but whitespace before its doctype loses standards mode, because the script must
+    run first.
 
 ## Not safe yet, or not done here
 
-- **WebRTC.** A panel can reach a STUN server of its choice: test 8 saw its datagrams arrive.
-  `connect-src` does not cover WebRTC and the CSP `webrtc` directive is not shipped widely enough to
-  rely on. Mitigated, not closed: message text is withheld from panels without `network` (choice
-  19), and the consent screen and this user doc say that anything a panel can see, it could send.
+- **WebRTC.** `connect-src` does not cover it and no browser enforces the CSP `webrtc` directive.
+  What stands instead is the connection allowlist plus the host's script (see
+  [Panel isolation](#panel-isolation)):
+  - Chromium 157 and later: closed. Tested in 158: nothing sent by STUN, TURN, remote candidates, an
+    `about:blank` child or a `srcdoc` child.
+  - Chromium 152 to 156: the panel's own document has no constructor and an `about:blank` child is
+    cross-origin. A `srcdoc` child that uses WebRTC kills its renderer before anything is sent
+    (tested in 156). In the test browser that closed the whole test page, so a panel may be able to
+    crash the app's tab or window there.
+  - Desktop (Electron 44, Chromium 152): expected to behave as 156, **unverified** until a running-app
+    pass.
+  - Firefox, Safari and Chromium before 152: **open.** Only the panel's own document loses its
+    constructor. A `srcdoc` child has its own and nothing stops it, so a panel can reach a server of
+    its choice. Not tested here.
+  - Mitigated where open: message text is withheld from panels without `network` (choice 19). The
+    consent screen and the user doc say where BD Code blocks WebRTC and where it cannot, and that
+    anything a panel can see, it could send.
 - **DNS prefetch.** Test 4 saw no outside connection from `prefetch`, `preconnect` or
   `dns-prefetch`, but it cannot see DNS lookups. `X-DNS-Prefetch-Control: off` is a hint, so a
-  browser may still resolve a name a panel writes into a link.
+  browser may still resolve a name a panel writes into a link. The connection allowlist also covers
+  DNS prefetch, by its explainer, in Chromium 152 and later; that is unobservable here too.
 - **Other browsers.** The attack tests ran in Chromium (which desktop uses) only. Self-navigation in
   particular depends on the browser checking a frame's own navigation against its parent's
   `frame-src`; on Safari and Firefox the jail still reports the navigation and the panel is closed,
@@ -512,7 +575,7 @@ two frames down) is read through a Playwright command, `bdPluginPanelText`, with
 
 Client half, `apps/web/src/bd/plugins/`. Kept current so a successor can continue.
 
-Done: the client as described in [The client (H2)](#the-client-h2); the eleven attack tests and two
+Done: the client as described in [The client (H2)](#the-client-h2); the eleven attack tests and three
 negative controls; the sample plugin and its integration test; the version 1 client test;
 `docs/user/plugins.md`; plugin copy in the web catalogs. One line each in `m3/`:
 `M3PluginHttpRequest.readBytes` is typed `Uint8Array<ArrayBuffer>` so the host type-checks under the

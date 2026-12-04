@@ -319,12 +319,10 @@ describe("parseBridgeCommand", () => {
 
 describe("jail", () => {
   it("lets the jail load only the panel's own document", () => {
-    expect(panelFrameSource({ kind: "srcdoc", html: "" })).toBe("'none'");
     expect(
-      panelFrameSource({
-        kind: "src",
-        url: "http://127.0.0.1:3773/api/bd-plugin-frames/notes/AbC-_9/index.html?m3_plugin_id=notes",
-      }),
+      panelFrameSource(
+        "http://127.0.0.1:3773/api/bd-plugin-frames/notes/AbC-_9/index.html?m3_plugin_id=notes",
+      ),
     ).toBe("http://127.0.0.1:3773/api/bd-plugin-frames/notes/AbC-_9/index.html");
     for (const url of [
       "javascript:alert(1)",
@@ -335,15 +333,18 @@ describe("jail", () => {
       "http://host/a'b",
       "not a url",
     ]) {
-      expect(panelFrameSource({ kind: "src", url }), url).toBeNull();
-      expect(jailDocument({ kind: "src", url }), url).toBeNull();
+      expect(panelFrameSource(url), url).toBeNull();
+      expect(jailDocument(url), url).toBeNull();
     }
   });
 
-  it("keeps the panel's text inside the jail's script", () => {
-    const html = '</script><script>parent.postMessage("escaped","*")</script><!--';
-    const document = jailDocument({ kind: "srcdoc", html }) ?? "";
-    expect(document).toContain(`content="frame-src 'none'"`);
+  it("keeps the panel's URL inside the jail's script", () => {
+    const url =
+      'http://127.0.0.1:3773/api/bd-plugin-frames/notes/t/index.html?x=</script><script>parent.postMessage("escaped","*")</script><!--';
+    const document = jailDocument(url) ?? "";
+    expect(document).toContain(
+      `content="frame-src http://127.0.0.1:3773/api/bd-plugin-frames/notes/t/index.html"`,
+    );
     expect(document).not.toContain("</script><script>parent");
     expect(document.match(/<\/script>/g)).toHaveLength(1);
   });

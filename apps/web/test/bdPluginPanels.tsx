@@ -22,7 +22,6 @@ declare module "vite-plus/test/browser" {
     bdPluginFixtureInstall: (fixtureId: string, plugins: FixturePlugins) => Promise<void>;
     bdPluginFixtureInstallFrom: (fixtureId: string, repoPath: string) => Promise<string>;
     bdPluginFixtureTake: (fixtureId: string) => Promise<EgressEvent[]>;
-    bdPluginFixtureAwait: (fixtureId: string, server: EgressEvent["server"]) => Promise<void>;
     bdPluginFixtureStatus: (fixtureId: string, path: string) => Promise<number>;
     bdPluginFixtureAdvance: (fixtureId: string, ms: number) => Promise<void>;
     bdPluginFixtureStop: (fixtureId: string) => Promise<void>;
@@ -41,7 +40,6 @@ export async function startFixture(routedOrigins: ReadonlyArray<string> = []) {
       commands.bdPluginFixtureInstallFrom(info.fixtureId, repoPath),
     take: () => commands.bdPluginFixtureTake(info.fixtureId),
     advance: (ms: number) => commands.bdPluginFixtureAdvance(info.fixtureId, ms),
-    heard: (server: EgressEvent["server"]) => commands.bdPluginFixtureAwait(info.fixtureId, server),
     status: (path: string) => commands.bdPluginFixtureStatus(info.fixtureId, path),
     [Symbol.asyncDispose]: () => commands.bdPluginFixtureStop(info.fixtureId),
   };

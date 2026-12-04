@@ -80,9 +80,10 @@ const MAX_TOAST_TITLE = 200;
 const MAX_TOAST_DESCRIPTION = 1_000;
 
 /**
- * Message text goes only to plugins that could send it out anyway. A panel without `network` can
- * still reach a STUN or TURN server of its choice over WebRTC (attack test 8), so "no network" does
- * not mean "cannot send", and giving it message text would break the promise the consent screen makes.
+ * Message text goes only to plugins that could send it out anyway. In Firefox, Safari and Chromium
+ * before 152 a panel without `network` can still reach a server of its choice over WebRTC from a
+ * srcdoc child (attack test 8), so "no network" does not mean "cannot send" there, and giving it
+ * message text would break the promise the consent screen makes.
  */
 const mayReceiveContent = (plugin: BridgePlugin) =>
   plugin.grant.legacy || plugin.network.length > 0;

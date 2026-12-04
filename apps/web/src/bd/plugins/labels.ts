@@ -22,9 +22,9 @@ export const TRUST_DESCRIPTIONS: Readonly<Record<TrustLevel, string>> = {
   ),
 };
 
-/** Shown for every sealed frame: WebRTC is the one way out that BD Code cannot close. */
+/** Shown for every sealed frame: BD Code can block WebRTC only in Chromium 152 and later. */
 export const SEALED_FRAME_NOTE = msg(
-  "A sealed frame can still open a WebRTC connection to a server of its choice, which BD Code cannot block. Treat anything the panel can see as something it could send out.",
+  "In the desktop app, and in Chrome, Edge and other Chromium browsers from version 152, BD Code blocks WebRTC from sealed frames. In Firefox, Safari and older browsers a panel could still open a WebRTC connection to a server of its choice. Treat anything a panel can see as something it could send out.",
 );
 
 export const CONTENT_WITHOUT_NETWORK_NOTE = msg(

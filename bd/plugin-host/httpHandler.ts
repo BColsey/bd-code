@@ -137,9 +137,6 @@ async function route(
     return json({ ok: true });
   }
 
-  if (pathname.startsWith(`${base}/srcdoc/`) && method === "GET") {
-    return json({ ok: true, srcdoc: await host.srcdoc(split(pathname, `${base}/srcdoc/`).id) });
-  }
   if (pathname.startsWith(`${base}/storage/`)) {
     const { id } = split(pathname, `${base}/storage/`);
     if (method === "GET") {

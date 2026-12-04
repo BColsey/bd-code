@@ -9,7 +9,7 @@ import type {
   M3PluginHttpResponse,
 } from "../../m3/plugin-host/server/httpHandler.ts";
 import { PluginHostManager } from "../../m3/plugin-host/server/PluginHostManager.ts";
-import { panelResponseHeaders, srcdocDocument } from "../plugin-policy/csp.ts";
+import { panelResponseHeaders, withoutWebRtc } from "../plugin-policy/csp.ts";
 import type { ContributedCommand, GeneratedBy } from "../plugin-policy/manifest.ts";
 import {
   consentNeeded,
@@ -35,7 +35,6 @@ import {
   type GitRunner,
 } from "./install.ts";
 import {
-  listPluginFiles,
   PluginHasher,
   readLock,
   readPluginFile,
@@ -54,7 +53,7 @@ export class HostError extends Error {
 }
 
 export type PluginState = "ready" | "needs-consent" | "changed-on-disk" | "helpers-off" | "invalid";
-export type PluginDelivery = "srcdoc" | "frame" | "full-trust" | null;
+export type PluginDelivery = "frame" | "full-trust" | null;
 
 export interface BdInstallInfo {
   readonly kind: InstallKind;
@@ -150,7 +149,6 @@ interface FrameContext {
 
 export const STAGING_TTL_MS = 10 * 60_000;
 const MAX_STAGED = 8;
-const MAX_SRCDOC_BYTES = 4 * 1024 * 1024;
 export const MAX_STORAGE_BYTES = 256 * 1024;
 const MAX_STORAGE_KEY = 200;
 const LEFTOVER = /^\.(?:staging|old)-[0-9a-f]{32}$/;
@@ -183,11 +181,6 @@ const randomId = () => NodeCrypto.randomBytes(16).toString("hex");
 /** Helper processes run a program; full-trust plugins run in the app's origin. */
 const runsPrograms = (manifest: M3PluginManifest) =>
   runsHelperProcess(manifest) || trustLevelOf(manifest) === "full-trust";
-
-const isSrcdocCompanion = (relative: string) =>
-  relative === "plugin.json" ||
-  /\.(?:md|txt)$/i.test(relative) ||
-  /^LICENSE/i.test(NodePath.posix.basename(relative));
 
 const asHostError = (error: unknown): HostError =>
   error instanceof HostError
@@ -325,27 +318,10 @@ export class BdPluginHost {
     if (runsHelperProcess(manifest) && !(await this.settings()).helperProcesses) {
       return refuse("helpers-off", "Helper processes are turned off in Settings.");
     }
-    return { state: "ready", lock, delivery: await this.deliveryOf(manifest, rootDir, lock) };
-  }
-
-  private async deliveryOf(
-    manifest: M3PluginManifest,
-    rootDir: string,
-    lock: PluginLock,
-  ): Promise<PluginDelivery> {
-    if (trustLevelOf(manifest) === "full-trust") return "full-trust";
-    if (manifest.runtime.type === "sidecar") return "frame";
-    const entry = manifest.runtime.entry;
-    if (!/\.html?$/i.test(entry)) return "frame";
-    let files: ReadonlyArray<string>;
-    try {
-      files = lock.files
-        ? Object.keys(lock.files)
-        : (await listPluginFiles(rootDir)).map((file) => file.relative);
-    } catch {
-      return "frame";
-    }
-    return files.every((file) => file === entry || isSrcdocCompanion(file)) ? "srcdoc" : "frame";
+    // Every version 2 panel loads from a frame URL: only a response can carry the headers that
+    // block WebRTC (`buildConnectionAllowlist`), and a srcdoc document inherits the app's instead.
+    const delivery = trustLevelOf(manifest) === "full-trust" ? "full-trust" : "frame";
+    return { state: "ready", lock, delivery };
   }
 
   private async decorate(
@@ -777,21 +753,6 @@ export class BdPluginHost {
 
   // Panels
 
-  async srcdoc(pluginId: string): Promise<string> {
-    const { record, lock } = await this.find(pluginId);
-    if (record.bd.delivery !== "srcdoc" || record.manifest.runtime.type !== "static") {
-      throw new HostError(409, record.bd.problem ?? "This plugin does not load as a single file.");
-    }
-    const bytes = await readPluginFile(
-      record.rootDir,
-      record.manifest.runtime.entry,
-      lock?.files,
-      MAX_SRCDOC_BYTES,
-    );
-    if (!bytes) throw new HostError(409, "The plugin's page could not be read.");
-    return srcdocDocument(new TextDecoder().decode(bytes), { network: record.bd.network });
-  }
-
   async mintFrame(pluginId: string) {
     const { record } = await this.refreshFrame(pluginId);
     const { token, expiresAt } = this.tokens.mint(pluginId);
@@ -873,10 +834,11 @@ export class BdPluginHost {
     }
     const bytes = await readPluginFile(frame.rootDir, relative, frame.files);
     if (!bytes) return notFound;
+    const contentType = contentTypeOf(relative);
     return {
       status: 200,
-      headers: { ...headers, "content-type": contentTypeOf(relative) },
-      body: bytes,
+      headers: { ...headers, "content-type": contentType },
+      body: contentType.startsWith("text/html") ? withoutWebRtc(bytes) : bytes,
     };
   }
 

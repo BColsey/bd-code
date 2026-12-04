@@ -12,7 +12,7 @@ import type {
 
 export type PluginSlot = "sidebar-tab" | "right-panel" | "thread-toolbar" | "modal";
 export type PluginState = "ready" | "needs-consent" | "changed-on-disk" | "helpers-off" | "invalid";
-export type PluginDelivery = "srcdoc" | "frame" | "full-trust" | null;
+export type PluginDelivery = "frame" | "full-trust" | null;
 export type InstallKind = "git" | "copy" | "link";
 
 /** The `bd` block the server adds to each listed plugin. */
@@ -148,8 +148,6 @@ export function createPluginApi(connection: () => PluginApiConnection | null) {
     setEnabled: (pluginId: string, enabled: boolean) =>
       post(`${BASE}/toggle`, { pluginId, enabled }),
     uninstall: (pluginId: string) => post(`${BASE}/uninstall`, { pluginId }),
-    srcdoc: (pluginId: string) =>
-      request<{ srcdoc: string }>(`${BASE}/srcdoc/${id(pluginId)}`).then((body) => body.srcdoc),
     mintFrame: async (pluginId: string): Promise<MintedFrame> => {
       const minted = await post<MintedFrame>(`${BASE}/frame`, { pluginId });
       const base = connection()?.httpBaseUrl;
