@@ -45,6 +45,7 @@ import {
 } from "../../../sourceControl/threadPullRequests.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import * as CoordinatorPolicy from "../../../bd/CoordinatorPolicy.ts";
 import { threadNotFound } from "../../threadAccess.ts";
 import {
   type ListThreadPullRequestsResult,
@@ -1214,6 +1215,7 @@ const make = Effect.gen(function* () {
     pull_request_merge: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         const { target, ref } = yield* locate(input);
+        yield* CoordinatorPolicy.gateMerge(identityOf(target), input);
         const stack = input.stack === true ? yield* stackMergeScope(ref, input) : {};
         yield* pullRequests
           .runAction({

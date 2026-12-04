@@ -3414,6 +3414,7 @@ const make = Effect.gen(function* () {
                     ? {}
                     : { linkOrigin: parent.thread.linkOrigin }),
                   ...(initialMessage === undefined ? {} : { initialMessage }),
+                  startedBy: { kind: "thread", id: parent.thread.id, label: parent.thread.title },
                 })
                 .pipe(
                   Effect.mapError((error) =>

@@ -3260,6 +3260,72 @@
   "1e358a7392662403": "Ogiltig indata för terminalstart",
   "78afe8f657a424b5": "Den här miljön kunde inte rapportera användning.",
   "7e007018635dcd2b": "Den här anslutningen kan inte ändra trådar eller projekt.",
+  "64fc7bfed2398c89": "{count, plural, =1 {En sammanslagning väntar på dig} other {{count} sammanslagningar väntar på dig}}",
+  "2ffca16b5e5d5c5d": "Sammanslagning godkänd",
+  "19bd065286807e89": "Kunde inte spara beslutet",
+  "0eaad5218c6575d5": "På {head}, standardmetod för sammanslagning",
+  "1856590fe8f43cc1": "På {head}, {method}-sammanslagning",
+  "cbbb8103a4d0e429": [
+    "Startad av ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "91890e7afb5d45b8": [
+    "Startad via MCP av tråden ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "a4a62331ebe19018": [
+    "Startad via MCP av den externa agent som är inloggad som ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "d9e3b60fe6f6b3c0": "Koordinatorn kan inte slå ihop förrän du godkänner här. Ett godkännande gäller den här headen och sammanslagningsmetoden en gång; en ny push kräver ett nytt godkännande.",
+  "6cab2d569c6e31ce": "Godkänn sammanslagning",
+  "a5d211c810f56b07": "Avböj",
+  "9ec323bdb59b839a": "Godkänt. Koordinatorn kan slå ihop den en gång.",
+  "195c821293a523d6": "Ångra",
+  "e65b65839dc61f1b": "Färdighet inte kontrollerad",
+  "95e2275bb88e8461": "Färdigheten skiljer sig",
+  "b9c6710dc11f5b88": [
+    "Färdigheten bd-coordinator saknas i ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ". Installera den granskade kopian innan du litar på den här koordinatorn."
+  ],
+  "fc70f08486ed31f7": [
+    "Färdigheten bd-coordinator i ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " skiljer sig från kopian som BD Code granskade. Installera om den, eller granska ändringen."
+  ],
+  "714147c925ccdbda": [
+    "Den här versionen av BD Code har ingen granskad kopia av färdigheten bd-coordinator att jämföra med ",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "87e3e1be8d076ca6": "Kunde inte nå den här miljön. Försök igen.",
   "74a8fc3d3e10acaf": "Den här inloggningslänken är ofullständig",
   "820397d04d4ea2df": "Stäng den här sidan och starta inloggningen igen från din agent.",
@@ -3871,7 +3937,6 @@
   "8b61f3e4b14d099b": "Använd den här länken",
   "c2d6cca430d99a2e": "Länka",
   "28321d00a88a4417": "Dator",
-  "a5d211c810f56b07": "Avböj",
   "481373fbd4042755": "Bara en session som hanterar åtkomst här kan svara på det här.",
   "474774458cbb272c": "Adress",
   "89a68ae66d9266dc": "Den här appen har ingen adress som en annan dator kan nå. Ange dess https- eller Tailscale-adress.",
