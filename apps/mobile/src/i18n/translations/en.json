@@ -4754,6 +4754,7 @@
   "bb24a2960c689a20": "This thread is not available in the current mobile snapshot.",
   "41ca8f475c481866": "Subagent of {title}",
   "f3e00e6c416eab38": "From {origin}",
+  "d2039d573a9677fd": "Started by {name}",
   "bdfb9e7660ab25d3": "Could not resume thread",
   "a250feff5c1708bf": "Could not restore draft",
   "4bd1d0b0a42c2ded": "Default",
