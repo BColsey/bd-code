@@ -57,11 +57,11 @@ Wave 1, started 2026-12-04:
 
 Wave 2, started as wave 1 workers finish (at most eight workers at once on this machine):
 
-| Id  | Work                                                                                      | Depends on | Worker      |
-| --- | ----------------------------------------------------------------------------------------- | ---------- | ----------- |
-| G   | Board page, Services page, Checklist tab, palette actions (guide 8.2, 8.3)                | F          | GLM-5.4 max |
+| Id  | Work                                                                                       | Depends on | Worker      |
+| --- | ------------------------------------------------------------------------------------------ | ---------- | ----------- |
+| G   | Board page, Services page, Checklist tab, palette actions (guide 8.2, 8.3)                 | F          | GLM-5.4 max |
 | H2  | Plugin bridge v2 commands and events, Settings page, sample plugin, attack tests, user doc | H1         | Opus xhigh  |
-| I1  | Coordinator policy: limits, loop guard, merge gate, "started by", skill check (guide 9.6) | none       | Opus xhigh  |
+| I1  | Coordinator policy: limits, loop guard, merge gate, "started by", skill check (guide 9.6)  | none       | Opus xhigh  |
 | I2  | Coordinator skill, Hermes profile set-up, user doc, stage A and B acceptance runs          | I1, F      | GLM-5.4 max |
 | J1+ | Relay, push sender, mobile builds, outside-agent sign-in: tasks as J0 defines them         | J0         | both        |
 
@@ -74,19 +74,19 @@ need it; `bd/release-1` then merges into `main` in one step.
 Opus workers are limited to two at a time: five at once exhausted the Claude rate limit within
 an hour on 2026-12-04 and cut four tasks off mid-work. GLM workers take the rest.
 
-| Id  | State on 2026-12-04                                                                   |
-| --- | ------------------------------------------------------------------------------------- |
-| A   | Done, in `bd/release-1`. Owner review pending.                                         |
-| B   | Done in two rounds, in `bd/release-1`. App pass and paid evals pending.                |
+| Id  | State on 2026-12-04                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ |
+| A   | Done, in `bd/release-1`. Owner review pending.                                                                                 |
+| B   | Done in two rounds, in `bd/release-1`. App pass and paid evals pending.                                                        |
 | C   | Done. Found one unmet rule and fixed it. Follow-up C2 running: the rate-limit retry broke usage-limit recovery (`af05d8ce93`). |
-| D   | Done, in `bd/release-1`. Owner review pending.                                         |
-| E   | Done, in `bd/release-1`. Owner review pending. No mobile surface for the setting.      |
-| F   | Round 2 running (GLM) after the rate limit.                                            |
-| H1  | Round 2 running (Opus) after the rate limit.                                           |
-| I1  | Round 2 running (Opus) after the rate limit.                                           |
-| J0  | Done: `bd/specs/relay-and-mobile.md`, 14 tasks, decisions D1 to D5 open.               |
-| J1  | Round 2 running (GLM) after the rate limit.                                            |
-| J5  | Done, in `bd/release-1`. Owner review pending. Delivery to a real device untested.     |
+| D   | Done, in `bd/release-1`. Owner review pending.                                                                                 |
+| E   | Done, in `bd/release-1`. Owner review pending. No mobile surface for the setting.                                              |
+| F   | Round 2 running (GLM) after the rate limit.                                                                                    |
+| H1  | Round 2 running (Opus) after the rate limit.                                                                                   |
+| I1  | Round 2 running (Opus) after the rate limit.                                                                                   |
+| J0  | Done: `bd/specs/relay-and-mobile.md`, 14 tasks, decisions D1 to D5 open.                                                       |
+| J1  | Round 2 running (GLM) after the rate limit.                                                                                    |
+| J5  | Done, in `bd/release-1`. Owner review pending. Delivery to a real device untested.                                             |
 
 Rules for every worker: one writer per worktree; `vp test run <files>`, `vp run typecheck` and
 `scripts/check-fork-invariants.sh` before reporting; local commits only, no push and no pull
