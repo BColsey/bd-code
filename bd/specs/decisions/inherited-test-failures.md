@@ -148,9 +148,7 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   `check:changed` test step; no fork-owned setting softens that without hiding real failures. To
   see an inner error again, patch `createHelpfulError` in `@vitest/browser/dist/client/__vitest_browser__/tester-*.js`
   (copy the file first: it is hard-linked into the pnpm store) to append `cause.message` to the
-  message; the mocker's debug logging does not print it. Next action: the owner chooses between the
-  fix, six lines in `makeServerConfig` (`observability: { logsDirectoryPath, localTracingEnabled:
-  false, otlpTracesEnabled: false, otlpMetricsEnabled: false, otlpLogsEnabled: false }`, tried once
-  and reverted: both files then passed in full, 20 and 1 tests), and skipping the six files with a
-  reason that points here. Whether the late-mounted-component race the earlier update described
-  exists as well is untested: these files fail before any test runs.
+  message; the mocker's debug logging does not print it. Fixed on `bd/release-1`: `makeServerConfig`
+  now supplies `observability` with every signal off, and all six files pass (27 tests). Whether
+  the late-mounted-component race the earlier update described exists as well is not known: it has
+  not been seen since.
