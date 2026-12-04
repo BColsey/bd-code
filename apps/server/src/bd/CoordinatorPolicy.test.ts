@@ -286,6 +286,35 @@ it.layer(NodeServices.layer)("CoordinatorPolicy", (it) => {
     }),
   );
 
+  it.effect("a child the delegation queue holds counts as active, so the two share one count", () =>
+    Effect.gen(function* () {
+      const h = yield* harness({ maxActiveThreads: 1 });
+      yield* h.boot(
+        Effect.gen(function* () {
+          const sql = yield* SqlClient.SqlClient;
+          yield* h.delegate({ providerInstanceId: claude }).pipe(as(asCoordinator));
+          yield* h.finish(ThreadId.make("worker-1"));
+          // ADR 0008: a child waits for admission in a `preparing` run; a set-aside one is `queued`.
+          for (const status of ["preparing", "queued"]) {
+            yield* sql`
+              UPDATE orchestration_v2_projection_runs SET status = ${status}
+              WHERE thread_id = ${ThreadId.make("worker-1")}
+            `;
+            const refused = failureOf(
+              yield* Effect.exit(
+                h.delegate({ providerInstanceId: claude }).pipe(as(asCoordinator)),
+              ),
+            );
+            assert.include(refused?.message, "at most 1 thread may run at once; 1 running");
+            yield* h.finish(ThreadId.make("worker-1"));
+          }
+          yield* h.delegate({ providerInstanceId: claude }).pipe(as(asCoordinator));
+          assert.equal(h.launched(), 2);
+        }),
+      );
+    }),
+  );
+
   it.effect("a tree changes only its own threads", () =>
     Effect.gen(function* () {
       const h = yield* harness();
