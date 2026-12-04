@@ -43,6 +43,7 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ServerSettingsService from "../serverSettings.ts";
+import * as PushCredentialStore from "./pushCredentialStore.ts";
 
 export class PushSink extends Context.Service<
   PushSink,
@@ -368,4 +369,5 @@ export const layer = Layer.effect(PushSink, make).pipe(
   Layer.provide(Fcm.layer),
   Layer.provide(PushDevices.layer),
   Layer.provide(PushCredentials.layer),
+  Layer.provide(PushCredentialStore.layer),
 );
