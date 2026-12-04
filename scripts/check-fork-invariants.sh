@@ -88,4 +88,25 @@ if git grep -qF 'security@t3.codes' -- SECURITY.md .github/SECURITY.md; then
   echo "SECURITY.md sends reports to T3 Code's team; BD Code's policy is .github/SECURITY.md"; bad=1
 fi
 
+# BD Code has no hosted app (bd/specs/relay-and-mobile.md, J1). Links name the environment's own
+# address or no host, so upstream's must not come back where links are built, and the constant that
+# carried its default must not come back anywhere.
+if git grep -qF 'app.t3.codes' -- apps/server/src packages/shared/src; then
+  echo "Upstream's hosted app address is back where links are built:"
+  git grep -nF 'app.t3.codes' -- apps/server/src packages/shared/src; bad=1
+fi
+hosted_default=$(git grep -n 'DEFAULT_HOSTED_APP_URL' -- '*.ts' '*.tsx' ':!.repos' 2>/dev/null)
+if [ -n "$hosted_default" ]; then
+  echo "A default hosted app address is back; a link names its address or is left out:"
+  echo "$hosted_default"; bad=1
+fi
+
+# No address is baked in: the relay and hosted app are configured at run time or build time, never
+# by a file the repository carries.
+baked=$(git grep -nE '^(T3CODE_RELAY_URL|T3CODE_HOSTED_APP_URL|VITE_HOSTED_APP_URL|VITE_T3CODE_RELAY_URL)=.+' \
+  -- '.env*' '**/.env*' ':!.repos' 2>/dev/null)
+if [ -n "$baked" ]; then
+  echo "A tracked env file bakes in a relay or hosted app address:"; echo "$baked"; bad=1
+fi
+
 exit $bad
