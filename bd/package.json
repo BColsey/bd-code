@@ -4,7 +4,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./rebrand/identity": "./rebrand/identity.ts"
+    "./rebrand/identity": "./rebrand/identity.ts",
+    "./coordinator-policy/policy": "./coordinator-policy/policy.ts",
+    "./coordinator-policy/messages": "./coordinator-policy/messages.ts",
+    "./hermes/skillCheck": "./hermes/skillCheck.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",
