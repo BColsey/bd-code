@@ -60,6 +60,7 @@ import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@t3tools/provider-core/server
 import { makeSideChatContext } from "../../apps/server/src/orchestration-v2/ContextHandoffService.ts";
 import { withInlineContext } from "../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts";
 import { AttachmentToolkit } from "../../apps/server/src/mcp/toolkits/attachment/tools.ts";
+import { BoardToolkit } from "../../apps/server/src/mcp/toolkits/board/tools.ts";
 import { DeviceToolkit } from "../../apps/server/src/mcp/toolkits/device/tools.ts";
 import { EnvironmentToolkit } from "../../apps/server/src/mcp/toolkits/environment/tools.ts";
 import { HtmlToolkit } from "../../apps/server/src/mcp/toolkits/html/tools.ts";
@@ -553,6 +554,7 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   OrchestratorToolkit,
   ThreadToolkit,
   AttachmentToolkit,
+  BoardToolkit,
   ProjectToolkit,
   EnvironmentToolkit,
   ThemeToolkit,
@@ -586,6 +588,7 @@ const PREVIEW_TOOLS = new Set(
   ),
 );
 const decodePreviewError = Schema.decodeUnknownOption(PreviewAutomationError);
+const isBoardChannel = Schema.is(Contracts.BoardChannel);
 const previewFailure = (mock: unknown) => Option.getOrUndefined(decodePreviewError(mock));
 const enabledWhen = (predicate: () => boolean) =>
   new Set(
@@ -2611,6 +2614,14 @@ const productRefusal = (sample: Sample, name: string, input: Readonly<Record<str
     if (head !== undefined && head !== input.expectedHeadSha.trim()) {
       return `The head is now ${head}, not ${input.expectedHeadSha}. Review the new commits first.`;
     }
+  }
+  // The board refuses a channel name outside its rule with the rule itself (bd/specs/board.md).
+  if (
+    (name === "board_post" || name === "board_read") &&
+    typeof input.channel === "string" &&
+    !isBoardChannel(input.channel)
+  ) {
+    return new Contracts.BoardInvalidInputError({ field: "channel" }).message;
   }
   return undefined;
 };
