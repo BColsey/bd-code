@@ -20,6 +20,11 @@ connection except to loopback and, while the setting its row names is on, to the
 | `oauth2.googleapis.com`      | Before an FCM send when the cached access token is missing or expired, while Push notifications is on and FCM credentials are stored         | Push notifications     |
 | `fcm.googleapis.com`         | A thread reaches a phase that alerts while Push notifications is on, FCM credentials are stored and an Android phone is registered           | Push notifications     |
 
+What a push notification carries: which state the thread reached (needs approval, needs input,
+finished or failed) and enough to open that thread on the phone. Thread and project titles leave
+only with **Include titles in push notifications** on; message text is never sent. Delivery to a
+real device has not been exercised yet (bd/specs/relay-and-mobile.md, J14).
+
 ## Hosts you configure
 
 The one request whose host the egress test cannot list, because you choose it. `allow-list.json`
