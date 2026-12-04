@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from "expo";
 
 import { m, type MessageResolver } from "../i18n/messages";
+import { appLinkPrefix } from "../lib/appScheme";
 import {
   agentActivityWidgetTimeline,
   type AgentActivityWidgetSource,
@@ -30,5 +31,11 @@ async function updateTimeline(
 ) {
   if (!requireOptionalNativeModule("ExpoWidgets")) return;
   const { default: widget } = await import("./AgentActivityWidget");
-  widget.updateTimeline(agentActivityWidgetTimeline(source, publishedAt, resolve));
+  const prefix = appLinkPrefix();
+  widget.updateTimeline(
+    agentActivityWidgetTimeline(source, publishedAt, resolve).map((entry) => ({
+      ...entry,
+      props: { ...entry.props, appLinkPrefix: prefix },
+    })),
+  );
 }

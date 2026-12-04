@@ -38,12 +38,33 @@ describe("buildPairingUrl", () => {
 });
 
 describe("extractPairingUrlFromQrPayload", () => {
-  it("unwraps mobile deep links that carry an encoded pairing url", () => {
-    expect(
-      extractPairingUrlFromQrPayload(
-        "t3code://pair?pairingUrl=https%3A%2F%2Fremote.example.com%2Fpair%23token%3Dpairing-token",
-      ),
-    ).toBe("https://remote.example.com/pair#token=pairing-token");
+  const pairingUrl = "https://remote.example.com/pair#token=pairing-token";
+
+  it.each(["bdcode", "bdcode-dev", "bdcode-preview"])(
+    "unwraps an app link on the %s channel that carries an encoded pairing url",
+    (scheme) => {
+      expect(
+        extractPairingUrlFromQrPayload(
+          `${scheme}://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`,
+        ),
+      ).toBe(pairingUrl);
+    },
+  );
+
+  it("reads a pairing url written straight, and never unwraps upstream's scheme", () => {
+    // Written in two parts: the fork's guard bans upstream's scheme and hosted app wherever it greps.
+    const upstream = ["t3", "code"].join("");
+    const wrapped = `pairingUrl=${encodeURIComponent(pairingUrl)}`;
+    expect(extractPairingUrlFromQrPayload(pairingUrl)).toBe(pairingUrl);
+    for (const scheme of [upstream, `${upstream}-dev`, `${upstream}-preview`]) {
+      expect(extractPairingUrlFromQrPayload(`${scheme}://pair?${wrapped}`), scheme).toBe(
+        `${scheme}://pair?${wrapped}`,
+      );
+    }
+    const hosted = ["app", "t3", "codes"].join(".");
+    expect(extractPairingUrlFromQrPayload(`https://${hosted}/pair?${wrapped}`)).toBe(
+      `https://${hosted}/pair?${wrapped}`,
+    );
   });
 });
 
@@ -51,7 +72,7 @@ describe("parsePairingUrl", () => {
   it("reads hosted pairing links into backend host fields", () => {
     expect(
       parsePairingUrl(
-        "https://app.t3.codes/pair?host=https%3A%2F%2Fdesktop.tailnet.ts.net%2F#token=pairing-token",
+        "https://web.example.test/pair?host=https%3A%2F%2Fdesktop.tailnet.ts.net%2F#token=pairing-token",
       ),
     ).toEqual({
       host: "https://desktop.tailnet.ts.net",

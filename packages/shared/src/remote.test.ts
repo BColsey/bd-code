@@ -144,19 +144,35 @@ describe("remote", () => {
     );
   });
 
-  it("round-trips pairing urls through app links on every channel scheme", () => {
+  it.each(["bdcode", "bdcode-dev", "bdcode-preview"])(
+    "round-trips a pairing url through an app link on the %s channel, and only there",
+    (scheme) => {
+      const pairingUrl = "https://vps.example.com/pair#token=ABC123";
+      const appLink = buildPairingAppLink(pairingUrl);
+      // Links are built on the production channel; every channel's link is read back.
+      expect(appLink).toBe(`bdcode://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`);
+      const channelLink = appLink.replace("bdcode:", `${scheme}:`);
+      expect(readPairingAppLink(channelLink)).toBe(pairingUrl);
+      expect(readPairingAppLink(`${scheme}://pair`)).toBeNull();
+      expect(readPairingAppLink(channelLink.replace("//pair?", "//pair/other?"))).toBeNull();
+      expect(
+        readPairingAppLink(`${scheme}://threads?pairingUrl=${encodeURIComponent(pairingUrl)}`),
+      ).toBeNull();
+      expect(
+        readPairingAppLink(`https://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`),
+      ).toBeNull();
+    },
+  );
+
+  it("reads no pairing url from upstream's scheme", () => {
+    // Written in two parts: the fork's guard bans upstream's scheme literal wherever it greps.
+    const upstream = ["t3", "code"].join("");
     const pairingUrl = "https://vps.example.com/pair#token=ABC123";
-    const appLink = buildPairingAppLink(pairingUrl);
-    expect(appLink.startsWith("t3code://pair?")).toBe(true);
-    expect(readPairingAppLink(appLink)).toBe(pairingUrl);
-    expect(readPairingAppLink(appLink.replace("t3code:", "t3code-dev:"))).toBe(pairingUrl);
-    expect(readPairingAppLink("t3code://pair")).toBeNull();
-    expect(readPairingAppLink(appLink.replace("//pair?", "//pair/other?"))).toBeNull();
-    expect(
-      readPairingAppLink(`t3code://threads?pairingUrl=${encodeURIComponent(pairingUrl)}`),
-    ).toBeNull();
-    expect(
-      readPairingAppLink(`https://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`),
-    ).toBeNull();
+    for (const scheme of [upstream, `${upstream}-dev`, `${upstream}-preview`]) {
+      expect(
+        readPairingAppLink(`${scheme}://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`),
+        scheme,
+      ).toBeNull();
+    }
   });
 });

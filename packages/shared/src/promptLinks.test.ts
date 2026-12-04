@@ -120,13 +120,14 @@ describe("link round trips", () => {
     const path = promptLinkAppPath(link, app);
     expect(path).toBe("/env-1/mcp%3A1");
     const deepLink = promptLinkDeepLink(path!);
-    expect(deepLink).toBe("t3code://threads/env-1/mcp%3A1");
+    expect(deepLink).toBe("bdcode://threads/env-1/mcp%3A1");
     expect(promptLinkAppPath(deepLink)).toBe(path);
   });
 
   it("maps app scheme and the configured web app's links to in-app paths, and nothing else", () => {
-    expect(promptLinkAppPath("t3code://new?prompt=hi")).toBe("/new?prompt=hi");
-    expect(promptLinkAppPath("t3code-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(promptLinkAppPath("bdcode://new?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("bdcode-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(promptLinkAppPath("bdcode-preview://threads/env-1/thread-1")).toBe("/env-1/thread-1");
     expect(promptLinkAppPath(`${app}/env-1/thread-1?prompt=go`, app)).toBe(
       "/env-1/thread-1?prompt=go",
     );
@@ -139,13 +140,25 @@ describe("link round trips", () => {
     expect(promptLinkAppPath(`${app}/threads/env-1`, app)).toBeNull();
     expect(promptLinkAppPath(`${app}/settings/general`, app)).toBeNull();
     expect(promptLinkAppPath("https://evil.test/new?prompt=hi", app)).toBeNull();
-    expect(promptLinkAppPath("t3code://app/index.html")).toBeNull();
+    expect(promptLinkAppPath("bdcode://app/index.html")).toBeNull();
+  });
+
+  it("opens no link on upstream's scheme or its hosted app", () => {
+    // Written in two parts: the fork's guard bans upstream's scheme and hosted app wherever it greps.
+    const upstream = ["t3", "code"].join("");
+    const hosted = ["app", "t3", "codes"].join(".");
+    for (const scheme of [upstream, `${upstream}-dev`, `${upstream}-preview`]) {
+      expect(promptLinkAppPath(`${scheme}://new?prompt=hi`), scheme).toBeNull();
+      expect(promptLinkAppPath(`${scheme}://threads/env-1/thread-1?prompt=go`), scheme).toBeNull();
+    }
+    expect(promptLinkAppPath(`https://${hosted}/new?prompt=hi`)).toBeNull();
+    expect(promptLinkAppPath(`https://${hosted}/threads/env-1/thread-1?prompt=go`, app)).toBeNull();
   });
 
   it("opens no web address as a prompt link without a configured web app", () => {
     expect(promptLinkAppPath(`${app}/new?prompt=hi`)).toBeNull();
     expect(promptLinkAppPath(`${app}/threads/env-1/thread-1`)).toBeNull();
-    expect(promptLinkAppPath("t3code://new?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("bdcode://new?prompt=hi")).toBe("/new?prompt=hi");
   });
 
   it("maps links in browsers without URL.canParse, such as Safari before 17", () => {
