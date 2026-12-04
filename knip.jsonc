@@ -35,6 +35,11 @@
       "vite": { "entry": [".github/**/*.test.cjs"] },
       "vitest": { "entry": [".github/**/*.test.cjs"] },
     },
+    "bd": {
+      // Run by path: the Hermes coordinator set-up kit and the skill snapshot the guard script
+      // checks (bd/specs/hermes-coordinator.md).
+      "entry": ["hermes/setup/main.ts", "hermes/snapshot.ts"],
+    },
     "evals": {
       // The grader loads these answers by path, as the server loads a definitions file.
       // capture-local.ts runs this MCP stub by path, as the harness under capture spawns it.
