@@ -4,6 +4,8 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./plugin-host/BdPluginHost": "./plugin-host/BdPluginHost.ts",
+    "./plugin-host/httpHandler": "./plugin-host/httpHandler.ts",
     "./plugin-policy/csp": "./plugin-policy/csp.ts",
     "./plugin-policy/manifest": "./plugin-policy/manifest.ts",
     "./plugin-policy/permissions": "./plugin-policy/permissions.ts",

@@ -463,9 +463,13 @@ Done:
   install with consent, helper-process switch, enable, review, update, remove. Palette rows in
   `usePluginPaletteItems.tsx`.
 - `@bdcode/kit` exports `plugin-policy/*` and is a workspace dependency of `apps/web`.
-- `apps/web/test/bdPluginTestCommands.ts`: an egress recorder for browser tests, wired into
-  `apps/web/vite.config.ts`.
+- Browser attack tests, `pluginAttacks.browser.test.tsx`: all eleven, each as srcdoc and as a
+  multi-file frame, against a real `BdPluginHost` that `apps/web/test/bdPluginTestCommands.ts` serves
+  behind an app server, an outside server, a STUN socket and routed `https` origins, all logged.
+  24 pass on Chromium. Two negative controls failed as they should: a wide-open panel policy fails
+  2, 3, 4, 5, 10 and 11; a jail with `frame-src *` fails 7. WebKit is not installed here.
+- `M3PluginHttpRequest.readBytes` is typed `Uint8Array<ArrayBuffer>` (one line in `m3/`), so the
+  host type-checks under the web app's DOM types as well as Node's.
 
-Next, in order: browser attack tests against a real `BdPluginHost` served from a Vitest command
-(then delete `zzexperiment.browser.test.tsx`, which is untracked); `window.BDPlugin`; sample plugin
-and integration test; `docs/user/plugins.md`; translations; spec rewrite of what H2 settled.
+Next, in order: `window.BDPlugin`; sample plugin and integration test; `docs/user/plugins.md`;
+translations; spec rewrite of what H2 settled.

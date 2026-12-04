@@ -38,7 +38,7 @@ const pluginRequest = Effect.fnUntraced(function* () {
     Effect.map((buffer) => new Uint8Array(buffer)),
     Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(PLUGIN_MAX_BODY_BYTES)),
   );
-  let read: Promise<Uint8Array> | undefined;
+  let read: Promise<Uint8Array<ArrayBuffer>> | undefined;
   const readBytes = () => (read ??= runPromise(body));
   const adapted: M3PluginHttpRequest = {
     method: request.method,
