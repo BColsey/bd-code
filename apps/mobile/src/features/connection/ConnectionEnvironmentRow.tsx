@@ -3,12 +3,20 @@ import { msg, T, useGT, useMessages } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { ConnectionTraceId } from "./ConnectionTraceId";
 import { SymbolView } from "../../components/ui/AppSymbol";
-import { hasSavedBearerRoute, hostFreezeNotice } from "@t3tools/client-runtime/connection";
+import {
+  type ConnectionCatalogEntry,
+  type ConnectionTarget,
+  hasSavedBearerRoute,
+  hostFreezeNotice,
+  pinnedKeyFingerprint,
+  routeServerIdentityKey,
+} from "@t3tools/client-runtime/connection";
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
 import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
+import * as Option from "effect/Option";
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
@@ -23,6 +31,7 @@ import { cn } from "../../lib/cn";
 import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
 import { serverEnvironment } from "../../state/server";
 import { environmentPresentations } from "../../state/presentation";
+import { usePreparedConnection } from "../../state/session";
 import { ConnectionDiagnosisDetails, useConnectionDiagnosis } from "./ConnectionDiagnosisDetails";
 import { ConnectionFormField } from "./ConnectionFormField";
 import { ConnectionStatusDot } from "./ConnectionStatusDot";
@@ -31,6 +40,8 @@ import type { MessageResolver } from "../../i18n/messages";
 
 function connectionStatusLabel(
   environment: ConnectedEnvironmentSummary,
+  entry: ConnectionCatalogEntry | null,
+  connectedTarget: ConnectionTarget | null,
   resolve: MessageResolver,
 ): string | null {
   if (!environment.isEnabled && environment.connectionState !== "unsupported") {
@@ -47,7 +58,10 @@ function connectionStatusLabel(
     },
     resolve,
   );
-  const security = connectionSecuritySummaryText(environment, resolve);
+  const security = connectionSecuritySummaryText(
+    { ...environment, entry, connectedTarget },
+    resolve,
+  );
   return security === null ? status : `${status} · ${security}`;
 }
 
@@ -75,13 +89,27 @@ export function ConnectionEnvironmentRow(props: {
   const presentation = useAtomValue(
     environmentPresentations.presentationAtom(props.environment.environmentId),
   );
+  const prepared = usePreparedConnection(props.environment.environmentId);
+  const connectedTarget =
+    props.environment.connectionState === "connected"
+      ? (Option.getOrNull(prepared)?.target ?? null)
+      : null;
+  // The route in use when connected, else the preferred one, for the key it pins.
+  const pinnedFingerprint = pinnedKeyFingerprint(
+    routeServerIdentityKey(presentation?.entry, connectedTarget),
+  );
   const canRetry = presentation !== null && hasSavedBearerRoute(presentation.entry);
   const { diagnosis, state: connectionState } = useConnectionDiagnosis(
     props.environment.environmentId,
     presentation,
   );
   const enabled = props.environment.isEnabled && !unsupported;
-  const statusLabel = connectionStatusLabel(props.environment, m);
+  const statusLabel = connectionStatusLabel(
+    props.environment,
+    presentation?.entry ?? null,
+    connectedTarget,
+    m,
+  );
   const statusTraceId = enabled ? props.environment.connectionErrorTraceId : null;
   const hasConnectionFailure = enabled && props.environment.connectionError !== null;
   const freeze = enabled
@@ -231,6 +259,14 @@ export function ConnectionEnvironmentRow(props: {
               hostLabel={props.environment.environmentLabel}
               diagnosis={diagnosis}
             />
+          ) : null}
+          {pinnedFingerprint ? (
+            <Text className="text-sm text-foreground-muted">
+              {gt(
+                "Encrypted end to end. This machine's key fingerprint is {fingerprint}; it is shown under End-to-end encryption in the machine's Settings.",
+                { fingerprint: pinnedFingerprint },
+              )}
+            </Text>
           ) : null}
           {props.environment.isRelayManaged ? (
             <Text className="text-sm text-foreground-muted">

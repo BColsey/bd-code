@@ -1,5 +1,10 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { T, useGT } from "gt-react-native";
+import {
+  pinnedKeyFingerprint,
+  savedServerIdentityKey,
+  type EnvironmentPresentation,
+} from "@t3tools/client-runtime/connection";
+import { msg, T, useGT, useMessages } from "gt-react-native";
 import { ListRow } from "../../components/ui/ListRow";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
@@ -14,6 +19,7 @@ import {
 } from "@react-navigation/native";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
+import { Atom } from "effect/reactivity";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -26,6 +32,7 @@ import { AppText as Text, AppTextInput, type AppTextInputProps } from "../../com
 import { FrostedCutout } from "../../components/ui/FrostedCutout";
 import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from "./pairing";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
+import { environmentPresentations } from "../../state/presentation";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { CloudEnvironmentRows } from "./CloudEnvironmentRows";
@@ -34,7 +41,7 @@ import { linkedEnvironmentPrefillAtom } from "./linkedEnvironmentPrefill";
 import { splitEnvironmentSections } from "./environmentSections";
 import { leaveSettingsPage } from "../settings/settings-navigation";
 import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
-import { m } from "../../i18n/messages";
+import { m, type MessageResolver } from "../../i18n/messages";
 
 type ConnectionsNewRouteParams = {
   readonly mode?: string;
@@ -44,6 +51,48 @@ type ConnectionsNewRouteParams = {
   /** A linked machine this app chose to pair with; its details come from app state, never the link. */
   readonly linked?: string;
 };
+
+const NO_PRESENTATION_ATOM = Atom.make<EnvironmentPresentation | null>(null);
+
+/** What the form says about encryption: a link's key, the saved environment's key, or none. */
+export function pairingEncryptionNote(
+  input: {
+    readonly key: string | null;
+    readonly saved: { readonly label: string; readonly key: string } | null;
+  },
+  resolve: MessageResolver = m,
+): { readonly encrypted: boolean; readonly text: string } {
+  if (input.key !== null) {
+    const fingerprint = pinnedKeyFingerprint(input.key);
+    return {
+      encrypted: true,
+      text: fingerprint
+        ? resolve(
+            msg(
+              "Encrypted end to end with the key in this link. Check fingerprint {fingerprint} on the machine.",
+              { fingerprint },
+            ),
+          )
+        : resolve(msg("Encrypted end to end with the key in this link.")),
+    };
+  }
+  if (input.saved !== null) {
+    return {
+      encrypted: true,
+      text: resolve(
+        msg("Encrypted end to end with the key already saved for {environment}.", {
+          environment: input.saved.label,
+        }),
+      ),
+    };
+  }
+  return {
+    encrypted: false,
+    text: resolve(
+      msg("Not encrypted. Scan a pairing link from the machine to encrypt this connection."),
+    ),
+  };
+}
 
 export function ConnectionsNewRouteScreen({
   route,
@@ -74,6 +123,7 @@ function PairingForm({
   readonly linked: { readonly label: string; readonly host: string | null } | null;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const { connectionPairingUrl, onChangeConnectionPairingUrl, onConnectPress } =
     useRemoteConnections();
   const navigation = useNavigation();
@@ -81,6 +131,28 @@ function PairingForm({
   const [initialPairing] = useState(() => parsePairingUrl(routePairingUrl || connectionPairingUrl));
   const [hostInput, setHostInput] = useState(linked?.host ?? initialPairing.host);
   const [codeInput, setCodeInput] = useState(initialPairing.code);
+  // The host key the link carried. It rides with the form until an address or code is typed over
+  // it, since the key belongs to that link and not to what the user types instead.
+  const [pinnedKey, setPinnedKey] = useState<string | null>(
+    initialPairing.serverIdentityKey ?? null,
+  );
+  const routePresentation = useAtomValue(
+    routeFor === undefined
+      ? NO_PRESENTATION_ATOM
+      : environmentPresentations.presentationAtom(routeFor),
+  );
+  const savedKey =
+    routePresentation === null ? null : (savedServerIdentityKey(routePresentation.entry) ?? null);
+  const encryptionNote = pairingEncryptionNote(
+    {
+      key: pinnedKey,
+      saved:
+        savedKey === null || routePresentation === null
+          ? null
+          : { label: routePresentation.entry.target.label, key: savedKey },
+    },
+    messages,
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   // The user's own edit or submit dismisses the dev auto-connect report.
@@ -112,14 +184,17 @@ function PairingForm({
     if (pairing.code) {
       setHostInput(pairing.host);
       setCodeInput(pairing.code);
+      setPinnedKey(pairing.serverIdentityKey ?? null);
     } else {
       setHostInput(value);
+      setPinnedKey(null);
     }
     clearError();
   };
 
   const handleCodeChange = (value: string) => {
     setCodeInput(value);
+    setPinnedKey(null);
     clearError();
   };
 
@@ -149,9 +224,10 @@ function PairingForm({
 
     try {
       const pairingUrl = extractPairingUrlFromQrPayload(data);
-      const { host, code } = parsePairingUrl(pairingUrl);
+      const { host, code, serverIdentityKey } = parsePairingUrl(pairingUrl);
       setHostInput(host);
       setCodeInput(code);
+      setPinnedKey(serverIdentityKey ?? null);
       onChangeConnectionPairingUrl(pairingUrl);
       setScanComplete(true);
       setScannerLocked(false);
@@ -170,7 +246,7 @@ function PairingForm({
   };
 
   const handleSubmit = async () => {
-    const pairingUrl = buildPairingUrl(hostInput, codeInput);
+    const pairingUrl = buildPairingUrl(hostInput, codeInput, pinnedKey ?? undefined);
     setOwnAttempt(true);
     setSubmitError(null);
     setIsSubmitting(true);
@@ -283,6 +359,15 @@ function PairingForm({
                   : gt(
                       "For machines on your local network or tailnet. The machine keeps its own provider credentials.",
                     ))}
+            </Text>
+            <Text
+              accessibilityRole="text"
+              className={cn(
+                "px-4 text-sm leading-normal",
+                encryptionNote.encrypted ? "text-foreground-muted" : "text-warning-foreground",
+              )}
+            >
+              {encryptionNote.text}
             </Text>
           </View>
 
