@@ -145,6 +145,8 @@ messages to the board", "Read the board", "Listed board channels", and the "Trie
   open the tab, and none is offered without an active thread.
 - `apps/web/src/components/chat/ChecklistPanel.browser.test.tsx`: steps with their states, none,
   and a step completing live. `checklist.logic.test.ts`: the selection rule.
+- `apps/web/src/components/RightPanelTabs.checklist.browser.test.tsx`: an empty panel offers the
+  Checklist tab for a server thread, opened from the keyboard, and not otherwise.
 - `packages/shared/src/t3McpToolPresentation.test.ts` and
   `packages/client-runtime/src/t3ToolSummary.test.ts`: the three tools resolve and summarise.
 
