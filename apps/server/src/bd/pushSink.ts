@@ -261,13 +261,11 @@ export const make = Effect.gen(function* () {
       projectTitle: resolved.state.projectTitle,
       threadTitle: resolved.state.threadTitle,
     });
-    const registrations = yield* devices
-      .activeRegistrations()
-      .pipe(
-        Effect.catchTags({
-          PushDeviceError: (error) => deviceFailure(error).pipe(Effect.as(null)),
-        }),
-      );
+    const registrations = yield* devices.activeRegistrations().pipe(
+      Effect.catchTags({
+        PushDeviceError: (error) => deviceFailure(error).pipe(Effect.as(null)),
+      }),
+    );
     if (registrations === null) return;
     const own = registrations.filter(isOwnApp);
     const ios = own.filter((registration) => registration.platform === "ios");
