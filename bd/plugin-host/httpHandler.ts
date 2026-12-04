@@ -195,29 +195,15 @@ export async function handleBdPluginHttpRequest(
   }
 }
 
-const firstValue = (value: string | ReadonlyArray<string> | undefined) =>
-  (typeof value === "string" ? value : value?.[0])?.split(",")[0]?.trim();
-
-/**
- * The origin the browser used, for the frame's CSP folder source. Anything odd gives undefined,
- * and the CSP builder drops a folder it cannot write safely, so the panel's files are blocked.
- */
-export function requestOrigin(request: M3PluginHttpRequest): string | undefined {
-  const host = (
-    firstValue(request.headers["x-forwarded-host"]) ?? firstValue(request.headers.host)
-  )?.toLowerCase();
-  const proto = firstValue(request.headers["x-forwarded-proto"])?.toLowerCase() ?? "http";
-  if (!host || (proto !== "http" && proto !== "https")) return undefined;
-  return `${proto}://${host}`;
-}
-
 /**
  * `GET|POST /api/bd-plugin-frames/<id>/<token>/<path>`. No session: the token is the credential,
- * and it opens only that plugin's files or its helper.
+ * and it opens only that plugin's files or its helper. `origin` is the one the browser used; without
+ * it the panel's own folder is left out of its policy, so its files are blocked.
  */
 export async function handleBdPluginFrameRequest(
   host: BdPluginHost,
   request: M3PluginHttpRequest,
+  origin: string | undefined,
 ): Promise<M3PluginHttpResponse> {
   const prefix = "/api/bd-plugin-frames/";
   const pathname = new URL(request.url, "http://localhost").pathname;
@@ -231,13 +217,7 @@ export async function handleBdPluginFrameRequest(
   const slash = rest.indexOf("/");
   if (slash === -1) return notFound;
   try {
-    return await host.serveFrame(
-      id,
-      rest.slice(0, slash),
-      rest.slice(slash + 1),
-      request,
-      requestOrigin(request),
-    );
+    return await host.serveFrame(id, rest.slice(0, slash), rest.slice(slash + 1), request, origin);
   } catch {
     return notFound;
   }

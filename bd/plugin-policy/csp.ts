@@ -15,7 +15,7 @@ export interface PanelCspOptions {
 
 // Characters a CSP source may hold without breaking the policy's grammar. IPv6 hosts cannot appear
 // in a CSP source at all, so a panel served on one fails closed.
-const FOLDER = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?\/[A-Za-z0-9._~\/-]*\/$/;
+const FOLDER = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?\/[A-Za-z0-9._~/-]*\/$/;
 
 export function safeFolderSource(folder: string | undefined): string | undefined {
   return folder !== undefined && FOLDER.test(folder) && !folder.includes("/../")
