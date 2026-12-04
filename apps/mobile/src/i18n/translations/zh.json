@@ -2039,7 +2039,7 @@
   "44bbcfd33b751bd6": "地址",
   "42fd195574793f9e": "配对码",
   "51b31345c7bed6f0": "配对码",
-  "e1cb1c8599e84e26": "在 {environment} 的设置 → 共享与访问中或使用 `t3 auth pairing create` 创建配对码，然后在此输入。",
+  "02a6385d0e0f4de8": "在 {environment} 的设置 → 共享与访问中或使用 `bdcode auth pairing create` 创建配对码，然后在此输入。",
   "7d6f419f8ab7f779": "适用于本地网络或 tailnet 中的机器。该机器保留自己的提供方凭据。",
   "36f32bd159bdc0d1": "扫描二维码",
   "11fd02455d938901": "扫描 {command} 或桌面端“连接”设置中的二维码",

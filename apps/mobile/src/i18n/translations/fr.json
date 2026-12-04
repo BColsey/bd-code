@@ -2037,7 +2037,7 @@
   "44bbcfd33b751bd6": "Adresse",
   "42fd195574793f9e": "Code",
   "51b31345c7bed6f0": "Code d’appairage",
-  "e1cb1c8599e84e26": "Créez un code d’appairage sur {environment}, dans ses Paramètres → Partage et accès ou avec `t3 auth pairing create`, puis saisissez-le ici.",
+  "02a6385d0e0f4de8": "Créez un code d’appairage sur {environment}, dans ses Paramètres → Partage et accès ou avec `bdcode auth pairing create`, puis saisissez-le ici.",
   "7d6f419f8ab7f779": "Pour les machines de votre réseau local ou de votre tailnet. La machine garde ses propres identifiants de fournisseur.",
   "36f32bd159bdc0d1": "Scanner un code QR",
   "11fd02455d938901": "Scannez le code de {command} ou des paramètres Connexions du bureau",

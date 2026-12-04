@@ -2037,7 +2037,7 @@
   "44bbcfd33b751bd6": "Address",
   "42fd195574793f9e": "Code",
   "51b31345c7bed6f0": "Pairing code",
-  "e1cb1c8599e84e26": "Create a pairing code on {environment}, in its Settings → Sharing & access or with `t3 auth pairing create`, and enter it here.",
+  "02a6385d0e0f4de8": "Create a pairing code on {environment}, in its Settings → Sharing & access or with `bdcode auth pairing create`, and enter it here.",
   "7d6f419f8ab7f779": "For machines on your local network or tailnet. The machine keeps its own provider credentials.",
   "36f32bd159bdc0d1": "Scan QR code",
   "11fd02455d938901": "Scan the code from {command} or desktop Connections settings",
