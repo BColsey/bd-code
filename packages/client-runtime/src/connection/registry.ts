@@ -39,6 +39,7 @@ import { ConnectionBlockedError } from "./model.ts";
 import * as Persistence from "../platform/persistence.ts";
 import * as EnvironmentSupervisor from "./supervisor.ts";
 import * as ConnectionDriver from "./driver.ts";
+import { farewellBeforeRemoval } from "./sessionFarewell.ts";
 import * as ConnectionWakeups from "./wakeups.ts";
 import {
   PullRequestRoutingPermissions,
@@ -871,6 +872,11 @@ export const make = Effect.gen(function* () {
     }
     const entry = yield* getEntry(environmentId);
 
+    // The phone ends its push registration over the live session before the scope closes (J10).
+    yield* farewellBeforeRemoval(
+      environmentId,
+      (yield* SubscriptionRef.get(serviceScopes)).get(environmentId)?.supervisor,
+    );
     yield* pullRequestRoutingPermissions.forget(environmentId);
     yield* registrations.remove(environmentId);
     yield* Ref.update(persistedEnvironmentIds, (current) => {

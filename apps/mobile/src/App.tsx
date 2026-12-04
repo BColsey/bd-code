@@ -38,6 +38,10 @@ import {
   setAgentNotificationPathname,
 } from "./features/agent-awareness/notificationNavigation";
 import {
+  installPushRegistration,
+  notificationEnvironmentKnown,
+} from "./features/agent-awareness/pushRegistration";
+import {
   installAppShortcuts,
   republishAppShortcuts,
   recordAppShortcutNavigationState,
@@ -206,7 +210,10 @@ const appServiceDisposers = [
   installThreadOutboxDelivery(),
   installComposerAttachmentUploads(),
   startIncomingShareInbox(),
-  installAgentNotificationNavigation(linkToAppPath),
+  installAgentNotificationNavigation(linkToAppPath, {
+    isEnvironmentKnown: notificationEnvironmentKnown,
+  }),
+  installPushRegistration(),
   installAppShortcuts(linkToAppPath),
   installAppUpdateChecks(),
   installShowcaseCapture(rootPathnameFromState),
