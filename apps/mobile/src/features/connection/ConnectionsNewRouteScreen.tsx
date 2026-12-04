@@ -57,12 +57,12 @@ const NO_PRESENTATION_ATOM = Atom.make<EnvironmentPresentation | null>(null);
 /** What the form says about encryption: a link's key, the saved environment's key, or none. */
 export function pairingEncryptionNote(
   input: {
-    readonly key: string | null;
+    readonly key: string | undefined;
     readonly saved: { readonly label: string; readonly key: string } | null;
   },
   resolve: MessageResolver = m,
 ): { readonly encrypted: boolean; readonly text: string } {
-  if (input.key !== null) {
+  if (input.key !== undefined) {
     const fingerprint = pinnedKeyFingerprint(input.key);
     return {
       encrypted: true,
@@ -133,21 +133,19 @@ function PairingForm({
   const [codeInput, setCodeInput] = useState(initialPairing.code);
   // The host key the link carried. It rides with the form until an address or code is typed over
   // it, since the key belongs to that link and not to what the user types instead.
-  const [pinnedKey, setPinnedKey] = useState<string | null>(
-    initialPairing.serverIdentityKey ?? null,
-  );
+  const [pinnedKey, setPinnedKey] = useState<string | undefined>(initialPairing.serverIdentityKey);
   const routePresentation = useAtomValue(
     routeFor === undefined
       ? NO_PRESENTATION_ATOM
       : environmentPresentations.presentationAtom(routeFor),
   );
   const savedKey =
-    routePresentation === null ? null : (savedServerIdentityKey(routePresentation.entry) ?? null);
+    routePresentation === null ? undefined : savedServerIdentityKey(routePresentation.entry);
   const encryptionNote = pairingEncryptionNote(
     {
       key: pinnedKey,
       saved:
-        savedKey === null || routePresentation === null
+        savedKey === undefined || routePresentation === null
           ? null
           : { label: routePresentation.entry.target.label, key: savedKey },
     },
@@ -184,17 +182,17 @@ function PairingForm({
     if (pairing.code) {
       setHostInput(pairing.host);
       setCodeInput(pairing.code);
-      setPinnedKey(pairing.serverIdentityKey ?? null);
+      setPinnedKey(pairing.serverIdentityKey);
     } else {
       setHostInput(value);
-      setPinnedKey(null);
+      setPinnedKey(undefined);
     }
     clearError();
   };
 
   const handleCodeChange = (value: string) => {
     setCodeInput(value);
-    setPinnedKey(null);
+    setPinnedKey(undefined);
     clearError();
   };
 
@@ -227,7 +225,7 @@ function PairingForm({
       const { host, code, serverIdentityKey } = parsePairingUrl(pairingUrl);
       setHostInput(host);
       setCodeInput(code);
-      setPinnedKey(serverIdentityKey ?? null);
+      setPinnedKey(serverIdentityKey);
       onChangeConnectionPairingUrl(pairingUrl);
       setScanComplete(true);
       setScannerLocked(false);
@@ -246,7 +244,7 @@ function PairingForm({
   };
 
   const handleSubmit = async () => {
-    const pairingUrl = buildPairingUrl(hostInput, codeInput, pinnedKey ?? undefined);
+    const pairingUrl = buildPairingUrl(hostInput, codeInput, pinnedKey);
     setOwnAttempt(true);
     setSubmitError(null);
     setIsSubmitting(true);

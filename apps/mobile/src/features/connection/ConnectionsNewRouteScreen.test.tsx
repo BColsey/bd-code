@@ -241,12 +241,12 @@ it("names the key in use: the link's, with the fingerprint the host shows, the s
   expect(pairingEncryptionNote({ key: "not-a-key", saved: null }).text).toBe(
     "Encrypted end to end with the key in this link.",
   );
-  const saved = pairingEncryptionNote({ key: null, saved: { label: "Mac", key: "k" } });
+  const saved = pairingEncryptionNote({ key: undefined, saved: { label: "Mac", key: "k" } });
   expect(saved).toEqual({
     encrypted: true,
     text: "Encrypted end to end with the key already saved for Mac.",
   });
-  const none = pairingEncryptionNote({ key: null, saved: null });
+  const none = pairingEncryptionNote({ key: undefined, saved: null });
   expect(none.encrypted).toBe(false);
   expect(none.text).toContain("Not encrypted.");
 });
