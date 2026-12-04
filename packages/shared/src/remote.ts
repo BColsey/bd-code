@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
 
+import { isAppLinkProtocol } from "./appLinks.ts";
+import { APP_LINK_SCHEME } from "./appLinkSchemes.ts";
 import { parseUrl } from "./url.ts";
 
 const PAIRING_TOKEN_PARAM = "token";
@@ -7,7 +9,6 @@ const PAIRING_SERVER_KEY_PARAM = "pk";
 const HOSTED_PAIRING_HOST_PARAM = "host";
 const HOSTED_PAIRING_LABEL_PARAM = "label";
 const PAIRING_APP_LINK_PARAM = "pairingUrl";
-const APP_LINK_PROTOCOL = /^t3code(?:-[a-z]+)?:$/;
 const SUPPORTED_REMOTE_BACKEND_PROTOCOLS = new Set(["http:", "https:", "ws:", "wss:"]);
 
 export const readHashParams = (url: URL): URLSearchParams =>
@@ -177,7 +178,7 @@ export const setPairingTokenOnUrl = (url: URL, credential: string): URL => {
 };
 
 /** The server's pinned E2EE identity key carried beside the pairing token. */
-const getPairingServerKeyFromUrl = (url: URL): string | null => {
+export const getPairingServerKeyFromUrl = (url: URL): string | null => {
   const hashKey = readHashParams(url).get(PAIRING_SERVER_KEY_PARAM)?.trim() ?? "";
   if (hashKey.length > 0) return hashKey;
   const searchKey = url.searchParams.get(PAIRING_SERVER_KEY_PARAM)?.trim() ?? "";
@@ -209,23 +210,28 @@ export const readHostedPairingRequest = (url: URL): HostedPairingRequest | null 
   };
 };
 
-/** Wraps a pairing URL in the `t3code://pair` link that desktop opens and mobile scans. */
+/** Wraps a pairing URL in the app link (`<scheme>://pair`) that desktop opens and mobile scans. */
 export const buildPairingAppLink = (pairingUrl: string): string =>
-  `t3code://pair?${new URLSearchParams([[PAIRING_APP_LINK_PARAM, pairingUrl]])}`;
+  `${APP_LINK_SCHEME}://pair?${new URLSearchParams([[PAIRING_APP_LINK_PARAM, pairingUrl]])}`;
 
-/** Reads the pairing URL from a `t3code://pair` link on any app channel scheme. */
+/** Reads the pairing URL from a `pair` app link on any of this app's channel schemes, and nothing else. */
 export const readPairingAppLink = (value: string): string | null => {
   const url = parseUrl(value);
   if (!url) return null;
-  if (!APP_LINK_PROTOCOL.test(url.protocol) || url.host !== "pair") return null;
+  if (!isAppLinkProtocol(url.protocol) || url.host !== "pair") return null;
   if (url.pathname !== "" && url.pathname !== "/") return null;
   return url.searchParams.get(PAIRING_APP_LINK_PARAM)?.trim() || null;
 };
 
+/**
+ * A typed address and code carry no key of their own, so a caller that kept one from an earlier
+ * link (or from the saved environment) may name it; a link's own key always wins.
+ */
 export const resolveRemotePairingTarget = (input: {
   readonly pairingUrl?: string;
   readonly host?: string;
   readonly pairingCode?: string;
+  readonly serverIdentityKey?: string;
 }): ResolvedRemotePairingTarget => {
   const pairingUrl = input.pairingUrl?.trim() ?? "";
   if (pairingUrl.length > 0) {
@@ -280,9 +286,11 @@ export const resolveRemotePairingTarget = (input: {
     throw new RemotePairingCodeMissingError({ host: normalizedHost.host });
   }
 
+  const serverIdentityKey = input.serverIdentityKey?.trim() ?? "";
   return {
     credential: pairingCode,
     httpBaseUrl: toHttpBaseUrl(normalizedHost),
     wsBaseUrl: toWsBaseUrl(normalizedHost),
+    ...(serverIdentityKey ? { serverIdentityKey } : {}),
   };
 };

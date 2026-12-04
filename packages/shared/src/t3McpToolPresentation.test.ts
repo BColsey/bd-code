@@ -70,4 +70,16 @@ describe("resolveT3McpSummaryAction", () => {
     );
     expect(resolveT3McpSummaryAction("delegate_task", { task: "x" })).toBe("delegate");
   });
+
+  it("names the worker board tools instead of their raw MCP names", () => {
+    expect(resolveT3McpToolPresentation("mcp__t3-code__board_post")).toEqual({
+      displayName: "Post to the board",
+      logo: "t3-code",
+    });
+    expect(resolveT3McpToolPresentation("board_read")?.displayName).toBe("Read the board");
+    expect(resolveT3McpToolPresentation("BD Code board_channels")?.displayName).toBe(
+      "List board channels",
+    );
+    expect(resolveT3McpSummaryAction("board_post", {})).toBe("board-post");
+  });
 });

@@ -4,13 +4,27 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./cutover/common": "./cutover/common.ts",
+    "./cutover/cutover": "./cutover/cutover.ts",
+    "./cutover/rehearse": "./cutover/rehearse.ts",
+    "./cutover/rollback": "./cutover/rollback.ts",
     "./plugin-compiler": "./plugin-compiler/index.ts",
     "./plugin-host/BdPluginHost": "./plugin-host/BdPluginHost.ts",
     "./plugin-host/httpHandler": "./plugin-host/httpHandler.ts",
     "./plugin-policy/csp": "./plugin-policy/csp.ts",
     "./plugin-policy/manifest": "./plugin-policy/manifest.ts",
     "./plugin-policy/permissions": "./plugin-policy/permissions.ts",
-    "./rebrand/identity": "./rebrand/identity.ts"
+    "./push/alertPolicy": "./push/alertPolicy.ts",
+    "./push/apns": "./push/apns.ts",
+    "./push/credentials": "./push/credentials.ts",
+    "./push/devices": "./push/devices.ts",
+    "./push/fcm": "./push/fcm.ts",
+    "./push/payload": "./push/payload.ts",
+    "./push/testing": "./push/testing.ts",
+    "./rebrand/identity": "./rebrand/identity.ts",
+    "./trace/TraceLog": "./trace/TraceLog.ts",
+    "./trace/read": "./trace/read.ts",
+    "./trace/records": "./trace/records.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",
@@ -21,7 +35,10 @@
     "rebrand": "node rebrand/rebrand.ts"
   },
   "dependencies": {
+    "@effect/platform-node": "catalog:",
     "@noble/hashes": "catalog:",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/shared": "workspace:*",
     "effect": "catalog:",
     "hast-util-to-html": "^9.0.5",
     "rehype-sanitize": "catalog:",
@@ -33,7 +50,6 @@
     "yaml": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",

@@ -21,19 +21,28 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import { createModelSelection, modelFallbackChainKey } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import { TestClock } from "effect/testing";
 
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as EffectWorker from "./EffectWorker.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProviderCooldown from "./ProviderCooldown.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
+import * as ProjectionStore from "./ProjectionStore.ts";
+import * as ThreadManagementService from "./ThreadManagementService.ts";
+import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as Scheduler from "../scheduling/Scheduler.ts";
+import * as ServerSettingsService from "../serverSettings.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
 
 const PRIMARY = ProviderInstanceId.make("fallback-primary");
 const SECONDARY = ProviderInstanceId.make("fallback-secondary");
@@ -300,13 +309,18 @@ interface ScenarioInput<R = never> {
   readonly automaticRuns: number;
   readonly available?: ReadonlySet<ProviderInstanceId>;
   readonly plainFollowup?: boolean;
-  readonly retrySettings?: Pick<ServerSettings, "rateLimitRetries" | "rateLimitMaxWaitSeconds">;
+  readonly retrySettings?: Pick<ServerSettings, "rateLimitRetries" | "rateLimitMaxWaitSeconds"> &
+    Partial<Pick<ServerSettings, "autoResumeLimitedThreads" | "snoozeLimitedThreads">>;
+  /** Runs the usage-limit recovery sweep, as the app does, on the settings above. */
+  readonly usageLimitRecovery?: boolean;
   readonly exercise?: (input: {
     readonly orchestrator: Orchestrator.OrchestratorV2["Service"];
     readonly worker: EffectWorker.OrchestrationEffectWorkerV2["Service"];
     readonly cooldown: ProviderCooldown.ProviderCooldown["Service"];
     readonly threadId: ThreadId;
     readonly projectId: ProjectId;
+    /** One sweep of the usage-limit recovery worker; present when `usageLimitRecovery` is set. */
+    readonly sweep: Effect.Effect<void, EffectWorker.OrchestrationEffectWorkerError> | undefined;
   }) => Effect.Effect<
     void,
     Orchestrator.OrchestratorV2Error | EffectWorker.OrchestrationEffectWorkerError,
@@ -322,7 +336,7 @@ const runScenario = <R = never>(input: ScenarioInput<R>) =>
     const registry = ProviderAdapterRegistry.layerFromAdapters(
       input.adapters.map((adapter) => makeTestAdapter(adapter)),
     );
-    const layer = ProviderReplayHarness.layerWithRegistry(
+    const layerRuntime = ProviderReplayHarness.layerWithRegistry(
       {
         name: `turn-failover-${input.name}`,
         runtimePolicyOverride: {
@@ -344,10 +358,64 @@ const runScenario = <R = never>(input: ScenarioInput<R>) =>
         ),
       },
     );
+    const sweeps = new Map<string, Effect.Effect<void>>();
+    // The sweep dispatches through the real thread management, which refuses an instance the
+    // settings do not enable; the harness's own dispatches never go through that check.
+    const layerSweepSettings = ServerSettingsService.layerTest({
+      autoResumeLimitedThreads: input.retrySettings?.autoResumeLimitedThreads ?? false,
+      snoozeLimitedThreads: input.retrySettings?.snoozeLimitedThreads ?? false,
+      providerInstances: Object.fromEntries(
+        input.adapters.map((adapter) => [
+          adapter.instanceId,
+          { driver: adapter.driver, enabled: true },
+        ]),
+      ),
+    });
+    const layer =
+      input.usageLimitRecovery === true
+        ? Layer.provideMerge(
+            UsageLimitRecoveryWorker.layer.pipe(
+              Layer.provide(
+                Layer.mergeAll(
+                  Layer.succeed(Scheduler.Scheduler, {
+                    register: <E, R>(name: string, work: Effect.Effect<void, E, R>) =>
+                      Effect.gen(function* () {
+                        const context = yield* Effect.context<R>();
+                        sweeps.set(name, work.pipe(Effect.provideContext(context), Effect.orDie));
+                      }),
+                  }),
+                  // One settings instance for the sweep and for the dispatch it sends.
+                  layerSweepSettings,
+                  // The runtime's projection store and database, through layer memoization.
+                  ProjectionStore.layer.pipe(Layer.provide(SqlitePersistence.layerMemory)),
+                  ThreadManagementService.layer.pipe(
+                    Layer.provide(
+                      Layer.mergeAll(
+                        layerRuntime,
+                        layerSweepSettings,
+                        CommandReceiptStore.layer.pipe(
+                          Layer.provide(SqlitePersistence.layerMemory),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            layerRuntime,
+          )
+        : layerRuntime;
     return yield* Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
       const cooldown = yield* ProviderCooldown.ProviderCooldown;
+      const sweep =
+        sweeps.size === 0
+          ? undefined
+          : Effect.andThen(
+              Effect.suspend(() => sweeps.get("usage-limit-recovery")!),
+              worker.drain(),
+            );
       yield* orchestrator.dispatch({
         type: "thread.create",
         commandId: CommandId.make(`create:${input.name}`),
@@ -386,7 +454,7 @@ const runScenario = <R = never>(input: ScenarioInput<R>) =>
         creationSource: "web",
       });
       if (input.exercise !== undefined) {
-        yield* input.exercise({ orchestrator, worker, cooldown, threadId, projectId });
+        yield* input.exercise({ orchestrator, worker, cooldown, threadId, projectId, sweep });
       }
       for (let ordinal = 1; ordinal <= input.automaticRuns; ordinal++) {
         yield* waitForRun(ordinal);
@@ -699,6 +767,62 @@ describe("orchestration v2 turn failover", () => {
       assert.equal(projection.runs[1]?.failover?.attempt, 1);
     }),
   );
+
+  it.effect("ignores a failover marker a client sends with its own message", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const projection = yield* runScenario({
+        name: "client-marker",
+        chain: [FALLBACK_MODEL],
+        automaticRuns: 0,
+        adapters: [
+          {
+            instanceId: PRIMARY,
+            driver: REPLAY_DRIVER,
+            capabilities: CodexProviderCapabilitiesV2,
+            capturedTurns: captured,
+          },
+        ],
+        exercise: ({ orchestrator, worker, threadId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* settledRun(orchestrator, threadId, 1);
+            const first = (yield* orchestrator.getThreadProjection(threadId)).runs[0]!;
+            yield* orchestrator.dispatch({
+              type: "message.dispatch",
+              commandId: CommandId.make("message:client-marker-again"),
+              threadId,
+              messageId: MessageId.make("message:client-marker-again"),
+              text: "Again.",
+              attachments: [],
+              modelSelection: PRIMARY_MODEL,
+              dispatchMode: { type: "start_immediately" },
+              createdBy: "user",
+              creationSource: "web",
+              failover: {
+                attempt: 0,
+                maxAttempts: 1,
+                rootSelection: PRIMARY_MODEL,
+                fromModelSelection: PRIMARY_MODEL,
+                mode: "switch_model_in_session",
+                reason: "was overloaded",
+                ofRunId: first.id,
+              },
+            });
+            yield* worker.drain();
+            yield* settledRun(orchestrator, threadId, 2);
+          }),
+      });
+      // Had the marker been honoured, the dispatch would have been superseded, not run.
+      assert.lengthOf(projection.runs, 2);
+      assert.isUndefined(projection.runs[1]?.failover);
+      assert.deepEqual(projection.runs[1]?.modelSelection, PRIMARY_MODEL);
+      assert.lengthOf(
+        projection.turnItems.filter((item) => item.type === "user_message"),
+        2,
+      );
+    }),
+  );
 });
 
 const scheduledRun = (
@@ -728,6 +852,25 @@ const settledRun = (
           event.type === "run.updated" &&
           event.payload.ordinal === ordinal &&
           ["completed", "failed", "interrupted", "cancelled"].includes(event.payload.status),
+      ),
+      Stream.runHead,
+    );
+
+// A retried run's closing notice is written by a detached hook after its terminal, so the
+// notice's own persisted event is what marks the milestone.
+const noticed = (
+  orchestrator: Orchestrator.OrchestratorV2["Service"],
+  threadId: ThreadId,
+  title: string,
+) =>
+  orchestrator
+    .streamStoredEventsFrom({ threadId, afterSequence: 0, eventType: "turn-item.updated" })
+    .pipe(
+      Stream.filter(
+        ({ event }) =>
+          event.type === "turn-item.updated" &&
+          event.payload.type === "system_notice" &&
+          event.payload.title === title,
       ),
       Stream.runHead,
     );
@@ -787,6 +930,7 @@ describe("orchestration v2 rate-limit retries", () => {
             yield* TestClock.adjust("3 seconds");
             yield* worker.drain();
             yield* settledRun(orchestrator, threadId, 2);
+            yield* noticed(orchestrator, threadId, "Provider recovered");
           }),
       });
       assert.lengthOf(yield* Ref.get(captured), 2);
@@ -800,6 +944,25 @@ describe("orchestration v2 rate-limit retries", () => {
       );
       assert.isFalse(
         projection.turnItems.some((item) => item.type === "error" && item.status === "running"),
+      );
+      // One notice per attempt, then one that says the turn ran.
+      assert.isTrue(
+        projection.turnItems.some(
+          (item) =>
+            item.type === "system_notice" &&
+            item.title === "Retrying rate-limited request" &&
+            /^fallback-primary rate-limited the request\. Retrying in \d+ s \(1 of 1\)\.$/u.test(
+              item.message,
+            ),
+        ),
+      );
+      assert.isTrue(
+        projection.turnItems.some(
+          (item) =>
+            item.type === "system_notice" &&
+            item.title === "Provider recovered" &&
+            item.message === "fallback-primary accepted the retried request.",
+        ),
       );
     }),
   );
@@ -889,7 +1052,11 @@ describe("orchestration v2 rate-limit retries", () => {
             assert.equal(waiting.runs[0]?.status, "starting");
             assert.isTrue(
               waiting.turnItems.some(
-                (item) => item.type === "system_notice" && item.message.startsWith("Waiting for"),
+                (item) =>
+                  item.type === "system_notice" &&
+                  /^Waiting for fallback-primary: rate-limited, retrying at \d{2}:\d{2}:\d{2} UTC\.$/u.test(
+                    item.message,
+                  ),
               ),
             );
             yield* worker.drain();
@@ -1072,6 +1239,7 @@ describe("orchestration v2 rate-limit retries", () => {
             yield* TestClock.adjust("3 seconds");
             yield* worker.drain();
             yield* settledRun(orchestrator, threadId, 2);
+            yield* noticed(orchestrator, threadId, "Provider retry failed");
           }),
       });
       assert.lengthOf(projection.runs, 2);
@@ -1081,6 +1249,251 @@ describe("orchestration v2 rate-limit retries", () => {
           (item) => item.type === "error" && item.failure.class === "permission_error",
         ),
       );
+      assert.isTrue(
+        projection.turnItems.some(
+          (item) =>
+            item.type === "system_notice" &&
+            item.title === "Provider retry failed" &&
+            item.message === "The retried request failed; no further rate-limit retries will run.",
+        ),
+      );
+    }),
+  );
+
+  it.effect("does not retry after work was produced", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const projection = yield* runScenario({
+        name: "retry-produced-work",
+        chain: [],
+        automaticRuns: 1,
+        retrySettings,
+        adapters: [{ ...retryAdapter(captured), workOnFailureRunOrdinals: new Set([1]) }],
+      });
+      assert.lengthOf(projection.runs, 1);
+      assert.lengthOf(yield* Ref.get(captured), 1);
+      assert.isFalse(
+        projection.turnItems.some(
+          (item) => item.type === "system_notice" && item.title === "Retrying rate-limited request",
+        ),
+      );
+    }),
+  );
+
+  it.effect("fails over at once when the reset is beyond the budget", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const reset = DateTime.add(yield* DateTime.now, { seconds: 600 });
+      const projection = yield* runScenario({
+        name: "retry-beyond-budget",
+        chain: [FALLBACK_MODEL],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [
+          {
+            ...retryAdapter(captured),
+            failure: makeProviderFailure({
+              class: "usage_limit",
+              message: "HTTP 429",
+              resetAt: DateTime.formatIso(reset),
+            }),
+          },
+        ],
+        exercise: ({ orchestrator, worker, threadId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* scheduledRun(orchestrator, threadId, 2);
+            const pending = yield* orchestrator.getThreadProjection(threadId);
+            const second = pending.runs.find((run) => run.ordinal === 2)!;
+            assert.isUndefined(second.retry);
+            assert.equal(second.failover?.attempt, 0);
+            assert.deepEqual(second.modelSelection, FALLBACK_MODEL);
+            assert.isFalse(
+              pending.turnItems.some((item) => item.type === "error" && item.retry !== undefined),
+            );
+            // The fallback runs on the cooling instance, so it waits out the one backoff.
+            yield* TestClock.adjust("3 seconds");
+            yield* worker.drain();
+            yield* settledRun(orchestrator, threadId, 2);
+          }),
+      });
+      assert.equal(projection.runs[1]?.status, "completed");
+      assert.lengthOf(yield* Ref.get(captured), 2);
+    }),
+  );
+
+  it.effect("leaves the failure standing when the retries and the chain are exhausted", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const projection = yield* runScenario({
+        name: "retry-exhausted",
+        chain: [],
+        automaticRuns: 0,
+        retrySettings,
+        adapters: [{ ...retryAdapter(captured), failedRunOrdinals: new Set([1, 2]) }],
+        exercise: ({ orchestrator, worker, threadId }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* scheduledRun(orchestrator, threadId, 2);
+            yield* TestClock.adjust("3 seconds");
+            yield* worker.drain();
+            yield* settledRun(orchestrator, threadId, 2);
+            yield* noticed(orchestrator, threadId, "Provider retry failed");
+          }),
+      });
+      assert.lengthOf(projection.runs, 2);
+      assert.equal(projection.runs[1]?.status, "failed");
+      const error = projection.turnItems.findLast((item) => item.type === "error");
+      assert.equal(error?.type === "error" ? error.failure.message : null, rateLimit.message);
+      assert.isTrue(
+        projection.turnItems.some(
+          (item) =>
+            item.type === "system_notice" &&
+            item.title === "Provider retry failed" &&
+            item.message ===
+              "The rate-limit retry budget is exhausted and no fallback model is available.",
+        ),
+      );
+    }),
+  );
+
+  it.effect("a usage limit is acted on by one mechanism only", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      // Decision 4 of bd/specs/rate-limit-backoff.md: within the budget recovery owns the failure
+      // when it is on, and the retry owns it when it is off; beyond the budget only recovery waits.
+      const cases: ReadonlyArray<{
+        readonly name: string;
+        readonly resetInSeconds: number;
+        readonly autoResume: boolean;
+        readonly chain: ReadonlyArray<ModelSelection>;
+        readonly retried: boolean;
+      }> = [
+        {
+          name: "recovery-owned",
+          resetInSeconds: 10,
+          autoResume: true,
+          chain: [FALLBACK_MODEL],
+          retried: false,
+        },
+        { name: "retry-owned", resetInSeconds: 10, autoResume: false, chain: [], retried: true },
+        { name: "beyond-budget", resetInSeconds: 600, autoResume: true, chain: [], retried: false },
+      ];
+      for (const testCase of cases) {
+        const reset = DateTime.add(yield* DateTime.now, { seconds: testCase.resetInSeconds });
+        const projection = yield* runScenario({
+          name: testCase.name,
+          chain: testCase.chain,
+          automaticRuns: 0,
+          retrySettings: { ...retrySettings, autoResumeLimitedThreads: testCase.autoResume },
+          usageLimitRecovery: true,
+          adapters: [
+            {
+              ...retryAdapter(captured),
+              failure: makeProviderFailure({
+                class: "usage_limit",
+                message: "Plan limit.",
+                resetAt: DateTime.formatIso(reset),
+              }),
+            },
+          ],
+          exercise: ({ orchestrator, worker, threadId, sweep }) =>
+            Effect.gen(function* () {
+              yield* worker.drain();
+              yield* settledRun(orchestrator, threadId, 1);
+              if (testCase.retried) yield* scheduledRun(orchestrator, threadId, 2);
+              yield* sweep!;
+              const armed = yield* orchestrator.getThreadProjection(threadId);
+              assert.equal(
+                armed.thread.limitRecovery?.runId === armed.runs[0]!.id,
+                testCase.autoResume,
+              );
+              yield* TestClock.adjust(Duration.seconds(testCase.resetInSeconds));
+              yield* sweep!;
+              yield* settledRun(orchestrator, threadId, 2);
+            }),
+        });
+        assert.lengthOf(projection.runs, 2);
+        assert.equal(projection.runs[1]?.retry?.attempt, testCase.retried ? 1 : undefined);
+        assert.isUndefined(projection.runs[1]?.failover);
+        assert.deepEqual(projection.runs[1]?.modelSelection, PRIMARY_MODEL);
+        assert.deepEqual(
+          projection.messages.flatMap((message) => (message.role === "user" ? [message.text] : [])),
+          testCase.retried ? ["Do the work."] : ["Do the work.", "Continue where you left off."],
+        );
+        assert.equal(
+          projection.turnItems.some(
+            (item) =>
+              item.type === "system_notice" && item.title === "Retrying rate-limited request",
+          ),
+          testCase.retried,
+        );
+        assert.isFalse(
+          projection.turnItems.some(
+            (item) =>
+              item.type === "system_notice" &&
+              (item.title === "Retrying with a fallback model" ||
+                item.title === "Moving to a fallback model"),
+          ),
+        );
+      }
+    }),
+  );
+
+  it.effect("a retried run that meets a usage limit recovery owns ends the schedule", () =>
+    Effect.gen(function* () {
+      const captured = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      // The retry of run 1 starts within 3 s and fails at once; its reset is 10 s later, within
+      // the 120 s budget counted from the first failure.
+      const reset = DateTime.add(yield* DateTime.now, { seconds: 13 });
+      const projection = yield* runScenario({
+        name: "retry-then-recovery",
+        chain: [FALLBACK_MODEL],
+        automaticRuns: 0,
+        retrySettings: { ...retrySettings, autoResumeLimitedThreads: true },
+        usageLimitRecovery: true,
+        adapters: [
+          {
+            ...retryAdapter(captured),
+            failuresByRunOrdinal: new Map([
+              [1, rateLimit],
+              [
+                2,
+                makeProviderFailure({
+                  class: "usage_limit",
+                  message: "Plan limit.",
+                  resetAt: DateTime.formatIso(reset),
+                }),
+              ],
+            ]),
+          },
+        ],
+        exercise: ({ orchestrator, worker, threadId, sweep }) =>
+          Effect.gen(function* () {
+            yield* worker.drain();
+            yield* scheduledRun(orchestrator, threadId, 2);
+            yield* TestClock.adjust("3 seconds");
+            yield* worker.drain();
+            yield* settledRun(orchestrator, threadId, 2);
+            yield* noticed(orchestrator, threadId, "Provider retry failed");
+            yield* sweep!;
+            const armed = yield* orchestrator.getThreadProjection(threadId);
+            assert.lengthOf(armed.runs, 2);
+            assert.equal(armed.thread.limitRecovery?.runId, armed.runs[1]!.id);
+            yield* TestClock.adjust("10 seconds");
+            yield* sweep!;
+            yield* settledRun(orchestrator, threadId, 3);
+          }),
+      });
+      assert.lengthOf(projection.runs, 3);
+      assert.isUndefined(projection.runs[2]?.retry);
+      assert.isUndefined(projection.runs[2]?.failover);
+      assert.deepEqual(projection.runs[2]?.modelSelection, PRIMARY_MODEL);
+      assert.deepEqual(
+        projection.messages.flatMap((message) => (message.role === "user" ? [message.text] : [])),
+        ["Do the work.", "Continue where you left off."],
+      );
+      assert.lengthOf(yield* Ref.get(captured), 3);
     }),
   );
 });

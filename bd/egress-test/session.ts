@@ -18,6 +18,8 @@ import {
   readAllowList,
   render,
   type Setting,
+  SETTING_NAMES,
+  stateLabel,
 } from "./analyze.ts";
 import { ALLOWED_VARIABLE, LOG_VARIABLE } from "./hook.mjs";
 import { startProxy } from "./proxy.ts";
@@ -25,21 +27,32 @@ import { startProxy } from "./proxy.ts";
 /**
  * The scripted session of the egress test (bd/specs/egress-test.md): the scenario harness runs
  * `scripts/scenarios/egress-session.e2e.ts` with the hook in every Node process and the browser
- * behind the recording proxy, once with Provider update checks on and once off, and the logs are
- * analysed after the harness stopped the app.
+ * behind the recording proxy, once with every setting off and once with each setting on, and the
+ * logs are analysed after the harness stopped the app.
  */
 export const Environment = Context.Reference<Readonly<Record<string, string | undefined>>>(
   "@bdcode/kit/egress-test/Environment",
   { defaultValue: () => process.env },
 );
 
-/** Read by `prepareHome` in `scripts/scenarios/start-app.ts`, which turns the setting off before the server starts. */
+/** The setting the run has on, read by the egress scenario, which hands it to the analyzer. */
 export const SETTING_VARIABLE = "BD_EGRESS_SETTING";
+/**
+ * Every setting's value for the run, as JSON. `prepareHome` in `scripts/scenarios/start-app.ts`
+ * writes them into settings.json before the server starts, so the app runs in the same setting.
+ */
+export const SETTINGS_VARIABLE = "BD_EGRESS_SETTINGS";
 /** Where the browser sends its traffic; the scenario reads it, the app never does. */
 export const PROXY_VARIABLE = "BD_EGRESS_PROXY";
 export const PROXY_LOG_VARIABLE = "BD_EGRESS_PROXY_LOG";
 /** The names e2e passes from this process's environment to the app it starts. */
-const INHERITED = [LOG_VARIABLE, ALLOWED_VARIABLE, "NODE_OPTIONS", SETTING_VARIABLE];
+const INHERITED = [
+  LOG_VARIABLE,
+  ALLOWED_VARIABLE,
+  "NODE_OPTIONS",
+  SETTING_VARIABLE,
+  SETTINGS_VARIABLE,
+];
 const SCENARIO = "scenarios/egress-session.e2e.ts";
 
 /** Entry scripts the session expects the hook to reach; a missing one means the hook did not get there. */
@@ -57,6 +70,11 @@ export interface SessionResult {
   /** Processes the hook did not reach, by name. */
   readonly unreachable: ReadonlyArray<string>;
 }
+
+const encodeSettingsJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+/** What the app's settings.json gets for a run, as JSON: the setting it has on, every other one off. */
+export const settingsJson = (setting: Setting): string =>
+  encodeSettingsJson(Object.fromEntries(SETTING_NAMES.map((name) => [name, name === setting])));
 
 export const session = Effect.fn("egress.session")(function* (input: {
   readonly setting: Setting;
@@ -103,6 +121,7 @@ export const session = Effect.fn("egress.session")(function* (input: {
           [LOG_VARIABLE]: hookLog,
           [ALLOWED_VARIABLE]: allowed.join(","),
           [SETTING_VARIABLE]: input.setting,
+          [SETTINGS_VARIABLE]: settingsJson(input.setting),
           [PROXY_VARIABLE]: proxy.url,
           [PROXY_LOG_VARIABLE]: proxyLog,
           T3_SCENARIO_INHERIT_ENV: INHERITED.join(","),
@@ -145,8 +164,7 @@ const verdict = (result: SessionResult): string => {
 export const report = (results: ReadonlyArray<SessionResult>): string =>
   results
     .map(
-      (result) =>
-        `Provider update checks ${result.setting}: ${verdict(result)} (logs in ${result.directory})`,
+      (result) => `${stateLabel(result.setting)}: ${verdict(result)} (logs in ${result.directory})`,
     )
     .join("\n");
 
@@ -155,14 +173,16 @@ export class EgressSessionFailed extends Schema.TaggedError<EgressSessionFailed>
   { message: Schema.String },
 ) {}
 
+const ALL = "all" as const;
+
 const sessionCommand = Command.make(
   "egress",
   {
-    setting: Flag.Literals("setting", ["on", "off", "both"]).pipe(
+    setting: Flag.Literals("setting", ["off", ...SETTING_NAMES, ALL]).pipe(
       Flag.withDescription(
-        "Run the session with Provider update checks on, off, or both (default).",
+        "Run the session with every setting off, with one setting on, or all of these (default).",
       ),
-      Flag.withDefault("both" as const),
+      Flag.withDefault(ALL),
     ),
     "log-dir": Flag.optional(
       Flag.String("log-dir").pipe(
@@ -177,11 +197,12 @@ const sessionCommand = Command.make(
       const root = yield* checkoutRoot;
       const path = yield* Path.Path;
       const directory = logDir._tag === "Some" ? logDir.value : path.join(root, ".t3", "egress");
-      const settings: ReadonlyArray<Setting> = setting === "both" ? ["on", "off"] : [setting];
+      const settings: ReadonlyArray<Setting> =
+        setting === ALL ? ["off", ...SETTING_NAMES] : [setting];
       const results: Array<SessionResult> = [];
       for (const each of settings) {
         const result = yield* session({ setting: each, directory });
-        yield* Console.log(`\n=== Provider update checks ${each}: ${verdict(result)} ===`);
+        yield* Console.log(`\n=== ${stateLabel(each)}: ${verdict(result)} ===`);
         yield* Console.log(render(result.analysis, { root }));
         results.push(result);
       }

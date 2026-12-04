@@ -1,0 +1,370 @@
+#!/usr/bin/env node
+/**
+ * Phase 2 of the release-1 cutover (bd/specs/release-1-cutover.md): copy a live install into a
+ * scratch home with the installed `bdcode`, start BD Code there on a loopback port, report, and
+ * stop the server it started. Nothing under the source is changed.
+ * See docs/operations/04_cutover-from-t3-code.md.
+ */
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as NetService from "@t3tools/shared/Net";
+import * as Layer from "effect/Layer";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as Clock from "effect/Clock";
+import * as Console from "effect/Console";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
+import { Command, Flag } from "effect/cli";
+
+import { BD_IDENTITY } from "../rebrand/identity.ts";
+import {
+  awaitServerReady,
+  canonicalPath,
+  checkDiskSpace,
+  countFiles,
+  createScratchHome,
+  databaseCounts,
+  CutoverRefusedError,
+  DEFAULT_GROWTH_FRACTION,
+  disableScheduledTasks,
+  expandHome,
+  formatCommand,
+  formatGB,
+  protectedHomes,
+  removeScratchHome,
+  resolveNewHome,
+  runProcess,
+  RUNTIME_STATE_FILE,
+  spawnServer,
+  stopServer,
+  tail,
+  type DatabaseCounts,
+} from "./common.ts";
+
+export interface RehearseInput {
+  readonly bdcode: string;
+  readonly from: string;
+  readonly scratch: string;
+  readonly withSecrets: boolean;
+  readonly keep: boolean;
+  readonly port: Option.Option<number>;
+  readonly timeout: Option.Option<Duration.Duration>;
+  readonly growthFraction: Option.Option<number>;
+}
+
+const DATABASES = ["statev2.sqlite", "state.sqlite"] as const;
+const DEFAULT_TIMEOUT = Duration.minutes(120);
+
+/** The thread database an install's userdata holds, or none. */
+export const findDatabase = Effect.fn("cutover.findDatabase")(function* (userdata: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  for (const name of DATABASES) {
+    const candidate = path.join(userdata, name);
+    if (yield* fs.exists(candidate).pipe(Effect.orElseSucceed(() => false))) {
+      return Option.some(candidate);
+    }
+  }
+  return Option.none<string>();
+});
+
+export const resolveSource = Effect.fn("cutover.resolveSource")(function* (from: string) {
+  const path = yield* Path.Path;
+  const source = yield* canonicalPath(from);
+  const userdata = path.join(source, "userdata");
+  const database = yield* findDatabase(userdata);
+  if (Option.isNone(database)) {
+    return yield* new CutoverRefusedError({
+      reason: `No database in ${source}: expected userdata/statev2.sqlite (or state.sqlite). Pass --from another install's data folder.`,
+    });
+  }
+  return { source, userdata, database: database.value };
+});
+
+const Settings = Schema.fromJsonString(
+  Schema.Struct({
+    providerInstances: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+  }),
+);
+const decodeSettings = Schema.decodeEffect(Settings);
+
+const describeSettings = Effect.fn("rehearse.describeSettings")(function* (userdata: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const keybindings = yield* fs
+    .exists(path.join(userdata, "keybindings.json"))
+    .pipe(Effect.orElseSucceed(() => false));
+  const contents = yield* fs
+    .readFileString(path.join(userdata, "settings.json"))
+    .pipe(Effect.orElseSucceed(() => ""));
+  if (contents.trim() === "") {
+    return `settings.json absent; keybindings.json ${keybindings ? "present" : "absent"}`;
+  }
+  const instances = yield* decodeSettings(contents).pipe(
+    Effect.map((settings) =>
+      settings.providerInstances === undefined
+        ? "no providerInstances key"
+        : `${Object.keys(settings.providerInstances).length} provider instances`,
+    ),
+    Effect.orElseSucceed(() => "unreadable"),
+  );
+  return `settings.json present (${instances}); keybindings.json ${keybindings ? "present" : "absent"}`;
+});
+
+const signingKeyPresent = Effect.fn("rehearse.signingKeyPresent")(function* (userdata: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const names = yield* fs
+    .readDirectory(path.join(userdata, "secrets"))
+    .pipe(Effect.orElseSucceed(() => [] as Array<string>));
+  return names.some((name) => path.basename(name).startsWith("server-signing-key"));
+});
+
+/** The server's log so far; it is mirrored to the file while the server runs. */
+const readLog = Effect.fn("rehearse.readLog")(function* (logPath: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs.readFileString(logPath).pipe(Effect.orElseSucceed(() => ""));
+});
+
+const countOrZero = (directory: string) =>
+  Effect.map(FileSystem.FileSystem, (fs) => fs).pipe(
+    Effect.flatMap((fs) =>
+      fs.exists(directory).pipe(
+        Effect.flatMap(() => countFiles(directory)),
+        Effect.orElseSucceed(() => 0),
+      ),
+    ),
+  );
+
+export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseInput) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const homeDir = yield* HostProcess.HomeDirectory;
+  const net = yield* NetService.NetService;
+
+  const bdcode = path.resolve(yield* expandHome(input.bdcode.trim()));
+  const bdcodeInfo = yield* fs.stat(bdcode).pipe(Effect.orElseSucceed(() => undefined));
+  if (bdcodeInfo === undefined || bdcodeInfo.type !== "File") {
+    return yield* new CutoverRefusedError({ reason: `${bdcode} is not a file.` });
+  }
+  const version = yield* runProcess({
+    command: bdcode,
+    args: ["--version"],
+    timeout: Duration.seconds(60),
+  });
+  if (version.code !== 0) {
+    return yield* new CutoverRefusedError({
+      reason: `${formatCommand(bdcode, ["--version"])} exited with ${version.code}: ${tail(version.stderr, 10)}`,
+    });
+  }
+  const { source, userdata, database: sourceDatabase } = yield* resolveSource(input.from);
+  const scratch = yield* resolveNewHome({
+    home: input.scratch,
+    source,
+    protect: protectedHomes(homeDir),
+  });
+  const growthFraction = Option.getOrElse(input.growthFraction, () => DEFAULT_GROWTH_FRACTION);
+  const timeout = Option.getOrElse(input.timeout, () => DEFAULT_TIMEOUT);
+  const disk = yield* checkDiskSpace({
+    sourceUserdata: userdata,
+    targetDirectory: path.dirname(scratch),
+    growthFraction,
+  });
+  const before = yield* databaseCounts({
+    databasePath: sourceDatabase,
+    attachmentsDir: path.join(userdata, "attachments"),
+  });
+
+  yield* Console.log(`bdcode: ${version.stdout.trim()} (${bdcode})`);
+  yield* Console.log(`Source: ${source} (database ${sourceDatabase})`);
+  yield* Console.log(`Scratch home: ${scratch}`);
+  yield* Console.log(
+    `Disk on ${path.dirname(scratch)}: ${formatGB(disk.freeBytes)} free, ${formatGB(disk.neededBytes)} needed (${formatGB(disk.copyBytes)} to copy, ${formatGB(disk.growthBytes)} for the migrations at ${growthFraction}x the ${formatGB(disk.databaseBytes)} database).`,
+  );
+
+  return yield* Effect.scoped(
+    Effect.gen(function* () {
+      yield* createScratchHome({ home: scratch, source });
+      // Whatever happens next, the copy goes unless asked to stay.
+      yield* Effect.addFinalizer(() =>
+        input.keep ? Effect.void : Effect.ignore(removeScratchHome(scratch)),
+      );
+
+      const imported = yield* runProcess({
+        command: bdcode,
+        args: [
+          "import",
+          "--from",
+          source,
+          "--base-dir",
+          scratch,
+          ...(input.withSecrets ? ["--with-secrets"] : []),
+        ],
+      });
+      for (const line of imported.stdout.trim().split("\n")) yield* Console.log(`  ${line}`);
+      if (imported.code !== 0) {
+        return yield* new CutoverRefusedError({
+          reason: `${BD_IDENTITY.cliBinary} import exited with ${imported.code}: ${tail(imported.stderr, 10)}`,
+        });
+      }
+      const copyUserdata = path.join(scratch, "userdata");
+      const copyDatabase = yield* findDatabase(copyUserdata);
+      if (Option.isNone(copyDatabase)) {
+        return yield* new CutoverRefusedError({
+          reason: `The import left no database in ${copyUserdata}.`,
+        });
+      }
+      const disabled = yield* disableScheduledTasks({
+        databasePath: copyDatabase.value,
+        scratchHome: scratch,
+      });
+      yield* Console.log(
+        `Scheduled tasks in the copy: ${before.scheduledTasks.total ?? "n/a"} found, ${disabled.disabled.length} disabled (${disabled.disabled.join(", ")}); none enabled.`,
+      );
+
+      const port = Option.isSome(input.port) ? input.port.value : yield* net.reserveLoopbackPort();
+      yield* Console.log(`Starting ${formatCommand(bdcode, ["serve"])} on 127.0.0.1:${port}...`);
+      const logPath = path.join(scratch, "rehearse-server.log");
+      const startedAt = yield* Clock.currentTimeMillis;
+      const child = yield* spawnServer({
+        command: bdcode,
+        args: ["serve", "--base-dir", scratch, "--host", "127.0.0.1", "--port", String(port)],
+        cwd: scratch,
+        logPath,
+      });
+      const state = yield* awaitServerReady({
+        child,
+        statePath: path.join(copyUserdata, RUNTIME_STATE_FILE),
+        port,
+        timeout,
+        logPath,
+      });
+      const readyAfter = Duration.millis((yield* Clock.currentTimeMillis) - startedAt);
+      const stopped = yield* stopServer(child);
+
+      const after = yield* databaseCounts({
+        databasePath: copyDatabase.value,
+        attachmentsDir: path.join(copyUserdata, "attachments"),
+      });
+
+      yield* Console.log("");
+      yield* Console.log("Report");
+      yield* Console.log(
+        `  Time from start to ready, the migrations included: ${Duration.format(readyAfter)}`,
+      );
+      yield* Console.log(
+        `  Migrations: ${before.migrations.applied} applied, latest ${before.migrations.latestId}_${before.migrations.latestName} -> ${after.migrations.applied} applied, latest ${after.migrations.latestId}_${after.migrations.latestName}`,
+      );
+      yield* Console.log(
+        `  Server pid ${state.pid} (${state.pid === Number(child.pid) ? "the process this script spawned" : "NOT the process this script spawned"}), ${state.origin}; ${stopped}.`,
+      );
+      yield* Console.log("  Row counts, source (read-only) -> copy:");
+      let mismatched = false;
+      for (const table of Object.keys(before.tables) as Array<keyof DatabaseCounts["tables"]>) {
+        const from = before.tables[table];
+        const to = after.tables[table];
+        const same = from === to;
+        mismatched ||= !same;
+        yield* Console.log(
+          `    ${table}: ${from ?? "n/a"} -> ${to ?? "n/a"}${same ? "" : "  <- differs"}`,
+        );
+      }
+      yield* Console.log(
+        `  Attachments: messages with attachments ${before.attachments.messagesWithAttachments ?? "n/a"} -> ${after.attachments.messagesWithAttachments ?? "n/a"}; files ${before.attachments.files} -> ${after.attachments.files}`,
+      );
+      yield* Console.log(
+        `  Scheduled tasks: source ${before.scheduledTasks.total ?? "n/a"} total, ${before.scheduledTasks.enabled ?? "n/a"} enabled; copy ${after.scheduledTasks.total ?? "n/a"} total, ${after.scheduledTasks.enabled ?? "n/a"} enabled (all disabled before the start).`,
+      );
+      const serverLog = yield* readLog(logPath);
+      const settingsRejected = serverLog.includes("failed to parse settings.json");
+      yield* Console.log(
+        `  Settings: ${yield* describeSettings(copyUserdata)}${settingsRejected ? `; WARNING: the server rejected settings.json, so its provider instances did not load (see ${logPath})` : ""}`,
+      );
+      yield* Console.log(
+        `  Secrets: ${input.withSecrets ? `${yield* countOrZero(path.join(userdata, "secrets"))} files in the source; the copy holds ${yield* countOrZero(path.join(copyUserdata, "secrets"))} after the start, the server's own keys included` : "not copied (no --with-secrets)"}`,
+      );
+      yield* Console.log(
+        `  Sessions: ${before.tables.sessions ?? "n/a"} -> ${after.tables.sessions ?? "n/a"} rows; signing key ${input.withSecrets && (yield* signingKeyPresent(copyUserdata)) ? "present" : "not in the copy"} in the copy.`,
+      );
+      yield* Console.log(
+        "  Whether a copied session still signs in cannot be checked without a browser: the cookie lives in the browser, not the database. Confirm one after the cutover.",
+      );
+      yield* Console.log(
+        "  The unit `bdcode service install` writes is BOOT_SERVICE_UNIT_FILE in apps/server/src/cloud/bootService.ts (t3code.service today); pass it to the cutover as --bd-unit.",
+      );
+      if (mismatched) {
+        yield* Console.log(
+          "  WARNING: a row count differs between the source and the copy; see above.",
+        );
+      }
+      if (input.keep) {
+        yield* Console.log(`Kept ${scratch} (--keep). Server log: ${logPath}`);
+      } else {
+        yield* Console.log("Scratch home deleted. Re-run with --keep to inspect it.");
+      }
+    }),
+  );
+});
+
+export const rehearseCommand = Command.make(
+  "rehearse",
+  {
+    bdcode: Flag.String("bdcode").pipe(
+      Flag.withDescription(
+        "The installed bdcode executable; it is run, so build and install it first.",
+      ),
+    ),
+    from: Flag.String("from").pipe(
+      Flag.withDescription("The install to copy, for example ~/.t3. Nothing there is changed."),
+    ),
+    scratch: Flag.String("scratch").pipe(
+      Flag.withDescription(
+        "A home that does not exist yet, outside --from and not ~/.bdcode, ~/.t3 or ~/.m3. Deleted at the end unless --keep.",
+      ),
+    ),
+    withSecrets: Flag.Boolean("with-secrets").pipe(
+      Flag.withDescription("Also copy userdata/secrets, as the real cutover will."),
+      Flag.withDefault(false),
+    ),
+    keep: Flag.Boolean("keep").pipe(
+      Flag.withDescription("Leave the scratch home and its server log in place, on failure too."),
+      Flag.withDefault(false),
+    ),
+    port: Flag.Int("port").pipe(
+      Flag.withDescription(
+        "Loopback port for the rehearsal's server; a free one is picked when omitted.",
+      ),
+      Flag.optional,
+    ),
+    timeout: Flag.String("timeout").pipe(
+      Flag.withSchema(Schema.DurationFromString),
+      Flag.withDescription(
+        `How long to wait for the server to become ready, the migrations included (default ${Duration.format(DEFAULT_TIMEOUT)}).`,
+      ),
+      Flag.optional,
+    ),
+    growthFraction: Flag.String("growth-fraction").pipe(
+      Flag.withSchema(Schema.NumberFromString),
+      Flag.withDescription(
+        `Room for the migrations as a fraction of the database (default ${DEFAULT_GROWTH_FRACTION}); see DEFAULT_GROWTH_FRACTION in common.ts for why.`,
+      ),
+      Flag.optional,
+    ),
+  },
+  runRehearse,
+).pipe(
+  Command.withDescription(
+    `Rehearse the cutover: copy an install into a scratch home with the installed ${BD_IDENTITY.cliBinary}, start it on a loopback port with its scheduled tasks disabled, report, and stop it.`,
+  ),
+);
+
+if (import.meta.main) {
+  Command.run(rehearseCommand, { version: "0.0.0" }).pipe(
+    Effect.provide(Layer.merge(NodeServices.layer, NetService.layer)),
+    NodeRuntime.runMain,
+  );
+}

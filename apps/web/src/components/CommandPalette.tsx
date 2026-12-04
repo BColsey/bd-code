@@ -198,6 +198,7 @@ import {
   resolveProjectPickerTarget,
   resolveWslProjectSelection,
 } from "../wslPaths";
+import { boardPaletteActions } from "~/components/board/boardPaletteActions";
 import {
   resolveCommandPaletteProject,
   ADDON_ICON_CLASS,
@@ -1794,6 +1795,7 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/usage" });
     },
   });
+  actionItems.push(...boardPaletteActions({ navigate, activeThread, resolve: gt }));
 
   for (const direction of [1, -1] as const) {
     const title =

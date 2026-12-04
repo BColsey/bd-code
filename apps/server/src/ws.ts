@@ -3,6 +3,7 @@ import { GitCommandError, OrchestrationDispatchCommandError } from "@t3tools/con
 import * as NodeCrypto from "node:crypto";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as PushDevices from "@bdcode/kit/push/devices";
 import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -116,6 +117,7 @@ import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
+import * as Board from "./board/Board.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
@@ -247,7 +249,7 @@ import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as ServerE2eeIdentity from "./auth/ServerE2eeIdentity.ts";
-import { classifyRequestTransport, transportAllowedByPolicy } from "./auth/transportSecurity.ts";
+import { classifyRequestTransport, transportPolicyRefusal } from "./auth/transportSecurity.ts";
 import { requiredScopeForDeviceList, rpcAuthorizationError } from "./auth/RpcAuthorization.ts";
 import * as RpcAuthorization from "./auth/RpcAuthorization.ts";
 import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
@@ -1427,6 +1429,7 @@ export const layerWsRpc = (
         new WorkflowRequestError({ message: error.message });
       const secretRequests = yield* SecretRequests.SecretRequests;
       const guestShares = yield* GuestShareService.GuestShareService;
+      const pushDevices = yield* PushDevices.PushDevices;
       const pullRequests = yield* PullRequestService.PullRequestService;
       const issues = yield* IssueService.IssueService;
       const threadIssues = yield* ThreadIssueService.ThreadIssueService;
@@ -1969,6 +1972,7 @@ export const layerWsRpc = (
       });
 
       const handlers = ServerWsRpcGroup.of({
+        ...(yield* Board.rpcHandlers),
         [WS_METHODS.issuesList]: (input) => issues.list(input),
         [WS_METHODS.issuesDetail]: (input) => issues.detail(input),
         [WS_METHODS.issuesComments]: (input) => issues.comments(input),
@@ -2355,6 +2359,11 @@ export const layerWsRpc = (
           Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
             Effect.andThen(guestShares.create(input)),
           ),
+        // bd/push/devices.ts: each session sees and changes only its own registration.
+        [WS_METHODS.pushDeviceRegister]: (input) => pushDevices.register(currentSessionId, input),
+        [WS_METHODS.pushDeviceUnregister]: () => pushDevices.unregister(currentSessionId),
+        [WS_METHODS.pushDeviceList]: () =>
+          Effect.map(pushDevices.list(currentSessionId), (registrations) => ({ registrations })),
         [WS_METHODS.secretsAnswerRequest]: (input) =>
           Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
             Effect.andThen(secretRequests.answer(input)),
@@ -3683,6 +3692,7 @@ export const layer = Layer.unwrap(
     const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
+    const board = yield* Board.Board;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
     const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;
     const sql = yield* SqlClient.SqlClient;
@@ -3713,17 +3723,8 @@ export const layer = Layer.unwrap(
         const settingsService = yield* ServerSettings.ServerSettingsService;
         const currentSettings = yield* settingsService.getSettings.pipe(Effect.orDie);
         const transport = classifyRequestTransport(request);
-        if (!transportAllowedByPolicy(transport, currentSettings.remoteTransportPolicy)) {
-          return HttpServerResponse.jsonUnsafe(
-            {
-              code: "REMOTE_TRANSPORT_NOT_ALLOWED",
-              message:
-                "This host only accepts remote connections over private end-to-end-encrypted transports (Tailscale or SSH). Connect over one of those, or change the policy on the host.",
-              transport,
-            },
-            { status: 403 },
-          );
-        }
+        const refusal = transportPolicyRefusal(transport, currentSettings.remoteTransportPolicy);
+        if (refusal !== null) return refusal;
         const e2eeRequested = url.value.searchParams.get(SOCKET_E2EE_QUERY_PARAM) === "1";
         const e2eeIdentity = yield* Effect.serviceOption(ServerE2eeIdentity.ServerE2eeIdentity);
         // A client asking for E2EE the server cannot offer must fail loudly:
@@ -3781,6 +3782,7 @@ export const layer = Layer.unwrap(
               // Handler-context reporters see only request defects, not server-wide defects.
               Layer.provide(DefectReporter.layer),
               Layer.provide(AcpRegistrySessions.layer),
+              Layer.provide(PushDevices.layer),
               Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),
               // Installs outlive the connection that started them and lock across clients.
               Layer.provide(
@@ -3806,6 +3808,7 @@ export const layer = Layer.unwrap(
               ),
               Layer.provide(Layer.succeed(PeerLinks.PeerLinks, peerLinks)),
               Layer.provide(Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests)),
+              Layer.provide(Layer.succeed(Board.Board, board)),
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
               Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
               Layer.provide(

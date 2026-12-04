@@ -1,5 +1,22 @@
 import type { NavigationState, PartialState } from "@react-navigation/native";
 
+import { APP_LINK_PREFIXES } from "@t3tools/shared/appLinks";
+import { APP_LINK_SCHEMES } from "@t3tools/shared/appLinkSchemes";
+
+/**
+ * The URLs the app routes: its own build URL and every channel's scheme, and nothing else. A link
+ * on another scheme, or a web address, matches no prefix and is never acted on.
+ */
+export function appLinkPrefixes(buildUrl: string): string[] {
+  return [buildUrl, ...APP_LINK_PREFIXES];
+}
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The app opened with no path (`bdcode://`, `bdcode:///`) lands nowhere, so it opens nothing.
+const APP_LINK_SCHEME_ONLY = new RegExp(
+  `^(?:${APP_LINK_SCHEMES.map(escapeRegExp).join("|")}):\\/*$`,
+);
+
 /**
  * The Expo dev client launches the app via
  * <scheme>://expo-development-client/?url=<packager> — that URL addresses
@@ -12,7 +29,7 @@ export function shouldHandleAppLink(url: string, cloudConfigured: boolean): bool
   return (
     !route.includes("expo-development-client") &&
     !route.includes("://expo-sharing") &&
-    !/^t3code(-dev|-preview)?:\/*$/.test(url) &&
+    !APP_LINK_SCHEME_ONLY.test(url) &&
     (cloudConfigured || !CLOUD_ONLY_LINK_PATH.test(route))
   );
 }

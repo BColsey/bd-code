@@ -3,11 +3,36 @@ import { ProviderInstanceId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Logger from "effect/Logger";
 import { TestClock } from "effect/testing";
 
 import * as ProviderCooldown from "./ProviderCooldown.ts";
 
 const instanceId = ProviderInstanceId.make("cooling-provider");
+
+it.effect("counts rate limits per instance in the local log", () => {
+  const logs: Array<unknown> = [];
+  return Effect.gen(function* () {
+    const cooldown = yield* ProviderCooldown.ProviderCooldown;
+    const now = yield* DateTime.now;
+    const other = ProviderInstanceId.make("other-provider");
+    yield* cooldown.cool({ providerInstanceId: instanceId, notBefore: now });
+    yield* cooldown.cool({ providerInstanceId: instanceId, notBefore: now });
+    yield* cooldown.cool({ providerInstanceId: other, notBefore: now });
+    assert.deepEqual(logs, [
+      ["Provider rate-limited", { providerInstanceId: instanceId, rateLimitCount: 1 }],
+      ["Provider rate-limited", { providerInstanceId: instanceId, rateLimitCount: 2 }],
+      ["Provider rate-limited", { providerInstanceId: other, rateLimitCount: 1 }],
+    ]);
+  }).pipe(
+    Effect.provide(ProviderCooldown.layer),
+    Effect.withLogger(
+      Logger.make(({ message }) => {
+        logs.push(message);
+      }),
+    ),
+  );
+});
 
 it.effect("extends an existing wait when another thread hits the same instance's limit", () =>
   Effect.gen(function* () {

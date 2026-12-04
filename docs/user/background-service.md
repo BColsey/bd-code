@@ -66,7 +66,12 @@ and updates. For example:
 ```dotenv
 T3CODE_PORT=3773
 T3CODE_HOST=127.0.0.1
+BDCODE_TRUSTED_PROXIES=127.0.0.1,::1
 ```
+
+`BDCODE_TRUSTED_PROXIES` names the reverse proxies whose forwarded headers the
+server trusts; see
+[Behind a reverse proxy](./remote-access.md#behind-a-reverse-proxy).
 
 Use `KEY=VALUE` entries, quoting values that contain spaces or `#`. Values are
 literal: shell commands and variable expansion are not evaluated. Entries

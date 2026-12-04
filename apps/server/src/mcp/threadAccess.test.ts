@@ -5,6 +5,7 @@ import {
   ProviderInstanceId,
   ThreadId,
 } from "@t3tools/contracts";
+import { hostedThreadLink } from "@t3tools/shared/threadLinks";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -115,6 +116,26 @@ it.effect("points an unencoded delegated-task id at the encoded thread it belong
 
     expect(error.code).toBe("thread_not_found");
     expect(error.message).toContain(`\`${encoded}\``);
+  }),
+);
+
+it.effect("reads a pasted link on this environment's address, and no link on another host", () =>
+  Effect.gen(function* () {
+    const origin = "https://box.example.test";
+    const link = hostedThreadLink(
+      { environmentId: client.environmentId, threadId: bareId },
+      origin,
+    );
+
+    const here = yield* readBare([bareId], { ...client, origin }, ThreadId.make(link));
+    expect(here.message).toBe(
+      `\`${link}\` is a thread link, not a thread id. Pass \`${bareId}\` instead.`,
+    );
+    // Reached another way, the same text names no thread here, and no other host's link does.
+    for (const scope of [client, { ...client, origin: "https://other.example.test" }]) {
+      const error = yield* readBare([bareId], scope, ThreadId.make(link));
+      expect(error.message).toBe(`The thread was not found. ${linksHint}`);
+    }
   }),
 );
 

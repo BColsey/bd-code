@@ -98,18 +98,19 @@ describe("resolveThreadReferenceCopyTarget", () => {
         }),
       ],
     });
-    // The plain text opens the thread anywhere and pastes back as the copied record's chip.
-    expect(target!.value).toBe("https://app.t3.codes/threads/env-1/thread-1");
+    // Without a hosted app, the plain text is the thread link BD Code renders, and it pastes back
+    // as the copied record's chip.
+    expect(target!.value).toBe("[Fix the login flow](t3-thread://v2/env-1/thread-1)");
     expect(threadLinkContextReferences(target!.value, pasted!.records, () => undefined)).toEqual({
       text: `[Fix the login flow](t3-context://v1/thread/${pasted!.records[0]!.contextId})`,
       records: pasted!.records,
     });
   });
 
-  it("links through the build's hosted app", () => {
+  it("links through a configured web app", () => {
     expect(
-      resolveThreadReferenceCopyTarget({ ...thread, hostedAppUrl: "https://preview.t3.codes" })
+      resolveThreadReferenceCopyTarget({ ...thread, hostedAppUrl: "https://web.example.test" })
         ?.value,
-    ).toBe("https://preview.t3.codes/threads/env-1/thread-1");
+    ).toBe("https://web.example.test/threads/env-1/thread-1");
   });
 });

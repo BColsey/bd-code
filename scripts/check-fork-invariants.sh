@@ -13,10 +13,21 @@ required=(
   bd/rebrand/rebrand.ts
   bd/specs/implementation-guide.md
   apps/server/src/cli/import.ts
+  bd/specs/trace.md
+  bd/trace/records.ts
+  bd/cutover/common.ts
+  bd/cutover/rehearse.ts
+  bd/cutover/cutover.ts
+  bd/cutover/rollback.ts
+  docs/operations/04_cutover-from-t3-code.md
+  apps/server/src/auth/trustedProxy.ts
+  packages/bd-otel/package.json
+  packages/shared/src/appLinkSchemes.ts
   packages/provider-omp
   packages/provider-noname
   apps/server/src/inference
   apps/server/src/inference/InferenceGateway.ts
+  apps/desktop/src/app/DesktopLinkIntake.ts
 )
 for p in "${required[@]}"; do
   if [ -z "$(git ls-files -- "$p")" ]; then echo "Missing fork path: $p"; bad=1; fi
@@ -54,15 +65,26 @@ if ! grep -qE '^  bd:$' pnpm-lock.yaml || ! grep -qE '^  - bd$' pnpm-workspace.y
   echo "bd is not registered: add it to pnpm-workspace.yaml and run vp i"; bad=1
 fi
 
-# Telemetry removed by this fork must not return. OpenTelemetry is allowed only in the package
-# that exports traces to an address the user typed.
-telemetry='@clerk/|@sentry/|posthog|@opentelemetry/|@effect/opentelemetry'
-manifests=$(git ls-files -- 'package.json' '**/package.json' 'pnpm-workspace.yaml' \
-  ':!.repos/**' ':!packages/bd-otel/package.json')
+# Telemetry removed by this fork must not return, in any package. OpenTelemetry SDK packages are
+# allowed only in the one package that exports traces to an address the user typed (bd/specs/trace.md).
+telemetry='@clerk/|@sentry/|posthog|@effect/opentelemetry'
+otel='@opentelemetry/'
+manifests=$(git ls-files -- 'package.json' '**/package.json' 'pnpm-workspace.yaml' ':!.repos/**')
 hits=$(printf '%s\n' "$manifests" | xargs grep -nE "\"?($telemetry)" 2>/dev/null)
 if [ -n "$hits" ]; then echo "Telemetry dependencies present:"; echo "$hits"; bad=1; fi
+elsewhere=$(printf '%s\n' "$manifests" | grep -vx 'packages/bd-otel/package.json' \
+  | xargs grep -nE "\"?$otel" 2>/dev/null)
+if [ -n "$elsewhere" ]; then
+  echo "OpenTelemetry dependencies outside packages/bd-otel/package.json:"; echo "$elsewhere"; bad=1
+fi
 files=$(git ls-files -- 'packages/shared/src/observability.ts' 'packages/shared/src/otelEnvironment.ts' 'packages/shared/src/telemetryId.ts')
 if [ -n "$files" ]; then echo "Telemetry modules present:"; echo "$files"; bad=1; fi
+
+# The exporter is a workspace package like bd/: without a lockfile entry, installs fail with
+# --frozen-lockfile and no tool sees the package.
+if ! grep -qE '^  packages/bd-otel:$' pnpm-lock.yaml; then
+  echo "packages/bd-otel is not registered: run vp i"; bad=1
+fi
 
 # Runtime downloads must not come from another project's releases: they share version numbers
 # with this fork, so `service install` would silently install that project's build.
@@ -102,5 +124,128 @@ done
 if git grep -qF 'security@t3.codes' -- SECURITY.md .github/SECURITY.md; then
   echo "SECURITY.md sends reports to T3 Code's team; BD Code's policy is .github/SECURITY.md"; bad=1
 fi
+
+# BD Code has no hosted app (bd/specs/relay-and-mobile.md, J1). Links name the environment's own
+# address or no host, so upstream's must not come back where links are built, and the constant that
+# carried its default must not come back anywhere.
+if git grep -qF 'app.t3.codes' -- apps/server/src packages/shared/src apps/web/src; then
+  echo "Upstream's hosted app address is back where links are built:"
+  git grep -nF 'app.t3.codes' -- apps/server/src packages/shared/src apps/web/src; bad=1
+fi
+hosted_default=$(git grep -n 'DEFAULT_HOSTED_APP_URL' -- '*.ts' '*.tsx' ':!.repos' 2>/dev/null)
+if [ -n "$hosted_default" ]; then
+  echo "A default hosted app address is back; a link names its address or is left out:"
+  echo "$hosted_default"; bad=1
+fi
+
+# Client links use BD Code's schemes (relay-and-mobile.md, J2). The schemes come from
+# bd/rebrand/identity.ts through packages/shared/src/appLinkSchemes.ts, which the rename tool
+# generates; upstream's scheme must not come back where a client builds or accepts a link.
+if git grep -qF 't3code://' -- apps/mobile/src packages/shared/src apps/web/src; then
+  echo "Upstream's link scheme is back in client code:"
+  git grep -nF 't3code://' -- apps/mobile/src packages/shared/src apps/web/src; bad=1
+fi
+
+# One desktop app per data folder, and the OS's links reach the renderer (bd/specs/desktop-link-intake.md).
+# The base fork lost both when it removed its sign-in bridge (M3 commit e946879c85): upstream keeps
+# them in that file. The lock and the two OS listeners must keep a production caller, main.ts must still
+# build the intake before the runtime, startup must still start it, and the intake must not name
+# upstream's scheme. Tests name what they forbid.
+if ! git grep -qF 'DesktopLinkIntake.layer' -- apps/desktop/src/main.ts; then
+  echo "apps/desktop/src/main.ts: no longer builds DesktopLinkIntake before the application runtime"; bad=1
+fi
+if ! git grep -qE 'yield\* linkIntake\.start;' -- apps/desktop/src/app/DesktopApp.ts; then
+  echo "apps/desktop/src/app/DesktopApp.ts: startup no longer calls linkIntake.start"; bad=1
+fi
+lock_callers=$(git grep -l 'requestSingleInstanceLock' -- apps/desktop/src ':!*.test.ts' | grep -vx 'apps/desktop/src/electron/ElectronApp.ts')
+if [ -z "$lock_callers" ]; then
+  echo "requestSingleInstanceLock has no production caller under apps/desktop/src: two desktop apps can share a profile"; bad=1
+fi
+for event in open-url second-instance; do
+  if ! git grep -qE "\\.on\\(\"$event\"" -- apps/desktop/src ':!*.test.ts'; then
+    echo "No production listener for $event under apps/desktop/src: the OS's link hand-offs are dropped"; bad=1
+  fi
+done
+if ! git grep -qE '\breceive\(' -- apps/desktop/src/app ':!*.test.ts' ':!apps/desktop/src/app/DesktopWebLinks.ts'; then
+  echo "DesktopWebLinks.receive has no production caller: OS links never reach the renderer"; bad=1
+fi
+if git grep -qF 't3code://' -- apps/desktop/src/app/DesktopLinkIntake.ts; then
+  echo "apps/desktop/src/app/DesktopLinkIntake.ts: the link intake must not name upstream's scheme"; bad=1
+fi
+
+# The privacy policy is the repository's PRIVACY.md, on every surface (relay-and-mobile.md, J3 and
+# J12); the rename tool writes the repository in, so upstream's site must not come back.
+if git grep -qF 't3.codes/privacy-policy' -- apps packages ':!.repos'; then
+  echo "A legal link still goes to upstream's site:"
+  git grep -nF 't3.codes/privacy-policy' -- apps packages ':!.repos'; bad=1
+fi
+if ! git grep -qF "/blob/main/PRIVACY.md" -- apps/web/src/legalLinks.ts; then
+  echo "apps/web/src/legalLinks.ts: the privacy policy link must be the repository's PRIVACY.md"; bad=1
+fi
+
+# Forwarded headers are a configured proxy's word only (relay-and-mobile.md, J12). An upstream merge
+# must not read X-Forwarded-For anywhere but the trusted-proxy module, nor classify a request or
+# build a URL without consulting it; otherwise traffic a tunnel delivers from 127.0.0.1 passes as
+# this machine again.
+forwarded_readers=$(git grep -ln '"x-forwarded-for"' -- 'apps/server/src/*.ts' ':!*.test.ts' \
+  ':!apps/server/src/auth/trustedProxy.ts' 2>/dev/null)
+if [ -n "$forwarded_readers" ]; then
+  echo "X-Forwarded-For is read outside auth/trustedProxy.ts:"; echo "$forwarded_readers"; bad=1
+fi
+for f in apps/server/src/auth/transportSecurity.ts apps/server/src/requestUrl.ts; do
+  if ! git grep -qE 'from "\./(auth/)?trustedProxy\.ts"' -- "$f"; then
+    echo "$f no longer consults auth/trustedProxy.ts before trusting a forwarded header"; bad=1
+  fi
+done
+# A pairing link from the CLI carries the host key, and can name an address the host does not find
+# for itself, as a relay in front of it (relay-and-mobile.md, J12).
+if ! git grep -qF 'public-url' -- apps/server/src/cli/pair.ts || \
+   ! git grep -qF 'ServerE2eeIdentity' -- apps/server/src/cli/pair.ts; then
+  echo "apps/server/src/cli/pair.ts: --public-url or the host key in the link is gone"; bad=1
+fi
+
+# No address is baked in: the relay and hosted app are configured at run time or build time, never
+# by a file the repository carries.
+baked=$(git grep -nE '^(T3CODE_RELAY_URL|T3CODE_HOSTED_APP_URL|VITE_HOSTED_APP_URL|VITE_T3CODE_RELAY_URL)=.+' \
+  -- '.env*' '**/.env*' ':!.repos' 2>/dev/null)
+if [ -n "$baked" ]; then
+  echo "A tracked env file bakes in a relay or hosted app address:"; echo "$baked"; bad=1
+fi
+
+# The phone app carries nothing of T3 Code's (bd/specs/relay-and-mobile.md, J3). Its Apple team is
+# the owner's at build time and has no default; no domain of theirs is associated, verified as an
+# app link or served from apps/web/public; and there is no EAS build. Tests name what they forbid.
+if git ls-files -- 'apps/web/public/.well-known/*' | grep -q .; then
+  echo "apps/web/public/.well-known: the app has no associated domain or verified link to vouch for"; bad=1
+fi
+if git ls-files -- apps/mobile/eas.json | grep -q .; then
+  echo "apps/mobile/eas.json: builds are local; there is no EAS build"; bad=1
+fi
+if git grep -qE 'associatedDomains|autoVerify|relyingParty' -- apps/mobile/app.config.ts; then
+  echo "apps/mobile/app.config.ts: no associated domain, verified link or Clerk relying party"; bad=1
+fi
+if ! git grep -qF './plugins/withIosSigningTeam.cjs' -- apps/mobile/app.config.ts; then
+  echo "apps/mobile/app.config.ts: must register plugins/withIosSigningTeam.cjs (the team check)"; bad=1
+fi
+if git grep -qF 'ARK85ZXQ4Z' -- . ':!bd' ':!.repos' ':!*.test.*' ':!scripts/check-fork-invariants.sh'; then
+  echo "T3 Code's Apple team ID is in the repository:"; git grep -F 'ARK85ZXQ4Z' -- . ':!bd' ':!.repos' ':!*.test.*' ':!scripts/check-fork-invariants.sh'; bad=1
+fi
+# The phone registers for push with each environment over its own session, with no relay in that
+# path (bd/specs/relay-and-mobile.md, J10). No relay client is imported where notifications are
+# routed or registered, and no Clerk token remains outside the Connect client code the fork hid
+# (features/cloud and the relay capability in connection/platform.ts), whose removal is its own task.
+if git grep -qE 'contracts/relay|client-runtime/relay' -- 'apps/mobile/src/features/agent-awareness/*' ':!*.test.*'; then
+  echo "The phone's notification code imports a relay client:"
+  git grep -nE 'contracts/relay|client-runtime/relay' -- 'apps/mobile/src/features/agent-awareness/*' ':!*.test.*'; bad=1
+fi
+clerk_token=$(git grep -l 'clerkToken' -- 'apps/mobile/src' ':!apps/mobile/src/features/cloud/*' ':!apps/mobile/src/connection/platform.ts')
+if [ -n "$clerk_token" ]; then
+  echo "A Clerk token is named outside the Connect client code the fork hid:"; echo "$clerk_token"; bad=1
+fi
+
+# The composer's native modules once treated app.t3.codes thread links as chips (J2 dropped that),
+# so nothing under apps/mobile names a t3.codes host, the composer included.
+t3_hosts=$(git grep -lE 't3\.codes' -- apps/mobile ':!*.test.*')
+for f in $t3_hosts; do echo "$f names a t3.codes host"; bad=1; done
 
 exit $bad

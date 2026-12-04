@@ -143,7 +143,9 @@ it.effect.each([
       const layerOrchestrator = ProviderReplayHarness.layerWithRegistry(
         { name: "task-cancel-usage-limit" },
         layerAdapters,
-        { runEffectWorker: false },
+        // The orchestrator reads this setting too: a usage limit within the retry budget is left
+        // to recovery when it is on (bd/specs/rate-limit-backoff.md, decision 4).
+        { runEffectWorker: false, serverSettings: { autoResumeLimitedThreads: true } },
       );
       const layerOrchestration = Layer.merge(
         layerOrchestrator,

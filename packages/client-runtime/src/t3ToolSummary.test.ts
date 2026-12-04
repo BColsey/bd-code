@@ -146,5 +146,25 @@ describe("summarizeT3ToolCalls", () => {
       label: "Waited on 1 thread",
       failedCount: 0,
     });
+    expect(summarizeT3ToolCalls("board-post", [completed({ text: "hi" })]).label).toBe(
+      "Posted 1 message to the board",
+    );
+    expect(
+      summarizeT3ToolCalls("board-post", [completed({ text: "a" }), completed({ text: "b" })])
+        .label,
+    ).toBe("Posted 2 messages to the board");
+    expect(summarizeT3ToolCalls("board-read", [completed({ channel: "ops" })]).label).toBe(
+      "Read the board",
+    );
+    expect(summarizeT3ToolCalls("board-read", [completed({}), completed({})]).label).toBe(
+      "Read the board 2 times",
+    );
+    expect(summarizeT3ToolCalls("board-channels", [completed({})]).label).toBe(
+      "Listed board channels",
+    );
+    expect(
+      summarizeT3ToolCalls("board-post", [{ input: { text: "x" }, output: {}, outcome: "failed" }])
+        .label,
+    ).toBe("Tried to post 1 message to the board");
   });
 });

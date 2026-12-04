@@ -52,6 +52,7 @@ import * as DesktopNetworkInterfaces from "./backend/DesktopNetworkInterfaces.ts
 import * as DesktopEnvironment from "./app/DesktopEnvironment.ts";
 import * as DesktopManagedPolicy from "./app/DesktopManagedPolicy.ts";
 import * as DesktopLifecycle from "./app/DesktopLifecycle.ts";
+import * as DesktopLinkIntake from "./app/DesktopLinkIntake.ts";
 import * as DesktopLinuxUrlHandler from "./app/DesktopLinuxUrlHandler.ts";
 import * as DesktopShutdown from "./app/DesktopShutdown.ts";
 import * as DesktopObservability from "./app/DesktopObservability.ts";
@@ -266,7 +267,19 @@ const layerDesktopPreReadyPlatform = DesktopPreReadyPlatform.layer.pipe(
   Layer.provide(NodeServices.layer),
 );
 
-const layerDesktopRuntime = layerDesktopApplicationRuntime.pipe(
+// BD Code: the single-instance lock and the OS's link hand-offs are taken in the first synchronous
+// turn, before the application runtime can yield (bd/specs/desktop-link-intake.md).
+const layerDesktopLinkIntake = DesktopLinkIntake.layer.pipe(
+  Layer.provide(DesktopPreReadyFileSystem.layer),
+  Layer.provideMerge(layerDesktopEnvironment),
+  Layer.provideMerge(NodeServices.layer),
+  Layer.provideMerge(ElectronApp.layer),
+);
+
+const layerDesktopRuntime = layerDesktopLinkIntake.pipe(
+  Layer.flatMap((linkIntake) =>
+    layerDesktopApplicationRuntime.pipe(Layer.provideMerge(Layer.succeedContext(linkIntake))),
+  ),
   Layer.provideMerge(layerDesktopPreReadyPlatform),
   Layer.provideMerge(NodeServices.layer),
 );

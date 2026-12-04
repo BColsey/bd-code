@@ -22,7 +22,8 @@ const ready =
   LOG !== undefined &&
   PROXY !== undefined &&
   PROXY_LOG !== undefined &&
-  (SETTING === "on" || SETTING === "off");
+  SETTING !== undefined &&
+  SETTING !== "";
 
 test(
   "A scripted session reaches loopback and the allow-list only",

@@ -1,9 +1,11 @@
 import { type DesktopWslState, EnvironmentId } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vite-plus/test";
 import {
   applyWslEnableSelection,
   isServerNetworkAccessible,
   parseManualDesktopSshTarget,
+  parsePairingUrlFields,
+  parseRemotePairingFields,
   resolveAccessEnvironmentId,
   resolveCurrentOriginPairingUrl,
   resolveTailscaleServeBaseUrl,
@@ -54,9 +56,55 @@ describe("parseManualDesktopSshTarget", () => {
   });
 });
 
+describe("pairing fields from the Add environment form", () => {
+  // The parser resolves a protocol-relative address against the page origin.
+  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => vi.stubGlobal("window", { location: { origin: "http://localhost" } }));
+
+  it("keep a pasted link's host key, on the direct and the hosted form", () => {
+    expect(
+      parsePairingUrlFields("https://remote.example.test/pair#token=one-time&pk=host-key"),
+    ).toEqual({
+      host: "https://remote.example.test",
+      pairingCode: "one-time",
+      serverIdentityKey: "host-key",
+    });
+    expect(
+      parsePairingUrlFields(
+        "https://web.example.test/pair?host=https%3A%2F%2Fremote.example.test&pk=query-key#token=one-time",
+      ),
+    ).toEqual({
+      host: "https://remote.example.test",
+      pairingCode: "one-time",
+      serverIdentityKey: "query-key",
+    });
+    expect(parsePairingUrlFields("https://remote.example.test/pair#token=one-time")).toEqual({
+      host: "https://remote.example.test",
+      pairingCode: "one-time",
+    });
+  });
+
+  it("carry the kept key through the origin the link left in the address field, and none for a typed address", () => {
+    expect(
+      parseRemotePairingFields({
+        host: "https://remote.example.test",
+        pairingCode: "one-time",
+        serverIdentityKey: "host-key",
+      }),
+    ).toEqual({
+      host: "https://remote.example.test",
+      pairingCode: "one-time",
+      serverIdentityKey: "host-key",
+    });
+    expect(
+      parseRemotePairingFields({ host: "192.168.1.50:3773", pairingCode: "one-time" }),
+    ).toEqual({ host: "192.168.1.50:3773", pairingCode: "one-time" });
+  });
+});
+
 describe("resolveCurrentOriginPairingUrl", () => {
   it.each([
-    ["t3code://app/settings/connections", null],
+    ["bdcode://app/settings/connections", null],
     ["http://127.0.0.1:3774/settings", null],
     ["http://localhost:5173/", null],
     ["https://host.example.ts.net/settings", "https://host.example.ts.net/pair#token=abc"],

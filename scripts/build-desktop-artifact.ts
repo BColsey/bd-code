@@ -2850,7 +2850,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "BD Code",
-          schemes: ["t3code", "t3code-dev"],
+          schemes: ["bdcode", "bdcode-dev"],
         },
         {
           name: "Web site URL",
@@ -2903,7 +2903,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "BD Code",
-          schemes: ["t3code", "t3code-dev"],
+          schemes: ["bdcode", "bdcode-dev"],
         },
       ],
       desktop: {

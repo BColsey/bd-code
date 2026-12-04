@@ -62,7 +62,9 @@ import {
   type StoredPullRequestRoutingPermission,
   makePullRequestRoutingPermissions,
 } from "./pullRequestRoutingPermissions.ts";
+import { currentSession } from "../rpc/client.ts";
 import * as RpcSession from "../rpc/session.ts";
+import { EnvironmentSessionFarewell } from "./sessionFarewell.ts";
 import * as EnvironmentSupervisor from "./supervisor.ts";
 import * as ConnectionWakeups from "./wakeups.ts";
 import { watchDiscoveredCompatibility } from "./layer.ts";
@@ -692,6 +694,70 @@ describe("EnvironmentRegistry", () => {
           false,
         );
       }).pipe(Effect.provide(harness.layer));
+    }),
+  );
+
+  it.effect("says goodbye over the live session before an environment's scope closes", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness([TARGET]);
+      const goodbyes = yield* Ref.make<ReadonlyArray<string>>([]);
+      const farewell = EnvironmentSessionFarewell.of({
+        run: (environmentId) =>
+          Effect.gen(function* () {
+            // The session is still open here: a request would reach the server.
+            const session = yield* Effect.exit(currentSession());
+            yield* Ref.update(goodbyes, (ids) => [
+              ...ids,
+              `${environmentId}:${Exit.isSuccess(session) ? "live" : "gone"}`,
+            ]);
+          }),
+      });
+      yield* Effect.gen(function* () {
+        const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
+        yield* registry.start;
+        yield* awaitConnectionState(
+          registry,
+          TARGET.environmentId,
+          (state) => state.phase === "connected",
+        );
+        yield* registry.remove(TARGET.environmentId);
+        expect(yield* Ref.get(goodbyes)).toEqual([`${TARGET.environmentId}:live`]);
+        expect((yield* SubscriptionRef.get(registry.entries)).has(TARGET.environmentId)).toBe(
+          false,
+        );
+        expect(hasRoutes(yield* Ref.get(harness.storedTargets), TARGET.environmentId)).toBe(false);
+      }).pipe(
+        // The farewell is read where `remove` runs, so it sits beside the registry in the caller's context.
+        Effect.provide(
+          Layer.merge(harness.layer, Layer.succeed(EnvironmentSessionFarewell, farewell)),
+        ),
+      );
+    }),
+  );
+
+  it.effect("a farewell that fails never blocks the removal", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness([TARGET]);
+      const farewell = EnvironmentSessionFarewell.of({
+        run: () => Effect.die("The server did not answer."),
+      });
+      yield* Effect.gen(function* () {
+        const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
+        yield* registry.start;
+        yield* awaitConnectionState(
+          registry,
+          TARGET.environmentId,
+          (state) => state.phase === "connected",
+        );
+        yield* registry.remove(TARGET.environmentId);
+        expect((yield* SubscriptionRef.get(registry.entries)).has(TARGET.environmentId)).toBe(
+          false,
+        );
+      }).pipe(
+        Effect.provide(
+          Layer.merge(harness.layer, Layer.succeed(EnvironmentSessionFarewell, farewell)),
+        ),
+      );
     }),
   );
 

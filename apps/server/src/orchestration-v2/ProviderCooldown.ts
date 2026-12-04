@@ -26,10 +26,20 @@ export class ProviderCooldown extends Context.Service<
 
 const make = Effect.gen(function* () {
   const cooldowns = yield* Ref.make(new Map<ProviderInstanceId, DateTime.Utc>());
+  const rateLimits = yield* Ref.make(new Map<ProviderInstanceId, number>());
   const cool = Effect.fn("ProviderCooldown.cool")(function* (input: {
     readonly providerInstanceId: ProviderInstanceId;
     readonly notBefore: DateTime.Utc;
   }) {
+    // Each learned rate limit is counted per instance in the local log; nothing leaves the machine.
+    const rateLimitCount = yield* Ref.modify(rateLimits, (current) => {
+      const count = (current.get(input.providerInstanceId) ?? 0) + 1;
+      return [count, new Map(current).set(input.providerInstanceId, count)] as const;
+    });
+    yield* Effect.logInfo("Provider rate-limited", {
+      providerInstanceId: input.providerInstanceId,
+      rateLimitCount,
+    });
     yield* Ref.update(cooldowns, (current) => {
       const existing = current.get(input.providerInstanceId);
       if (

@@ -16,9 +16,13 @@ export function setAgentNotificationPathname(pathname: string): void {
 /**
  * App-lifetime notification routing: foreground presentation suppresses the
  * thread already on screen, and taps (including the cold-start tap) open the
- * notification's deep link through `navigate`.
+ * notification's deep link through `navigate`. A tap naming an environment
+ * this phone does not know (`isEnvironmentKnown`) opens nothing.
  */
-export function installAgentNotificationNavigation(navigate: (href: string) => void): () => void {
+export function installAgentNotificationNavigation(
+  navigate: (href: string) => void,
+  options: { readonly isEnvironmentKnown?: (environmentId: string) => boolean } = {},
+): () => void {
   const handledResponseIds = new Set<string>();
   Notifications.setNotificationHandler({
     handleNotification: (notification) =>
@@ -26,7 +30,14 @@ export function installAgentNotificationNavigation(navigate: (href: string) => v
   });
 
   const handleResponse = (response: Notifications.NotificationResponse): void => {
-    routeAgentNotificationResponseOnce({ handledResponseIds, response, navigate });
+    routeAgentNotificationResponseOnce({
+      handledResponseIds,
+      response,
+      navigate,
+      ...(options.isEnvironmentKnown === undefined
+        ? {}
+        : { isEnvironmentKnown: options.isEnvironmentKnown }),
+    });
   };
   const subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
   void consumeLastAgentNotificationResponse({

@@ -188,6 +188,11 @@
       // These workspace packages are private to this monorepo.
       "includeEntryExports": true,
     },
+    "packages/bd-otel": {
+      "includeEntryExports": true,
+      // The egress proof starts this program by path under the egress hook, as Node runs it.
+      "entry": ["test/exportProgram.ts"],
+    },
     "packages/effect-acp": {
       "includeEntryExports": true,
       "entry": ["test/fixtures/*.ts"],

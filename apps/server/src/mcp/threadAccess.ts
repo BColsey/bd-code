@@ -16,7 +16,9 @@ import {
 } from "@t3tools/contracts";
 import {
   hasThreadLinks,
+  parseHostedThreadLink,
   parseThreadLinkHref,
+  type ThreadLink,
   threadLinkCandidates,
   threadLinkRefs,
 } from "@t3tools/shared/threadLinks";
@@ -41,13 +43,18 @@ const suggestedThreadId = (threadId: ThreadId) => {
   return encoded === rest ? null : ThreadId.make(`${delegatedTaskPrefix}${encoded}`);
 };
 
-// A pasted link (bare, Markdown, or hosted) names its thread; only this environment's can be read here.
-const candidateThreadIds = (threadId: ThreadId, environmentId: EnvironmentId) => {
-  if (!hasThreadLinks(threadId)) {
+// A pasted link (bare, Markdown, or on this environment's address) names its thread; only this
+// environment's can be read here.
+const candidateThreadIds = (
+  threadId: ThreadId,
+  environmentId: EnvironmentId,
+  hosted: ThreadLink | null,
+) => {
+  if (hosted === null && !hasThreadLinks(threadId)) {
     const suggested = suggestedThreadId(threadId);
     return suggested === null ? [] : [suggested];
   }
-  const link = parseThreadLinkHref(threadId);
+  const link = hosted ?? parseThreadLinkHref(threadId);
   const refs =
     link === null
       ? threadLinkRefs(threadId, environmentId)
@@ -68,14 +75,15 @@ export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")
   message: string,
 ) {
   let suggested: ThreadId | null = null;
-  for (const candidate of candidateThreadIds(threadId, scope.environmentId)) {
+  const hosted = scope.origin === undefined ? null : parseHostedThreadLink(threadId, scope.origin);
+  for (const candidate of candidateThreadIds(threadId, scope.environmentId, hosted)) {
     const shell = yield* threads.getThreadShell(candidate).pipe(Effect.orElseSucceed(() => null));
     if (shell !== null && shell.deletedAt === null) {
       suggested = candidate;
       break;
     }
   }
-  if (suggested !== null && hasThreadLinks(threadId)) {
+  if (suggested !== null && (hosted !== null || hasThreadLinks(threadId))) {
     return yield* new OrchestratorMcpFailure({
       code: "thread_not_found",
       message: `\`${threadId}\` is a thread link, not a thread id. Pass \`${suggested}\` instead.`,

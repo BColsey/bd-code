@@ -2547,7 +2547,9 @@ describe("AcpAdapterV2", () => {
         if (terminal?.type !== "turn.terminal") return yield* Effect.die("Missing terminal");
         if (outcome === "failed") {
           assert.equal(terminal.status, "failed");
-          assert.equal(terminal.failure?.class, "usage_limit");
+          // bd/specs/rate-limit-backoff.md decision 10: rate-limit text without a reset time.
+          assert.equal(terminal.failure?.class, "provider_error");
+          assert.equal(terminal.failure?.retryable, true);
           assert.include(terminal.failure?.message ?? "", "Rate limit exceeded for mistral");
           if (terminal.status === "failed") assert.equal(terminal.retry?.attempt, 2);
         } else if (outcome === "cancelled") {

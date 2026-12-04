@@ -12,6 +12,7 @@ import {
 import {
   classifyRateLimitMessage,
   isRateLimitFailure,
+  isRecoveryOwnedUsageLimit,
   retryDelayMs,
   retryPlan,
   type ProviderTerminalEvent,
@@ -140,5 +141,64 @@ describe("retryPlan", () => {
     });
     expect(isRateLimitFailure(terminal)).toBe(false);
     expect(plan({ terminal })).toBeUndefined();
+  });
+});
+
+const usageLimit = (resetAt?: string): OrchestrationV2ProviderFailure => ({
+  class: "usage_limit",
+  message: "Plan limit.",
+  code: null,
+  retryable: null,
+  ...(resetAt === undefined ? {} : { resetAt }),
+});
+
+type OwnershipInput = Parameters<typeof isRecoveryOwnedUsageLimit>[0];
+
+const owns = (overrides: Partial<OwnershipInput> = {}) =>
+  isRecoveryOwnedUsageLimit({
+    terminal: failed(usageLimit(DateTime.formatIso(at(60_000)))),
+    settings: { autoResumeLimitedThreads: true, snoozeLimitedThreads: false },
+    firstFailureAt: at(0),
+    now: at(0),
+    rateLimitMaxWaitSeconds: 120,
+    ...overrides,
+  });
+
+describe("isRecoveryOwnedUsageLimit", () => {
+  it("leaves a usage limit within the budget to recovery when its settings would arm it", () => {
+    expect(owns()).toBe(true);
+    expect(
+      owns({
+        settings: { autoResumeLimitedThreads: false, snoozeLimitedThreads: true },
+      }),
+    ).toBe(true);
+    expect(owns({ terminal: failed(usageLimit(DateTime.formatIso(at(120_000)))) })).toBe(true);
+  });
+
+  it("is the retry's or the fallback matrix's when recovery is off, or the reset is beyond the budget", () => {
+    expect(
+      owns({ settings: { autoResumeLimitedThreads: false, snoozeLimitedThreads: false } }),
+    ).toBe(false);
+    expect(owns({ terminal: failed(usageLimit(DateTime.formatIso(at(120_001)))) })).toBe(false);
+  });
+
+  it("owns no other failure: no reset, a reset that passed, or a rate limit", () => {
+    expect(owns({ terminal: failed(usageLimit()) })).toBe(false);
+    expect(owns({ now: at(60_000) })).toBe(false);
+    expect(owns({ terminal: capacityTerminal() })).toBe(false);
+    expect(owns({ terminal: { ...terminalBase(), status: "completed", failure: null } })).toBe(
+      false,
+    );
+  });
+
+  it("counts the budget from the first failure, as the retry schedule does", () => {
+    // A retried run 100 s in: the reset is close, but beyond the 120 s budget of the first failure.
+    expect(
+      owns({
+        firstFailureAt: at(0),
+        now: at(100_000),
+        terminal: failed(usageLimit(DateTime.formatIso(at(125_000)))),
+      }),
+    ).toBe(false);
   });
 });

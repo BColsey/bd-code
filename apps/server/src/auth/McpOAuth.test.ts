@@ -11,6 +11,7 @@ import {
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -59,6 +60,7 @@ const notLinked: EnvironmentCloudLinkStateResult = {
 const makeLayerRoutes = (
   capture: (auth: EnvironmentAuth.EnvironmentAuth["Service"]) => void,
   linkState: EnvironmentCloudLinkStateResult,
+  hostedAppUrl: string | undefined,
 ) =>
   Layer.mergeAll(
     Layer.effectDiscard(
@@ -68,6 +70,13 @@ const makeLayerRoutes = (
       Layer.provide(AuthHttp.layer),
       Layer.provide(
         McpOAuthHttp.layer.pipe(
+          Layer.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromEnv({
+                env: hostedAppUrl === undefined ? {} : { T3CODE_HOSTED_APP_URL: hostedAppUrl },
+              }),
+            ),
+          ),
           Layer.provide(McpOAuth.layer),
           Layer.provide(ServerSettings.layerTest({ linkedEnvironmentsEnabled: true })),
           Layer.provide(
@@ -112,14 +121,19 @@ type Handler = (request: Request) => Effect.Effect<Response>;
 const withRoutes = <A, E>(
   use: (handler: Handler, auth: EnvironmentAuth.EnvironmentAuth["Service"]) => Effect.Effect<A, E>,
   linkState = notLinked,
+  hostedAppUrl?: string,
 ) =>
   Effect.gen(function* () {
     const random = yield* SecureRandom.SecureRandom;
     const context = Context.make(SecureRandom.SecureRandom, random);
     let routerAuth: EnvironmentAuth.EnvironmentAuth["Service"] | undefined;
-    const layerRoutes = makeLayerRoutes((auth) => {
-      routerAuth = auth;
-    }, linkState);
+    const layerRoutes = makeLayerRoutes(
+      (auth) => {
+        routerAuth = auth;
+      },
+      linkState,
+      hostedAppUrl,
+    );
     return yield* Effect.acquireUseRelease(
       Effect.sync(() => HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
       (web) =>
@@ -216,6 +230,50 @@ it.effect("derives discovery metadata from the origin the client reached", () =>
       });
     }),
   ),
+);
+
+it.effect(
+  "behind a reverse proxy, the issuer is the public host the client reached, never a configured address",
+  () =>
+    withRoutes((handler) =>
+      Effect.gen(function* () {
+        const publicHost = { host: "env.example.invalid" };
+        const server = yield* json<Record<string, unknown>>(
+          yield* handler(
+            at("/.well-known/oauth-authorization-server", {
+              headers: { ...publicHost, "x-forwarded-proto": "https" },
+            }),
+          ),
+        );
+        expect(server).toMatchObject({
+          issuer: "https://env.example.invalid",
+          authorization_endpoint: "https://env.example.invalid/oauth/mcp/authorize",
+          token_endpoint: "https://env.example.invalid/oauth/mcp/token",
+          registration_endpoint: "https://env.example.invalid/oauth/mcp/register",
+          revocation_endpoint: "https://env.example.invalid/oauth/mcp/revoke",
+        });
+        const resource = yield* json<Record<string, unknown>>(
+          yield* handler(
+            at("/.well-known/oauth-protected-resource/mcp", {
+              headers: { ...publicHost, "x-forwarded-proto": "https" },
+            }),
+          ),
+        );
+        expect(resource).toMatchObject({
+          resource: "https://env.example.invalid/mcp",
+          authorization_servers: ["https://env.example.invalid"],
+        });
+        // Without the proxy's word on the scheme, the host still stands, as http.
+        const plain = yield* json<Record<string, unknown>>(
+          yield* handler(
+            at("/.well-known/oauth-authorization-server", {
+              headers: { ...publicHost, "x-forwarded-proto": "http" },
+            }),
+          ),
+        );
+        expect(plain.issuer).toBe("http://env.example.invalid");
+      }),
+    ),
 );
 
 it.effect("answers 413 to a body over the API limit", () =>
@@ -788,10 +846,10 @@ it.live("an app approval code approves only an app sign-in, at its own level", (
 );
 
 it.effect(
-  "sends an app sign-in on the linked tunnel to the hosted app, and a link to its own page",
+  "approves an app sign-in on the environment unless a hosted app is configured for the linked tunnel",
   () =>
     Effect.gen(function* () {
-      const handoff = (tunnelHostname: string, peerLink = false) =>
+      const handoff = (tunnelHostname: string, peerLink = false, hostedAppUrl?: string) =>
         withRoutes(
           (handler) =>
             Effect.gen(function* () {
@@ -814,18 +872,23 @@ it.effect(
               return { location: response.headers.get("location")!, query: query.toString() };
             }),
           { ...notLinked, linked: true, cloudUserId: "user_1", tunnelHostname },
+          hostedAppUrl,
         );
 
-      const onTunnel = yield* handoff("box.example.ts.net");
+      const unconfigured = yield* handoff("box.example.ts.net");
+      expect(unconfigured.location).toBe(`/connect-agent?${unconfigured.query}`);
+
+      const hostedApp = "https://hosted.example.test";
+      const onTunnel = yield* handoff("box.example.ts.net", false, hostedApp);
       const hosted = new URL(onTunnel.location);
-      expect(`${hosted.origin}${hosted.pathname}`).toBe("https://app.t3.codes/approve-agent");
+      expect(`${hosted.origin}${hosted.pathname}`).toBe(`${hostedApp}/approve-agent`);
       expect(hosted.searchParams.get("environment")).toEqual(expect.any(String));
       hosted.searchParams.delete("environment");
       expect(hosted.searchParams.toString()).toBe(onTunnel.query);
 
-      const elsewhere = yield* handoff("other.t3coderelay.com");
+      const elsewhere = yield* handoff("other.t3coderelay.com", false, hostedApp);
       expect(elsewhere.location).toBe(`/connect-agent?${elsewhere.query}`);
-      const peerLink = yield* handoff("box.example.ts.net", true);
+      const peerLink = yield* handoff("box.example.ts.net", true, hostedApp);
       expect(peerLink.location).toBe(`/connect-agent?${peerLink.query}`);
     }),
 );

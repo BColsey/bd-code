@@ -79,6 +79,12 @@ Build and run the local iOS dev client:
 vp run ios:dev
 ```
 
+A simulator build needs no Apple team. To install on an iPhone, pass `--device` to `expo run:ios`
+and set `BDCODE_IOS_APPLE_TEAM_ID` to your Apple Developer team ID (the ten characters Xcode
+shows). The build stops with a message naming the variable when it is missing; BD Code never signs
+with another team's ID. The same variable serves `ios:preview` and `ios:release`. Put it in the
+repository-root `.env.local` or export it in the shell; nothing of the kind is committed.
+
 After changing a native dependency patch, rerun CocoaPods before rebuilding an existing iOS
 project. pnpm gives each patch hash a new package path; Pods can otherwise keep compiling the
 previous directory.
@@ -88,8 +94,9 @@ reduced-capability local build. Personal Team builds omit the widget and share e
 entitlement, and native Sign in with Apple entitlement; builds without this opt-in are unchanged.
 
 ```bash
+BDCODE_IOS_APPLE_TEAM_ID=<your team ID> \
 T3CODE_IOS_PERSONAL_TEAM=1 \
-T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.t3code.dev \
+T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.bdcode.dev \
 vp run ios:dev
 ```
 
@@ -102,8 +109,9 @@ vp run ios:release
 The Personal Team equivalent also needs a unique bundle identifier:
 
 ```bash
+BDCODE_IOS_APPLE_TEAM_ID=<your team ID> \
 T3CODE_IOS_PERSONAL_TEAM=1 \
-T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.t3code \
+T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.bdcode \
 vp run ios:release
 ```
 
@@ -128,38 +136,19 @@ node ../../scripts/mobile-native-static-check.ts
 
 The native lint task runs SwiftLint for Swift plus ktlint and detekt for Kotlin. Missing native tools are reported as warnings and skipped locally. CI installs the default toolset from `apps/mobile/Brewfile` before running the native checks.
 
-## EAS Builds
+## Builds are local
 
-Preview and production variants use Expo fingerprinting so OTA updates only reach binaries with matching native dependencies, config plugins, and patches. CI uses the `preview:dev` profile to reuse a compatible native build when possible.
+BD Code has no EAS project: there is no cloud build, no Expo updates and no store submission. Builds
+are the `ios:*` and `android:*` scripts above, run from this checkout, and nothing signs them but
+variables you set at build time:
 
-The development variant uses `appVersion` to avoid recalculating the native fingerprint for each Metro launch manifest. `MOBILE_VERSION_POLICY` can override either default. If you distribute a custom Release build with the development identity and publish OTA updates to it, set `MOBILE_VERSION_POLICY=fingerprint` for both its build and updates. Changing the runtime policy requires a native rebuild for OTA matching; an existing dev client can still load local Metro bundles.
+- `BDCODE_IOS_APPLE_TEAM_ID`: the Apple Developer team that signs an iOS device build. No default.
+- `BDCODE_ANDROID_GOOGLE_SERVICES_FILE`: the path to the `google-services.json` of the Firebase
+  project that sends to this variant's Android package ([android-notifications.md](../../docs/operations/android-notifications.md)).
+  No default; the file is never committed.
 
-For preview or production EAS environments, set `T3CODE_CLERK_PUBLISHABLE_KEY`,
-`T3CODE_CLERK_JWT_TEMPLATE`, and `T3CODE_RELAY_URL`
-as EAS environment variables. Expo config maps the canonical values into the mobile build.
-
-Create a PR preview dev-client build manually:
-
-```bash
-vp run eas:ios:preview:dev
-```
-
-Create a cloud dev-client build:
-
-```bash
-vp run eas:ios:dev
-```
-
-Create a persistent preview build:
-
-```bash
-vp run eas:ios:preview
-```
-
-Android equivalents:
-
-```bash
-vp run eas:android:dev
-vp run eas:android:preview:dev
-vp run eas:android:preview
-```
+Preview and production variants use Expo fingerprinting so that a native build and the JS bundle it
+loads match. The development variant uses `appVersion` to avoid recalculating the native
+fingerprint for each Metro launch manifest. `MOBILE_VERSION_POLICY` can override either default.
+Changing the runtime policy requires a native rebuild for OTA matching; an existing dev client can
+still load local Metro bundles.

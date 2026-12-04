@@ -97,12 +97,14 @@ export function AgentActivityWidget(
     ? (props.subtitle ?? text?.noActiveAgents ?? "No active agents")
     : "Open BD Code to load agent activity";
 
-  // Widget taps open the containing app, and every build accepts the prod
-  // scheme as a link prefix, so dev and preview builds route this too.
+  // Widget taps open the containing app, which sends its own link prefix with the copy.
   const linkRow = rows[0];
   const deepLink =
-    linkRow && linkRow.deepLink.startsWith("/") && !linkRow.deepLink.startsWith("//")
-      ? `t3code://${linkRow.deepLink.slice(1)}`
+    props.appLinkPrefix &&
+    linkRow &&
+    linkRow.deepLink.startsWith("/") &&
+    !linkRow.deepLink.startsWith("//")
+      ? `${props.appLinkPrefix}${linkRow.deepLink.slice(1)}`
       : null;
 
   const background = accessory ? "clear" : isLightScheme ? "#ffffff" : "#1c1c1e";

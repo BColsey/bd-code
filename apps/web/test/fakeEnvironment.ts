@@ -123,6 +123,13 @@ const makeServerConfig = (
     keybindings: [],
     issues: [],
     providers,
+    observability: {
+      logsDirectoryPath: "/workspace/render/logs",
+      localTracingEnabled: false,
+      otlpTracesEnabled: false,
+      otlpMetricsEnabled: false,
+      otlpLogsEnabled: false,
+    },
     availableEditors: [],
     settings: {},
     threadSnapshotPagination: true,

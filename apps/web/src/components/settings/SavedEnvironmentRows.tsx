@@ -922,7 +922,7 @@ export function TransportSecurityRows({
                 )
               : transportSecurity.e2eeMode === "prefer"
                 ? gt(
-                    "Updated clients encrypt the session itself and verify this fingerprint: {fingerprint}. The official mobile app still connects without it.",
+                    "Clients paired with a link from this host encrypt the session itself and verify this fingerprint: {fingerprint}. A client paired by hand connects without it.",
                     { fingerprint: transportSecurity.fingerprint },
                   )
                 : gt(

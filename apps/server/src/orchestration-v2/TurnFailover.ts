@@ -28,7 +28,12 @@ import {
   nextAttempt,
   resolveChain,
 } from "./TurnFailoverPolicy.ts";
-import { retryDelayMs, retryFirstFailureAt, retryPlan } from "./TurnRetryPolicy.ts";
+import {
+  isRecoveryOwnedUsageLimit,
+  retryDelayMs,
+  retryFirstFailureAt,
+  retryPlan,
+} from "./TurnRetryPolicy.ts";
 import { TurnFailoverService, type TurnFailoverRootRunInput } from "./TurnFailoverService.ts";
 
 const describeSelection = (selection: ModelSelection): string =>
@@ -136,6 +141,26 @@ export const layer = Layer.effect(
         const now = yield* DateTime.now;
         const random = yield* Random.next;
         const firstFailureAt = retryFirstFailureAt(run, projection.runs);
+        // Decision 4: a usage limit that recovery will resume at its reset is recovery's alone, as
+        // on the base fork; neither a retry nor a failover supersedes it.
+        if (
+          isRecoveryOwnedUsageLimit({
+            terminal: input.terminal,
+            settings: enabled,
+            firstFailureAt,
+            now,
+            rateLimitMaxWaitSeconds: enabled.rateLimitMaxWaitSeconds,
+          })
+        ) {
+          if (run.retry !== undefined)
+            yield* writeNotice({
+              run,
+              title: "Provider retry failed",
+              message:
+                "The retried request hit the provider's usage limit; no further rate-limit retries will run.",
+            });
+          return;
+        }
         const retry = retryPlan({
           terminal: input.terminal,
           retry: run.retry,

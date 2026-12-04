@@ -628,6 +628,10 @@ export interface ProjectionStoreV2Shape {
   readonly getShellSnapshot: (
     options?: ShellSnapshotOptions,
   ) => Effect.Effect<OrchestrationV2ThreadShellSnapshot, ProjectionStoreV2Error>;
+  readonly listDelegationQueue: () => Effect.Effect<
+    ReadonlyArray<OrchestrationV2Subagent>,
+    ProjectionStoreV2Error
+  >;
   readonly listActiveSubagentThreadIds: () => Effect.Effect<
     ReadonlyArray<ThreadId>,
     ProjectionStoreV2Error
@@ -9516,6 +9520,28 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
         .withTransaction(readShellSnapshotRows(options))
         .pipe(Effect.mapError(shellSnapshotReadError), Effect.flatMap(decodeShellSnapshot));
 
+    const listDelegationQueue = Effect.fn("ProjectionStore.listDelegationQueue")(function* () {
+      const rows = yield* sql<{
+        readonly payload_json: string;
+        readonly workspace_path: string | null;
+      }>`
+        SELECT s.payload_json, json_extract(t.payload_json, '$.worktreePath') AS workspace_path
+        FROM orchestration_v2_projection_subagents s
+        LEFT JOIN orchestration_v2_projection_threads t ON t.thread_id = s.child_thread_id
+        WHERE s.origin = 'app_owned' AND s.status IN ('pending', 'running', 'waiting')
+        ORDER BY s.started_at, s.subagent_id
+      `;
+      return yield* Effect.forEach(rows, (row) =>
+        decodeSubagentPayload(row.payload_json).pipe(
+          Effect.map((task) =>
+            task.delegation?.workspaceKey.startsWith("worktree:") && row.workspace_path !== null
+              ? { ...task, delegation: { ...task.delegation, workspaceKey: row.workspace_path } }
+              : task,
+          ),
+        ),
+      );
+    }, Effect.mapError(shellSnapshotReadError));
+
     const listActiveSubagentThreadIds = Effect.fn("ProjectionStore.listActiveSubagentThreadIds")(
       function* () {
         const rows = yield* sql<{ readonly thread_id: string }>`
@@ -9899,6 +9925,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
       getAgentAwarenessSnapshot: readOnReader(getAgentAwarenessSnapshot),
       getShellSnapshot: readOnReader(getShellSnapshot),
       getPullRequestSnapshot: readOnReader(getPullRequestSnapshot),
+      listDelegationQueue: readOnReader(listDelegationQueue),
       listActiveSubagentThreadIds: readOnReader(listActiveSubagentThreadIds),
       countThreads: readOnReader(countThreads),
       listActiveShellIndex: readOnReader(listActiveShellIndex),

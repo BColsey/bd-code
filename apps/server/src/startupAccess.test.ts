@@ -3,15 +3,26 @@ import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 import type * as NodeOS from "node:os";
 
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { describe, expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import { HttpServer } from "effect/http";
+import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as NetAddress from "effect/net/NetAddress";
 import * as TestClock from "effect/testing/TestClock";
 
+import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
+import * as ServerE2eeIdentity from "./auth/ServerE2eeIdentity.ts";
+import * as ServerConfig from "./config.ts";
+import * as ServerSettings from "./serverSettings.ts";
 import {
   acceptsPrivateNetworkConnection,
   closeNonPrivateNetworkConnections,
+  formatHeadlessServeOutput,
+  issueHeadlessServeAccessInfo,
   loopbackUrlHostForAddress,
   resolveHeadlessConnectionString,
   resolveLocalOrigin,
@@ -182,5 +193,53 @@ describe("closeNonPrivateNetworkConnections", () => {
       expect(warnings).toHaveLength(2);
       expect(Logger.formatLogFmt.log(warnings[1]!)).toMatch(/closedSinceLastLog\W+999/);
     }),
+  );
+});
+
+describe("issueHeadlessServeAccessInfo", () => {
+  const layerServer = (e2eeMode: "off" | "prefer") =>
+    Layer.mergeAll(
+      Layer.succeed(
+        ServerConfig.ServerConfig,
+        // Only the listening fields are read; the rest of the config never is.
+        { host: "127.0.0.1", port: 3773 } as unknown as ServerConfig.ServerConfig["Service"],
+      ),
+      Layer.succeed(HostProcess.Platform, "linux"),
+      Layer.succeed(
+        HttpServer.HttpServer,
+        HttpServer.HttpServer.of({
+          address: { address: "127.0.0.1", family: "IPv4", port: 3773 } as never,
+        } as unknown as HttpServer.HttpServer["Service"]),
+      ),
+      Layer.mock(EnvironmentAuth.EnvironmentAuth)({
+        issueStartupPairingCredential: () =>
+          Effect.map(DateTime.now, (now) => ({
+            id: "startup-link",
+            credential: "STARTUPTOKEN0",
+            expiresAt: DateTime.add(now, { minutes: 5 }),
+          })) as never,
+      }),
+      Layer.mock(ServerSettings.ServerSettingsService)({
+        getSettings: Effect.succeed({ ...DEFAULT_SERVER_SETTINGS, e2eeMode }),
+      }),
+      Layer.mock(ServerE2eeIdentity.ServerE2eeIdentity)({
+        getDescriptor: Effect.succeed({ publicKeyBase64Url: "a2V5", fingerprint: "AAAA-1111" }),
+      }),
+    );
+
+  it.effect("the startup link carries the host key while end-to-end encryption is on", () =>
+    Effect.gen(function* () {
+      const info = yield* issueHeadlessServeAccessInfo();
+      expect(info.pairingUrl).toMatch(/^http:\/\/127\.0\.0\.1:3773\/pair#token=STARTUPTOKEN0/);
+      expect(new URL(info.pairingUrl).hash).toContain("pk=a2V5");
+      expect(formatHeadlessServeOutput(info)).toContain(`Pairing URL: ${info.pairingUrl}`);
+    }).pipe(Effect.provide(layerServer("prefer"))),
+  );
+
+  it.effect("and does not while it is off", () =>
+    Effect.gen(function* () {
+      const info = yield* issueHeadlessServeAccessInfo();
+      expect(info.pairingUrl).toBe("http://127.0.0.1:3773/pair#token=STARTUPTOKEN0");
+    }).pipe(Effect.provide(layerServer("off"))),
   );
 });

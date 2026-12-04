@@ -791,6 +791,24 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("notification toast popup completion input approval failure")],
   },
   {
+    id: "push-notifications",
+    title: msg("Push notifications"),
+    to: "/settings/general",
+    searchTerms: [
+      msg(
+        "phone iphone android apns fcm apple google push notification approval input completion failure privacy egress",
+      ),
+    ],
+    scope: "environment-defaults",
+  },
+  {
+    id: "push-notification-titles",
+    title: msg("Include titles in push notifications"),
+    to: "/settings/general",
+    searchTerms: [msg("phone push notification thread project title privacy apple google")],
+    scope: "environment-defaults",
+  },
+  {
     id: "language",
     title: msg("Language"),
     to: "/settings/general",
@@ -1042,6 +1060,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Diagnostics"),
     to: "/settings/maintenance",
     searchTerms: [msg("logs processes resource history failures cpu memory")],
+  },
+  {
+    id: "trace-export",
+    title: msg("Trace export"),
+    to: "/settings/diagnostics",
+    targetId: "trace-export",
+    searchTerms: [msg("opentelemetry otel receiver traces diagnostics span export privacy")],
   },
   {
     id: "open-source-licenses",

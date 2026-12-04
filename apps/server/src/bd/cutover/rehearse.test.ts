@@ -1,0 +1,263 @@
+// @effect-diagnostics nodeBuiltinImport:off -- The fixtures live in temporary folders the test creates and removes.
+import { rehearseCommand } from "@bdcode/kit/cutover/rehearse";
+import { CutoverRefusedError, removeScratchHome, SCRATCH_MARKER } from "@bdcode/kit/cutover/common";
+import { assert, describe, it } from "@effect/vitest";
+import * as Cause from "effect/Cause";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import { Command } from "effect/cli";
+import * as Schema from "effect/Schema";
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+
+import {
+  countEnabledTasks,
+  exists,
+  isAlive,
+  makePreviewInstall,
+  makeStubs,
+  output,
+  PREVIEW_TASKS,
+  readText,
+  snapshot,
+  testLayer,
+} from "./testKit.ts";
+
+const run = (args: ReadonlyArray<string>) =>
+  Command.runWith(rehearseCommand, { version: "0.0.0" })([...args]);
+
+const withFixture = <A, E>(
+  use: (fixture: {
+    readonly root: string;
+    readonly home: string;
+    readonly install: {
+      readonly home: string;
+      readonly userdata: string;
+      readonly database: string;
+    };
+    readonly stubs: ReturnType<typeof makeStubs>;
+  }) => Effect.Effect<A, E, never>,
+) =>
+  Effect.gen(function* () {
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "bd-rehearse-"));
+    const home = NodePath.join(root, "home");
+    NodeFS.mkdirSync(home);
+    const install = yield* makePreviewInstall(root);
+    const stubs = makeStubs(NodePath.join(root, "stubs"));
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => NodeFS.rmSync(root, { recursive: true, force: true })),
+    );
+    return yield* use({ root, home, install, stubs });
+  }).pipe(Effect.scoped);
+
+interface Paths {
+  readonly root: string;
+  readonly home: string;
+  readonly install: { readonly home: string };
+}
+
+const failureOf = (exit: Exit.Exit<void, unknown>): unknown => {
+  assert.isTrue(Exit.isFailure(exit));
+  return Exit.isFailure(exit) ? Cause.squash(exit.cause) : undefined;
+};
+
+const isRefusal = Schema.is(CutoverRefusedError);
+
+const refusal = (exit: Exit.Exit<void, unknown>): string => {
+  const failure = failureOf(exit);
+  assert.isTrue(isRefusal(failure));
+  return isRefusal(failure) ? failure.reason : "";
+};
+
+const scratchArgs = (
+  stubs: ReturnType<typeof makeStubs>,
+  install: { readonly home: string },
+  scratch: string,
+  extra: ReadonlyArray<string> = [],
+) => ["--bdcode", stubs.bdcode, "--from", install.home, "--scratch", scratch, ...extra];
+
+describe("bdcode cutover rehearse", () => {
+  it.live(
+    "copies with secrets, disables the copy's tasks, starts and stops its own server, and leaves the source byte for byte",
+    () =>
+      withFixture(({ home, install, stubs }) =>
+        Effect.gen(function* () {
+          const before = snapshot(install.home);
+          const scratch = NodePath.join(home, "scratch-home");
+
+          yield* run(scratchArgs(stubs, install, scratch, ["--with-secrets", "--keep"]));
+          const printed = yield* output;
+
+          assert.strictEqual(
+            countEnabledTasks(NodePath.join(scratch, "userdata", "statev2.sqlite")),
+            0,
+          );
+          assert.strictEqual(countEnabledTasks(install.database), 2);
+          assert.isTrue(exists(NodePath.join(scratch, SCRATCH_MARKER)));
+          assert.isTrue(
+            exists(NodePath.join(scratch, "userdata", "secrets", "server-signing-key.bin")),
+          );
+          assert.deepStrictEqual(snapshot(install.home), before);
+
+          const calls = stubs.bdcodeCalls();
+          const imported = calls.find((call) => call[0] === "import");
+          assert.deepStrictEqual(imported?.slice(1), [
+            "--from",
+            install.home,
+            "--base-dir",
+            scratch,
+            "--with-secrets",
+          ]);
+          const served = calls.find((call) => call[0] === "serve");
+          assert.deepStrictEqual(served?.slice(1, 5), [
+            "--base-dir",
+            scratch,
+            "--host",
+            "127.0.0.1",
+          ]);
+          assert.isTrue(served?.[5] === "--port" && Number(served[6]) > 0);
+          const sigterm = calls.find((call) => call[0] === "SIGTERM");
+          assert.isDefined(sigterm);
+          assert.isFalse(isAlive(Number(sigterm?.[1])));
+          assert.strictEqual(
+            JSON.parse(readText(NodePath.join(scratch, "userdata", "server-runtime.json"))).pid,
+            sigterm?.[1],
+          );
+
+          assert.include(printed, `Scratch home: ${scratch}`);
+          assert.include(printed, "free,");
+          assert.include(
+            printed,
+            `2 disabled (${PREVIEW_TASKS.enabled.join(", ")}); none enabled.`,
+          );
+          assert.include(printed, "projects: 2 -> 2");
+          assert.include(printed, "threads: 3 -> 3");
+          assert.include(printed, "messages: 9 -> 9");
+          assert.include(printed, "scheduledTasks: 3 -> 3");
+          assert.include(printed, "sessions: 2 -> 2");
+          assert.include(printed, "messages with attachments 3 -> 3; files 2 -> 2");
+          assert.include(printed, "2 provider instances");
+          assert.include(printed, "signing key present");
+          assert.include(printed, "cannot be checked without a browser");
+          assert.include(printed, "the process this script spawned");
+          assert.include(printed, "stopped.");
+          assert.include(printed, "latest 61_PeerLinks");
+          assert.notInclude(printed, "WARNING");
+        }).pipe(Effect.provide(testLayer(stubs, home))),
+      ),
+  );
+
+  it.live("deletes the scratch home unless --keep, and only with its marker", () =>
+    withFixture(({ home, install, stubs }) =>
+      Effect.gen(function* () {
+        const scratch = NodePath.join(home, "deleted-afterwards");
+        yield* run(scratchArgs(stubs, install, scratch));
+        assert.isFalse(exists(scratch));
+        assert.deepStrictEqual(
+          stubs.bdcodeCalls().find((call) => call[0] === "SIGTERM")?.[0],
+          "SIGTERM",
+        );
+
+        // A folder without the marker, or with one that is not this script's, is refused and kept.
+        const noMarker = NodePath.join(home, "no-marker");
+        NodeFS.mkdirSync(noMarker);
+        NodeFS.writeFileSync(NodePath.join(noMarker, "keep.txt"), "mine");
+        const exit = yield* Effect.exit(removeScratchHome(noMarker));
+        assert.isTrue(Exit.isFailure(exit));
+        assert.include(refusal(exit), "refusing to delete");
+        NodeFS.writeFileSync(NodePath.join(noMarker, SCRATCH_MARKER), '{"version":2}');
+        const forged = yield* Effect.exit(removeScratchHome(noMarker));
+        assert.include(refusal(forged), "not this script's");
+        assert.isTrue(exists(NodePath.join(noMarker, "keep.txt")));
+      }).pipe(Effect.provide(testLayer(stubs, home))),
+    ),
+  );
+
+  it.live(
+    "stops the server it spawned when a check after readiness fails, and deletes the copy",
+    () =>
+      withFixture(({ home, install, stubs }) =>
+        Effect.gen(function* () {
+          // The record appears but nothing listens: the port probe fails after the server is up.
+          NodeFS.writeFileSync(NodePath.join(stubs.dir, "serve-no-listen"), "");
+          const scratch = NodePath.join(home, "fails-after-ready");
+          const exit = yield* Effect.exit(run(scratchArgs(stubs, install, scratch)));
+          assert.include(String(failureOf(exit)), "probing the server's port");
+          const sigterm = stubs.bdcodeCalls().find((call) => call[0] === "SIGTERM");
+          assert.isDefined(sigterm);
+          assert.isFalse(isAlive(Number(sigterm?.[1])));
+          assert.isFalse(exists(scratch));
+        }).pipe(Effect.provide(testLayer(stubs, home))),
+      ),
+  );
+
+  it.live("reports a server that exits before it is ready, with its log", () =>
+    withFixture(({ home, install, stubs }) =>
+      Effect.gen(function* () {
+        NodeFS.writeFileSync(NodePath.join(stubs.dir, "serve-exit"), "");
+        const scratch = NodePath.join(home, "exits-early");
+        const exit = yield* Effect.exit(run(scratchArgs(stubs, install, scratch, ["--keep"])));
+        const failure = String(failureOf(exit));
+        assert.include(failure, "exited with code 3 before it was ready");
+        assert.include(failure, "stub serve exiting");
+        assert.isTrue(exists(NodePath.join(scratch, "rehearse-server.log")));
+      }).pipe(Effect.provide(testLayer(stubs, home))),
+    ),
+  );
+
+  it.live(
+    "refuses when the disk cannot hold the copy and the migrations, before creating anything",
+    () =>
+      withFixture(({ home, install, stubs }) =>
+        Effect.gen(function* () {
+          const scratch = NodePath.join(home, "needs-room");
+          const exit = yield* Effect.exit(
+            run(scratchArgs(stubs, install, scratch, ["--growth-fraction", "1e9"])),
+          );
+          const reason = refusal(exit);
+          assert.include(reason, "not enough room on");
+          assert.include(reason, "free,");
+          assert.include(reason, "needed (");
+          assert.isFalse(exists(scratch));
+          assert.deepStrictEqual(
+            stubs.bdcodeCalls().map((call) => call[0]),
+            ["--version"],
+          );
+        }).pipe(Effect.provide(testLayer(stubs, home))),
+      ),
+  );
+
+  it.live.each([
+    ["~/.bdcode", ({ home }: Paths) => NodePath.join(home, ".bdcode")],
+    ["~/.t3", ({ home }: Paths) => NodePath.join(home, ".t3")],
+    ["~/.m3", ({ home }: Paths) => NodePath.join(home, ".m3")],
+    ["an existing folder", ({ home }: Paths) => home],
+    ["the source itself", ({ install }: Paths) => install.home],
+    [
+      "a folder inside the source",
+      ({ install }: Paths) => NodePath.join(install.home, "userdata", "copy"),
+    ],
+    ["a folder the source is inside", ({ root }: Paths) => root],
+    [
+      "a folder whose parent does not exist",
+      ({ home }: Paths) => NodePath.join(home, "missing", "scratch"),
+    ],
+  ] as const)("refuses a scratch home that is %s", ([, scratchOf]) =>
+    withFixture(({ root, home, install, stubs }) =>
+      Effect.gen(function* () {
+        const scratch = scratchOf({ root, home, install });
+        const before = snapshot(install.home);
+        const exit = yield* Effect.exit(run(scratchArgs(stubs, install, scratch)));
+        const reason = refusal(exit);
+        assert.isDefined(reason);
+        assert.deepStrictEqual(snapshot(install.home), before);
+        assert.deepStrictEqual(
+          stubs.bdcodeCalls().map((call) => call[0]),
+          ["--version"],
+        );
+        assert.notInclude(reason, "undefined");
+      }).pipe(Effect.provide(testLayer(stubs, home))),
+    ),
+  );
+});

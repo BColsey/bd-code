@@ -12,6 +12,7 @@ export function IntervalSecondsField({
   labels,
   value,
   min,
+  max,
   step,
   disabled = false,
   onCommit,
@@ -19,6 +20,7 @@ export function IntervalSecondsField({
   labels: { readonly decrease: string; readonly input: string; readonly increase: string };
   value: number;
   min: number;
+  max?: number;
   step: number;
   disabled?: boolean;
   onCommit: (seconds: number, options: { onFailed: () => void }) => void;
@@ -37,6 +39,7 @@ export function IntervalSecondsField({
     <NumberField
       value={field.draft}
       min={min}
+      max={max}
       step={step}
       disabled={disabled}
       size="sm"
@@ -47,7 +50,7 @@ export function IntervalSecondsField({
           setField((current) => ({ ...current, draft: current.saved }));
           return;
         }
-        const seconds = normalizeIntervalSeconds(next, min);
+        const seconds = Math.min(max ?? Infinity, normalizeIntervalSeconds(next, min));
         if (seconds === field.committed) {
           setField((current) => ({ ...current, draft: seconds }));
           return;
