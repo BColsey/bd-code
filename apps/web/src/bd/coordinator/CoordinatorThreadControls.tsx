@@ -25,14 +25,14 @@ import { coordinatorThreadStatus, decideCoordinatorMerge } from "./state";
 /** The thread header's coordinator parts: who started it, held merges, and the skill check. */
 export function CoordinatorThreadControls({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const startedBy = useQuietThreadShell(threadRef)?.startedBy ?? null;
-  const status = useEnvironmentQuery(
+  const data = useEnvironmentQuery(
     coordinatorThreadStatus({
       environmentId: threadRef.environmentId,
       input: { threadId: threadRef.threadId },
     }),
   ).data;
-  const approvals = status?.mergeApprovals ?? [];
-  const skill = status?.skill ?? null;
+  const approvals = data?.mergeApprovals ?? [];
+  const skill = data?.skill ?? null;
   return (
     <>
       {startedBy !== null ? <StartedByBadge startedBy={startedBy} /> : null}
