@@ -45,6 +45,11 @@ Values come from `bd/rebrand/identity.ts`. Never hard-code a name this file alre
 - Secrets are copied only with `--with-secrets`, and the help text says what that includes.
 - If the source holds only an older `state.sqlite`, it is copied as it is; the existing
   first-launch migration turns it into `statev2.sqlite`.
+- The copy shares thread ids, and with them checkpoint refs and worktrees, with the install it
+  came from. The import writes `userdata/bd-preserve-imported` before it copies anything, and while
+  that file exists storage cleanup deletes no checkpoint ref and no worktree (`apps/server/src/bd/
+  checkpointProtection.ts`; rotated logs, browser artifacts and its own leftover records are still
+  removed). The import and each cleanup report name the file. Deleting it ends the hold.
 
 ### 4. Tests broken by the rename
 
