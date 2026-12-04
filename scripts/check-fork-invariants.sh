@@ -178,6 +178,19 @@ fi
 if git grep -qF 'ARK85ZXQ4Z' -- . ':!bd' ':!.repos' ':!*.test.*' ':!scripts/check-fork-invariants.sh'; then
   echo "T3 Code's Apple team ID is in the repository:"; git grep -F 'ARK85ZXQ4Z' -- . ':!bd' ':!.repos' ':!*.test.*' ':!scripts/check-fork-invariants.sh'; bad=1
 fi
+# The phone registers for push with each environment over its own session, with no relay in that
+# path (bd/specs/relay-and-mobile.md, J10). No relay client is imported where notifications are
+# routed or registered, and no Clerk token remains outside the Connect client code the fork hid
+# (features/cloud and the relay capability in connection/platform.ts), whose removal is its own task.
+if git grep -qE 'contracts/relay|client-runtime/relay' -- 'apps/mobile/src/features/agent-awareness/*' ':!*.test.*'; then
+  echo "The phone's notification code imports a relay client:"
+  git grep -nE 'contracts/relay|client-runtime/relay' -- 'apps/mobile/src/features/agent-awareness/*' ':!*.test.*'; bad=1
+fi
+clerk_token=$(git grep -l 'clerkToken' -- 'apps/mobile/src' ':!apps/mobile/src/features/cloud/*' ':!apps/mobile/src/connection/platform.ts')
+if [ -n "$clerk_token" ]; then
+  echo "A Clerk token is named outside the Connect client code the fork hid:"; echo "$clerk_token"; bad=1
+fi
+
 # The composer's native modules once treated app.t3.codes thread links as chips (J2 dropped that),
 # so nothing under apps/mobile names a t3.codes host, the composer included.
 t3_hosts=$(git grep -lE 't3\.codes' -- apps/mobile ':!*.test.*')

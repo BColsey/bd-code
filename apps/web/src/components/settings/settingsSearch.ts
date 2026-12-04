@@ -783,6 +783,24 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("notification toast popup completion input approval failure")],
   },
   {
+    id: "push-notifications",
+    title: msg("Push notifications"),
+    to: "/settings/general",
+    searchTerms: [
+      msg(
+        "phone iphone android apns fcm apple google push notification approval input completion failure privacy egress",
+      ),
+    ],
+    scope: "environment-defaults",
+  },
+  {
+    id: "push-notification-titles",
+    title: msg("Include titles in push notifications"),
+    to: "/settings/general",
+    searchTerms: [msg("phone push notification thread project title privacy apple google")],
+    scope: "environment-defaults",
+  },
+  {
     id: "language",
     title: msg("Language"),
     to: "/settings/general",

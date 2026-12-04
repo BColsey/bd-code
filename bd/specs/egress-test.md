@@ -79,10 +79,11 @@ What the code says today. The test confirms or corrects this; what the test obse
 | `releases.openai.com` | Codex release channel            | Provider update checks | `apps/server/src/provider/Drivers/CodexDriver.ts`          |
 
 The four push hosts (`api.push.apple.com`, `api.sandbox.push.apple.com`, `oauth2.googleapis.com`
-and `fcm.googleapis.com`) are on the list for `bd/push/`, which the server does not call until
-the push sink lands. Until then the session with Push notifications on reaches none of them and
-passes; the analyzer's tests prove that an attempt would pass in that run alone and fail in every
-other.
+and `fcm.googleapis.com`) are on the list for `bd/push/`, which the server calls from the push
+sink (`apps/server/src/bd/pushSink.ts`) only when Push notifications is on, a phone is registered
+and a credential is stored. The session has none of the last two, so even the run with Push
+notifications on reaches none of them and passes; the analyzer's tests prove that an attempt would
+pass in that run alone and fail in every other.
 
 The guide describes two start-up requests, a model catalogue and provider CLI versions. In this
 code the catalogue fetch is gone; the settings text "Model catalog updates follow Provider update

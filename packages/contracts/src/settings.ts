@@ -1455,6 +1455,16 @@ export const ServerSettings = Schema.Struct({
    * off; nothing is sent anywhere unless this names a receiver (bd/specs/trace.md).
    */
   traceExportReceiver: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /**
+   * BD Code: send a push notification, from this server straight to Apple or Google, when a
+   * thread needs a person or finishes, to every phone registered with it. Off by default: nothing
+   * is sent and no push host is contacted (bd/specs/relay-and-mobile.md).
+   */
+  enablePushNotifications: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** BD Code: include thread and project titles in push notifications. Off, the body names the phase only; message text is never sent. */
+  pushNotificationIncludeTitles: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   continueThreadsAfterServerUpdate: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
   ),
@@ -1967,6 +1977,8 @@ export const ServerSettingsPatch = Schema.Struct({
   responseStreamingMode: Schema.optionalKey(ResponseStreamingMode),
   enableProviderUpdateChecks: Schema.optionalKey(Schema.Boolean),
   traceExportReceiver: Schema.optionalKey(TrimmedString),
+  enablePushNotifications: Schema.optionalKey(Schema.Boolean),
+  pushNotificationIncludeTitles: Schema.optionalKey(Schema.Boolean),
   continueThreadsAfterServerUpdate: Schema.optionalKey(Schema.Boolean),
   keepAwakeWhileAgentsWork: Schema.optionalKey(Schema.Boolean),
   requireConnectDeviceApproval: Schema.optionalKey(Schema.Boolean),
