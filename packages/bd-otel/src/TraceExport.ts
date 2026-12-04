@@ -221,11 +221,21 @@ export const TRACE_EXPORT_INVALID = "trace.export.invalid";
  * never built for a blank or unusable value. Each change is a lifecycle record in the trace log.
  * The export lives in a child of the caller's scope, so a shutdown flushes it too.
  */
+/** What the follower settled on after a value of the setting. */
+export interface TraceExportState {
+  /** The setting as written, or null while it is blank or unusable. */
+  readonly receiver: string | null;
+  /** The address spans go to, or null. */
+  readonly url: string | null;
+}
+
 export const followReceiver = Effect.fn("bdcode.otel.followReceiver")(function* (options: {
   /** The setting's values, oldest first. */
   readonly receivers: Stream.Stream<string>;
   readonly traceLog: Pick<TraceLog, "addConsumer" | "lifecycle">;
   readonly resource?: TraceResource | undefined;
+  /** Called after each value of the setting is applied, with what is in force now. */
+  readonly onSettled?: ((state: TraceExportState) => Effect.Effect<void>) | undefined;
 }) {
   const parent = yield* Scope.Scope;
   // A holder, so the stream's callback and the end of the stream see the same current export.
@@ -247,6 +257,7 @@ export const followReceiver = Effect.fn("bdcode.otel.followReceiver")(function* 
       }
       if (parsed === null) {
         if (raw.trim() !== "") yield* options.traceLog.lifecycle(TRACE_EXPORT_INVALID, raw);
+        if (options.onSettled) yield* options.onSettled({ receiver: null, url: null });
         return;
       }
       const scope = yield* Scope.fork(parent, "sequential");
@@ -259,6 +270,8 @@ export const followReceiver = Effect.fn("bdcode.otel.followReceiver")(function* 
         .pipe(Effect.provideService(Scope.Scope, scope));
       state.current = { url: nextUrl!, receiver: traceExport.receiver, scope };
       yield* options.traceLog.lifecycle(TRACE_EXPORT_ON, parsed.url.host);
+      if (options.onSettled)
+        yield* options.onSettled({ receiver: traceExport.receiver, url: nextUrl! });
     }),
   );
   if (state.current !== undefined) yield* Scope.close(state.current.scope, Exit.void);

@@ -831,6 +831,9 @@ importers:
       '@bdcode/kit':
         specifier: workspace:*
         version: link:../../bd
+      '@bdcode/otel':
+        specifier: workspace:*
+        version: link:../../packages/bd-otel
       '@cursor/sdk':
         specifier: 1.5.0
         version: 1.5.0(patch_hash=7fe8889d7916196c56006cf15a39abba4099feb2c567b4030b82a09364cee500)(zod@4.6.7)

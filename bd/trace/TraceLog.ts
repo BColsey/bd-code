@@ -200,11 +200,11 @@ export const makeTraceLog = Effect.fn("trace.makeTraceLog")(function* (options: 
 
 /** The log as a layer: the tracer replaces the native one, the logger joins the existing ones. */
 export const layerTraceLog = (options: TraceLogOptions) =>
-  Layer.unwrap(
-    Effect.map(makeTraceLog(options), (traceLog) =>
-      Layer.mergeAll(
-        Layer.succeed(Tracer.Tracer, traceLog.tracer),
-        Logger.layer([traceLog.logger], { mergeWithExisting: true }),
-      ),
-    ),
+  Layer.unwrap(Effect.map(makeTraceLog(options), layerFromTraceLog));
+
+/** The tracer and logger of a log that is already made, for a caller that keeps the handle. */
+export const layerFromTraceLog = (traceLog: TraceLog) =>
+  Layer.mergeAll(
+    Layer.succeed(Tracer.Tracer, traceLog.tracer),
+    Logger.layer([traceLog.logger], { mergeWithExisting: true }),
   );
