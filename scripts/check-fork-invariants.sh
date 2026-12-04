@@ -15,6 +15,11 @@ required=(
   apps/server/src/cli/import.ts
   bd/specs/trace.md
   bd/trace/records.ts
+  bd/cutover/common.ts
+  bd/cutover/rehearse.ts
+  bd/cutover/cutover.ts
+  bd/cutover/rollback.ts
+  docs/operations/04_cutover-from-t3-code.md
   packages/bd-otel/package.json
   packages/shared/src/appLinkSchemes.ts
   packages/provider-omp
