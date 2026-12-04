@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Thread companion</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font:
+          13px/1.45 system-ui,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        padding: 12px;
+        display: grid;
+        gap: 14px;
+        color: var(--foreground, CanvasText);
+        background: var(--background, Canvas);
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted-foreground, GrayText);
+      }
+      section {
+        display: grid;
+        gap: 6px;
+      }
+      label {
+        font-weight: 500;
+      }
+      textarea,
+      input {
+        font: inherit;
+        padding: 6px 8px;
+        border: 1px solid var(--border, GrayText);
+        border-radius: 6px;
+        color: inherit;
+        background: transparent;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        padding: 4px 10px;
+        border: 1px solid var(--border, GrayText);
+        border-radius: 6px;
+        color: inherit;
+        background: var(--secondary, transparent);
+        cursor: pointer;
+      }
+      button:focus-visible,
+      textarea:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--ring, Highlight);
+        outline-offset: 1px;
+      }
+      #status:empty {
+        display: none;
+      }
+      ol {
+        margin: 0;
+        padding-left: 18px;
+        max-height: 160px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <section aria-labelledby="where">
+      <h2 id="where">Thread on screen</h2>
+      <p id="context">Waiting for BD Code…</p>
+    </section>
+
+    <section>
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" rows="3">Summarise what this thread has done so far.</textarea>
+      <div class="row">
+        <button type="button" data-action="insert">Insert into message box</button>
+        <button type="button" data-action="start">Start a thread</button>
+        <button type="button" data-action="send">Send to this thread</button>
+      </div>
+    </section>
+
+    <section>
+      <label for="path">File in the thread's folder</label>
+      <div class="row">
+        <input id="path" value="README.md" />
+        <button type="button" data-action="open">Open file</button>
+      </div>
+    </section>
+
+    <section>
+      <label for="note">Note, kept by BD Code for this plugin</label>
+      <textarea id="note" rows="2"></textarea>
+      <div class="row"><button type="button" data-action="save">Save note</button></div>
+    </section>
+
+    <p id="status" role="status"></p>
+
+    <section aria-labelledby="events-title">
+      <h2 id="events-title">Events</h2>
+      <ol id="events"></ol>
+    </section>
+
+    <script>
+      // A version 2 panel talks to BD Code with postMessage. BD Code knows the panel by its frame, so
+      // the panel never names itself, and it answers only the commands the plugin's permissions allow.
+      (() => {
+        "use strict";
+        const pending = new Map();
+        const listeners = new Map();
+        let nextId = 1;
+
+        addEventListener("message", (event) => {
+          if (event.source !== parent) return;
+          const data = event.data;
+          if (!data || data.version !== 1) return;
+          if (data.type === "m3:response" && pending.has(data.id)) {
+            const settle = pending.get(data.id);
+            pending.delete(data.id);
+            settle(data);
+          } else if (data.type === "m3:event") {
+            for (const listener of listeners.get(data.event) ?? []) listener(data.payload);
+          }
+        });
+
+        const call = (command, payload = {}) =>
+          new Promise((resolve, reject) => {
+            const id = `call-${nextId++}`;
+            pending.set(id, (data) =>
+              data.ok ? resolve(data.result) : reject(new Error(data.error)),
+            );
+            parent.postMessage({ version: 1, type: "m3:command", id, command, payload }, "*");
+          });
+
+        const on = (event, listener) => {
+          if (!listeners.has(event)) listeners.set(event, []);
+          listeners.get(event).push(listener);
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const status = (text) => ($("status").textContent = text);
+
+        const showContext = (context) => {
+          if (!context || !context.threadId) {
+            $("context").textContent = "No thread is open.";
+            return;
+          }
+          const title = context.threadTitle ?? context.title ?? context.threadId;
+          const project = context.projectName ? ` in ${context.projectName}` : "";
+          $("context").textContent = `${title}${project}`;
+        };
+
+        const applyTheme = (theme) => {
+          if (!theme) return;
+          document.documentElement.style.colorScheme = theme.mode === "dark" ? "dark" : "light";
+          for (const [name, value] of Object.entries(theme.variables ?? {})) {
+            document.documentElement.style.setProperty(name, value);
+          }
+        };
+
+        const logEvent = (name, payload) => {
+          const item = document.createElement("li");
+          const detail = payload.title ?? payload.status ?? payload.projectName ?? payload.threadId;
+          item.textContent = detail ? `${name}: ${detail}` : name;
+          $("events").prepend(item);
+          while ($("events").children.length > 20) $("events").lastElementChild.remove();
+        };
+
+        on("thread:selected", (payload) => {
+          showContext(payload);
+          logEvent("thread:selected", payload);
+        });
+        for (const name of [
+          "thread:updated",
+          "workspace:changed",
+          "agent:spawned",
+          "agent:status",
+          "message:sent",
+        ]) {
+          on(name, (payload) => logEvent(name, payload));
+        }
+
+        const actions = {
+          insert: () => call("prompt:inject", { text: $("prompt").value }),
+          start: () => call("thread:create", { text: $("prompt").value }),
+          send: () => call("threads:send", { text: $("prompt").value }),
+          open: () => call("file:open", { path: $("path").value }),
+          save: () => call("storage:set", { key: "note", value: $("note").value }),
+        };
+        const done = {
+          insert: "Prompt is in the message box.",
+          start: "A new thread is open with the prompt.",
+          send: "Sent.",
+          open: "File opened.",
+          save: "Note saved.",
+        };
+        document.addEventListener("click", (event) => {
+          const action = event.target.closest?.("button[data-action]")?.dataset.action;
+          if (!action) return;
+          actions[action]().then(
+            () => status(done[action]),
+            (error) => status(error.message),
+          );
+        });
+
+        (async () => {
+          const ready = await call("plugin:ready");
+          status(`Connected with: ${ready.permissions.join(", ")}.`);
+          applyTheme(await call("theme:get"));
+          showContext(await call("context:get"));
+          $("note").value = (await call("storage:get", { key: "note" })) ?? "";
+        })().catch((error) => status(error.message));
+      })();
+    </script>
+  </body>
+</html>

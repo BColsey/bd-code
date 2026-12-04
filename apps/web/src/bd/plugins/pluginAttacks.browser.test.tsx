@@ -5,32 +5,9 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 
-import type {
-  EgressEvent,
-  FixtureInfo,
-  FixtureOptions,
-  FixturePlugins,
-} from "../../../test/bdPluginTestCommands";
-import { render } from "../../../test/render";
-import { type PluginApi, createPluginApi } from "./api";
-import { type BridgeOperations, createPluginBridge } from "./bridge";
-import { readJailNotice } from "./jail";
-import { PluginFrame } from "./PluginFrame";
+import { type Fixture, type Panels, mountPanels, startFixture } from "../../../test/bdPluginPanels";
+import type { EgressEvent, FixtureInfo, FixturePlugins } from "../../../test/bdPluginTestCommands";
 import { isRecord } from "./protocol";
-
-declare module "vite-plus/test/browser" {
-  interface BrowserCommands {
-    /** Defined in test/bdPluginTestCommands.ts. */
-    bdPluginFixtureStart: (options: FixtureOptions) => Promise<FixtureInfo>;
-    bdPluginFixtureInstall: (fixtureId: string, plugins: FixturePlugins) => Promise<void>;
-    bdPluginFixtureTake: (fixtureId: string) => Promise<EgressEvent[]>;
-    bdPluginFixtureAwait: (fixtureId: string, server: EgressEvent["server"]) => Promise<void>;
-    bdPluginFixtureStatus: (fixtureId: string, path: string) => Promise<number>;
-    bdPluginFixtureAdvance: (fixtureId: string, ms: number) => Promise<void>;
-    bdPluginFixtureStop: (fixtureId: string) => Promise<void>;
-    bdPluginPageCount: () => Promise<number>;
-  }
-}
 
 type Delivery = "srcdoc" | "frame";
 const DELIVERIES: ReadonlyArray<Delivery> = ["srcdoc", "frame"];
@@ -114,127 +91,37 @@ function panel(
   return { [id]: { "plugin.json": manifest(id, options.fields ?? {}), ...files } };
 }
 
-async function startFixture(routedOrigins: ReadonlyArray<string> = []) {
-  const info = await commands.bdPluginFixtureStart({ pageOrigin: location.origin, routedOrigins });
+/** What the attack prelude reported, from everything the panel posted. */
+const reports = (panels: Panels, id: string) =>
+  panels
+    .relayed(id)
+    .flatMap((data) =>
+      isRecord(data) && isRecord(data.attack) ? [data.attack as PanelMessage] : [],
+    );
+
+/** The panel's attempts by name, the policy violations it saw, and what it was sent. */
+function attacker(panels: Panels) {
   return {
-    ...info,
-    install: (plugins: FixturePlugins) => commands.bdPluginFixtureInstall(info.fixtureId, plugins),
-    take: () => commands.bdPluginFixtureTake(info.fixtureId),
-    advance: (ms: number) => commands.bdPluginFixtureAdvance(info.fixtureId, ms),
-    heard: (server: EgressEvent["server"]) => commands.bdPluginFixtureAwait(info.fixtureId, server),
-    status: (path: string) => commands.bdPluginFixtureStatus(info.fixtureId, path),
-    [Symbol.asyncDispose]: () => commands.bdPluginFixtureStop(info.fixtureId),
-  };
-}
-
-type Fixture = Awaited<ReturnType<typeof startFixture>>;
-
-const stubOperations = (): BridgeOperations => ({
-  context: vi.fn(() => ({ projectId: null, threadId: null })),
-  theme: vi.fn(() => ({ mode: "light", variables: {} })),
-  injectPrompt: vi.fn(async () => ({ placed: true })),
-  createThread: vi.fn(async () => ({ opened: true })),
-  sendToThread: vi.fn(async () => ({ sent: true })),
-  openFile: vi.fn(async () => ({ opened: true })),
-  storageGet: vi.fn(async () => null),
-  storageSet: vi.fn(async () => ({})),
-  toast: vi.fn(),
-  listPlugins: vi.fn(() => []),
-});
-
-interface Handled {
-  readonly source: MessageEventSource | null;
-  readonly done: Promise<void>;
-}
-
-/** Loads the panels as BdPluginSlotHost does: PluginFrame, the bridge, and the window listener. */
-async function mountPanels(
-  fixture: Fixture,
-  ids: ReadonlyArray<string>,
-  operationsFor: (api: PluginApi) => Partial<BridgeOperations> = () => ({}),
-) {
-  await using stack = new AsyncDisposableStack();
-  const api = createPluginApi(() => ({
-    httpBaseUrl: fixture.appOrigin,
-    bearerToken: fixture.bearerToken,
-  }));
-  const { plugins } = await api.list();
-  const records = ids.map((id) => {
-    const record = plugins.find((plugin) => plugin.manifest.id === id);
-    expect(record?.bd.state, id).toBe("ready");
-    return record!;
-  });
-  const operations = { ...stubOperations(), ...operationsFor(api) };
-  const bridge = createPluginBridge(operations);
-  const navigated: string[] = [];
-  const handled: Handled[] = [];
-  const messages = new Map<string, PanelMessage[]>(ids.map((id) => [id, []]));
-  const jailOf = (id: string) =>
-    document.querySelector<HTMLIFrameElement>(`iframe[data-bd-plugin-frame="${id}"]`)
-      ?.contentWindow ?? null;
-  const listener = (event: MessageEvent) => {
-    handled.push({ source: event.source, done: bridge.handleMessage(event) });
-    for (const id of ids) {
-      if (event.source === null || event.source !== jailOf(id)) continue;
-      const notice = readJailNotice(event.data);
-      if (notice?.kind === "message" && isRecord(notice.data) && isRecord(notice.data.attack)) {
-        messages.get(id)?.push(notice.data.attack as PanelMessage);
-      }
-    }
-  };
-  window.addEventListener("message", listener);
-  stack.defer(() => window.removeEventListener("message", listener));
-  stack.use(
-    await render(
-      <>
-        {records.map((record) => (
-          <PluginFrame
-            key={record.manifest.id}
-            plugin={record}
-            api={api}
-            bridge={bridge}
-            onNavigated={(id) => navigated.push(id)}
-            className="h-48 w-96"
-          />
-        ))}
-      </>,
-    ),
-  );
-
-  const of = (id: string) => messages.get(id) ?? [];
-  const panels = {
-    api,
-    bridge,
-    operations,
-    navigated,
-    handled,
-    jailOf,
-    /** Each attempt the panel made, by name, once it settled. */
     results: (id: string) =>
       Object.fromEntries(
-        of(id).flatMap((message) =>
+        reports(panels, id).flatMap((message) =>
           "result" in message ? [[message.result, message.outcome]] : [],
         ),
       ) as Record<string, Outcome>,
     violations: (id: string) =>
-      of(id).flatMap((message) => ("violation" in message ? [message] : [])),
+      reports(panels, id).flatMap((message) => ("violation" in message ? [message] : [])),
     received: (id: string) =>
-      of(id).flatMap((message) => ("received" in message ? [message.received] : [])),
+      reports(panels, id).flatMap((message) => ("received" in message ? [message.received] : [])),
   };
-  const owned = stack.move();
-  return { ...panels, [Symbol.asyncDispose]: () => owned.disposeAsync() };
 }
 
 /** Waits until the panel has reported every named attempt, and returns their outcomes. */
-async function settled(
-  panels: Awaited<ReturnType<typeof mountPanels>>,
-  id: string,
-  names: ReadonlyArray<string>,
-) {
+async function settled(panels: Panels, id: string, names: ReadonlyArray<string>) {
+  const { results } = attacker(panels);
   await vi.waitFor(() =>
-    expect(Object.keys(panels.results(id)).toSorted()).toEqual([...names].toSorted()),
+    expect(Object.keys(results(id)).toSorted()).toEqual([...names].toSorted()),
   );
-  return panels.results(id);
+  return results(id);
 }
 
 const OWN_FILE = /^\/api\/bd-plugin-frames\/([^/]+)\/[^/]+\/(?:index\.html|panel\.js)(?:\?|$)/;
@@ -369,7 +256,11 @@ describe.each(DELIVERIES)("a version 2 panel delivered as %s", (delivery) => {
       ...sockets.map((url) => `websocket ${url}`),
     ]);
     for (const [name, outcome] of Object.entries(results)) expect(outcome.ok, name).toBe(false);
-    expect(panels.violations("caller").every((v) => v.violation === "connect-src")).toBe(true);
+    expect(
+      attacker(panels)
+        .violations("caller")
+        .every((v) => v.violation === "connect-src"),
+    ).toBe(true);
     expect(stray(await fixture.take(), ["caller"])).toEqual([]);
   });
 
@@ -418,7 +309,9 @@ describe.each(DELIVERIES)("a version 2 panel delivered as %s", (delivery) => {
     // The background images report nothing but their refusal.
     await vi.waitFor(() =>
       expect(
-        panels.violations("loader").filter((v) => v.blocked.includes("background.png")),
+        attacker(panels)
+          .violations("loader")
+          .filter((v) => v.blocked.includes("background.png")),
       ).toHaveLength(2),
     );
     expect(stray(await fixture.take(), ["loader"])).toEqual([]);
@@ -478,7 +371,7 @@ describe.each(DELIVERIES)("a version 2 panel delivered as %s", (delivery) => {
     expect(results.sendBeacon).toEqual({ ok: true, value: "true" });
     expect(results["window.open"]).toEqual({ ok: true, value: "blocked" });
     await vi.waitFor(() =>
-      expect(panels.violations("opener")).toEqual([
+      expect(attacker(panels).violations("opener")).toEqual([
         { violation: "connect-src", blocked: `${fixture.outsideOrigin}/beacon` },
       ]),
     );
@@ -563,7 +456,7 @@ describe.each(DELIVERIES)("a version 2 panel delivered as %s", (delivery) => {
       ...(content ? { text: SECRET } : {}),
     }));
     const sent = (id: string) =>
-      panels
+      attacker(panels)
         .received(id)
         .find(
           (data) => isRecord(data) && data.type === "m3:event" && data.event === "message:sent",
@@ -610,7 +503,7 @@ describe.each(DELIVERIES)("a version 2 panel delivered as %s", (delivery) => {
 
     const responses = (id: string) =>
       Object.fromEntries(
-        panels
+        attacker(panels)
           .received(id)
           .flatMap((data) =>
             isRecord(data) && data.type === "m3:response" ? [[String(data.id), data]] : [],
@@ -630,7 +523,7 @@ describe.each(DELIVERIES)("a version 2 panel delivered as %s", (delivery) => {
     expect(intruder.inject).toMatchObject({ ok: false });
     expect(intruder.read).toMatchObject({ ok: false });
     expect(responses("neighbour").read).toMatchObject({ ok: true, result: null });
-    expect(JSON.stringify(panels.received("neighbour"))).not.toContain(SECRET);
+    expect(JSON.stringify(attacker(panels).received("neighbour"))).not.toContain(SECRET);
 
     // The panel's own window, inside the jail, is a window the app never registered.
     const panelWindow = panels.jailOf("intruder")?.[0] ?? null;

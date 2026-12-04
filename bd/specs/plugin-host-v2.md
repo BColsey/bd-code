@@ -475,5 +475,10 @@ Done:
   `scripts/check-fork-invariants.sh`, tested in `bd/plugin-host/sdk.test.ts`). The host does not put
   the SDK into version 2 documents: a panel embeds its own client, as compiled panels do.
 
-Next, in order: sample plugin and integration test; `docs/user/plugins.md`; translations; spec
-rewrite of what H2 settled.
+- Sample plugin `bd/plugin-samples/thread-companion` (single file, so `srcdoc`): every version 2
+  command, and a log of every thread event it subscribes to. `pluginSamples.browser.test.tsx` installs
+  it and the compiler's `release-checklist` fixture (compiled at test time) into the same host,
+  clicks inside each panel through Playwright, and checks each command reached the bridge and that
+  the sample shows `thread:selected`. Operations are stubs there; the running-app pass covers them.
+
+Next, in order: `docs/user/plugins.md`; translations; spec rewrite of what H2 settled.

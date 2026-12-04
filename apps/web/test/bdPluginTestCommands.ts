@@ -11,6 +11,7 @@ import type * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
+import { compile } from "@bdcode/kit/plugin-compiler";
 import { BdPluginHost } from "@bdcode/kit/plugin-host/BdPluginHost";
 import {
   handleBdPluginFrameRequest,
@@ -241,18 +242,46 @@ const fixture = (fixtureId: string) => {
   return found;
 };
 
-/** Installs each plugin with consent, as a user would through the install dialog. */
+const writeFiles = async (root: string, files: Readonly<Record<string, string>>) => {
+  for (const [relative, text] of Object.entries(files)) {
+    await NodeFSP.mkdir(NodePath.dirname(NodePath.join(root, relative)), { recursive: true });
+    await NodeFSP.writeFile(NodePath.join(root, relative), text);
+  }
+};
+
+/** Installs a folder with consent, as a user would through the install dialog. Returns its id. */
+async function consent(host: BdPluginHost, root: string) {
+  const prepared = await host.prepare({ source: root }, false);
+  await host.confirm(prepared, false);
+  return prepared.plugin.id;
+}
+
 async function install(fixtureId: string, plugins: FixturePlugins) {
   const { home, host } = fixture(fixtureId);
   for (const [folder, files] of Object.entries(plugins)) {
     const root = NodePath.join(home, "sources", folder);
-    for (const [relative, text] of Object.entries(files)) {
-      await NodeFSP.mkdir(NodePath.dirname(NodePath.join(root, relative)), { recursive: true });
-      await NodeFSP.writeFile(NodePath.join(root, relative), text);
-    }
-    const prepared = await host.prepare({ source: root }, false);
-    await host.confirm(prepared, false);
+    await writeFiles(root, files);
+    await consent(host, root);
   }
+}
+
+/** A sample from the repository: a plugin folder, or a markdown file compiled first. */
+async function installFrom(repoRoot: string, fixtureId: string, repoPath: string) {
+  const { home, host } = fixture(fixtureId);
+  const bd = NodePath.join(repoRoot, "bd");
+  const source = NodePath.resolve(repoRoot, repoPath);
+  if (!source.startsWith(`${bd}${NodePath.sep}`)) throw new Error(`${repoPath} is not under bd/.`);
+  if (!source.endsWith(".md")) return consent(host, source);
+  const compiled = compile(await NodeFSP.readFile(source, "utf8"));
+  if (!compiled.ok) {
+    throw new Error(`${repoPath}:${compiled.error.line}: ${compiled.error.message}`);
+  }
+  const root = NodePath.join(home, "compiled", compiled.plugin.id);
+  await writeFiles(
+    root,
+    Object.fromEntries(compiled.plugin.files.map((file) => [file.path, file.content])),
+  );
+  return consent(host, root);
 }
 
 async function stop(fixtureId: string) {
@@ -277,6 +306,11 @@ export const bdPluginTestCommands = {
     fixtureId: string,
     plugins: FixturePlugins,
   ) => install(fixtureId, plugins),
+  bdPluginFixtureInstallFrom: async (
+    { project }: BrowserCommandContext,
+    fixtureId: string,
+    repoPath: string,
+  ) => installFrom(NodePath.resolve(project.config.root, "../.."), fixtureId, repoPath),
   /** Every event logged since the last call, in order. */
   bdPluginFixtureTake: async (_context: BrowserCommandContext, fixtureId: string) =>
     fixture(fixtureId).events.splice(0),
@@ -310,6 +344,16 @@ export const bdPluginTestCommands = {
   },
   bdPluginFixtureStop: async (_context: BrowserCommandContext, fixtureId: string) =>
     stop(fixtureId),
+  /**
+   * What a user sees in the panel titled `title`. The panel's document is cross-origin to the test
+   * page, so only the browser driver can read it.
+   */
+  bdPluginPanelText: async ({ iframe }: BrowserCommandContext, title: string) =>
+    iframe
+      .frameLocator(`iframe[title=${JSON.stringify(title)}]`)
+      .frameLocator('iframe[title="panel"]')
+      .locator("body")
+      .innerText(),
   /** Windows open in the browser, to see whether a panel opened one. */
   bdPluginPageCount: async ({ context }: BrowserCommandContext) => context.pages().length,
 };
