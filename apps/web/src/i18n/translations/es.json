@@ -3258,13 +3258,13 @@
   "1e358a7392662403": "Datos de inicio de terminal no válidos",
   "78afe8f657a424b5": "Este entorno no pudo informar del uso.",
   "7e007018635dcd2b": "Esta conexión no puede cambiar hilos ni proyectos.",
-  "64fc7bfed2398c89": "{count, plural, =1 {Merge waits for you} other {{count} merges wait for you}}",
-  "2ffca16b5e5d5c5d": "Merge approved",
-  "19bd065286807e89": "Could not save the decision",
-  "0eaad5218c6575d5": "At {head}, default merge method",
-  "1856590fe8f43cc1": "At {head}, {method} merge",
+  "64fc7bfed2398c89": "{count, plural, =1 {Una fusión te espera} other {{count} fusiones te esperan}}",
+  "2ffca16b5e5d5c5d": "Fusión aprobada",
+  "19bd065286807e89": "No se pudo guardar la decisión",
+  "0eaad5218c6575d5": "En {head}, método de fusión predeterminado",
+  "1856590fe8f43cc1": "En {head}, fusión {method}",
   "cbbb8103a4d0e429": [
-    "Started by ",
+    "Iniciado por ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3272,7 +3272,7 @@
     }
   ],
   "91890e7afb5d45b8": [
-    "Started through MCP by the thread ",
+    "Iniciado mediante MCP por el hilo ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3281,7 +3281,7 @@
     "."
   ],
   "a4a62331ebe19018": [
-    "Started through MCP by the outside agent signed in as ",
+    "Iniciado mediante MCP por el agente externo que inició sesión como ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3289,33 +3289,33 @@
     },
     "."
   ],
-  "d9e3b60fe6f6b3c0": "The coordinator cannot merge until you approve here. An approval covers this head and merge method once; a new push needs a new approval.",
-  "6cab2d569c6e31ce": "Approve merge",
+  "d9e3b60fe6f6b3c0": "El coordinador no puede fusionar hasta que lo apruebes aquí. Una aprobación cubre una vez este commit y este método de fusión; un nuevo push necesita una nueva aprobación.",
+  "6cab2d569c6e31ce": "Aprobar fusión",
   "a5d211c810f56b07": "Rechazar",
-  "9ec323bdb59b839a": "Approved. The coordinator can merge it once.",
-  "195c821293a523d6": "Take back",
-  "e65b65839dc61f1b": "Skill not checked",
-  "95e2275bb88e8461": "Skill differs",
+  "9ec323bdb59b839a": "Aprobado. El coordinador puede fusionarlo una vez.",
+  "195c821293a523d6": "Retirar",
+  "e65b65839dc61f1b": "Skill sin comprobar",
+  "95e2275bb88e8461": "Skill distinto",
   "b9c6710dc11f5b88": [
-    "The bd-coordinator skill is missing at ",
+    "Falta el skill bd-coordinator en ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    ". Install the reviewed copy before trusting this coordinator."
+    ". Instala la copia revisada antes de confiar en este coordinador."
   ],
   "fc70f08486ed31f7": [
-    "The bd-coordinator skill at ",
+    "El skill bd-coordinator en ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " differs from the copy BD Code reviewed. Reinstall it, or review the change."
+    " difiere de la copia que BD Code revisó. Vuelve a instalarlo o revisa el cambio."
   ],
   "714147c925ccdbda": [
-    "This build of BD Code has no reviewed copy of the bd-coordinator skill to compare with",
+    "Esta versión de BD Code no incluye una copia revisada del skill bd-coordinator para comparar con ",
     " ",
     {
       "i": 1,
