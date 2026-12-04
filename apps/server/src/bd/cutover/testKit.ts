@@ -90,9 +90,12 @@ export const makePreviewInstall = Effect.fn("cutoverTestKit.makePreviewInstall")
   NodeFS.writeFileSync(NodePath.join(userdata, "attachments", "a2.bin"), "attachment two");
   NodeFS.writeFileSync(
     NodePath.join(userdata, "settings.json"),
-    encodeSettings({ theme: "dark", providerInstances: { codex: { model: "gpt-5" }, pi: {} } }),
+    encodeSettings({
+      theme: "dark",
+      providerInstances: { codex: { driver: "codex" }, pi: { driver: "pi" } },
+    }),
   );
-  NodeFS.writeFileSync(NodePath.join(userdata, "keybindings.json"), "{}");
+  NodeFS.writeFileSync(NodePath.join(userdata, "keybindings.json"), "[]");
   NodeFS.writeFileSync(NodePath.join(userdata, "secrets", "server-signing-key.bin"), "signing key");
   NodeFS.writeFileSync(NodePath.join(userdata, "secrets", "codex-api-key.bin"), "api key");
   NodeFS.writeFileSync(NodePath.join(userdata, "logs", "server.log"), "not copied");

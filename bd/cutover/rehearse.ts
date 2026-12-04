@@ -124,6 +124,12 @@ const signingKeyPresent = Effect.fn("rehearse.signingKeyPresent")(function* (use
   return names.some((name) => path.basename(name).startsWith("server-signing-key"));
 });
 
+/** The server's log so far; it is mirrored to the file while the server runs. */
+const readLog = Effect.fn("rehearse.readLog")(function* (logPath: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs.readFileString(logPath).pipe(Effect.orElseSucceed(() => ""));
+});
+
 const countOrZero = (directory: string) =>
   Effect.map(FileSystem.FileSystem, (fs) => fs).pipe(
     Effect.flatMap((fs) =>
@@ -273,9 +279,13 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
       yield* Console.log(
         `  Scheduled tasks: source ${before.scheduledTasks.total ?? "n/a"} total, ${before.scheduledTasks.enabled ?? "n/a"} enabled; copy ${after.scheduledTasks.total ?? "n/a"} total, ${after.scheduledTasks.enabled ?? "n/a"} enabled (all disabled before the start).`,
       );
-      yield* Console.log(`  Settings: ${yield* describeSettings(copyUserdata)}`);
+      const serverLog = yield* readLog(logPath);
+      const settingsRejected = serverLog.includes("failed to parse settings.json");
       yield* Console.log(
-        `  Secrets: ${input.withSecrets ? `${yield* countOrZero(path.join(userdata, "secrets"))} -> ${yield* countOrZero(path.join(copyUserdata, "secrets"))} files copied` : "not copied (no --with-secrets)"}`,
+        `  Settings: ${yield* describeSettings(copyUserdata)}${settingsRejected ? `; WARNING: the server rejected settings.json, so its provider instances did not load (see ${logPath})` : ""}`,
+      );
+      yield* Console.log(
+        `  Secrets: ${input.withSecrets ? `${yield* countOrZero(path.join(userdata, "secrets"))} files in the source; the copy holds ${yield* countOrZero(path.join(copyUserdata, "secrets"))} after the start, the server's own keys included` : "not copied (no --with-secrets)"}`,
       );
       yield* Console.log(
         `  Sessions: ${before.tables.sessions ?? "n/a"} -> ${after.tables.sessions ?? "n/a"} rows; signing key ${input.withSecrets && (yield* signingKeyPresent(copyUserdata)) ? "present" : "not in the copy"} in the copy.`,
