@@ -4,6 +4,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./cutover/common": "./cutover/common.ts",
+    "./cutover/cutover": "./cutover/cutover.ts",
+    "./cutover/rehearse": "./cutover/rehearse.ts",
+    "./cutover/rollback": "./cutover/rollback.ts",
     "./rebrand/identity": "./rebrand/identity.ts",
     "./push/apns": "./push/apns.ts",
     "./push/devices": "./push/devices.ts",
