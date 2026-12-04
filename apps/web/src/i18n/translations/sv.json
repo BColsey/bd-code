@@ -3260,38 +3260,37 @@
   "1e358a7392662403": "Ogiltig indata för terminalstart",
   "78afe8f657a424b5": "Den här miljön kunde inte rapportera användning.",
   "7e007018635dcd2b": "Den här anslutningen kan inte ändra trådar eller projekt.",
-  "888a9990c559c7a6": "BD Code closed {plugin}",
-  "43230926335f43c5": "Its panel tried to leave the page BD Code gave it, which is how a plugin could send data out. It stays closed until you open it again from Settings.",
-  "7d86229f9191af07": "Close {plugin}",
-  "77eaa7c1bacb845e": "The panel's address cannot be confined.",
-  "a56dcbb68f00f948": "This plugin's panel did not load.",
-  "0ff04ce9de511fbf": "This needs a session that may run programs on this computer. Helper processes and full-trust plugins run code with your user rights. ({reason})",
-  "398c7461c706e5e8": "BD Code could not read the plugin",
-  "53f67df2816275f4": "Install a plugin",
+  "888a9990c559c7a6": "BD Code stängde {plugin}",
+  "43230926335f43c5": "Dess panel försökte lämna sidan som BD Code gav den, vilket är så ett plugin skulle kunna skicka ut data. Det förblir stängt tills du öppnar det igen från Inställningar.",
+  "7d86229f9191af07": "Stäng {plugin}",
+  "77eaa7c1bacb845e": "Panelens adress kan inte begränsas.",
+  "a56dcbb68f00f948": "Det här pluginets panel lästes inte in.",
+  "0ff04ce9de511fbf": "Det här kräver en session som får köra program på den här datorn. Hjälpprocesser och plugins med fullt förtroende kör kod med dina användarrättigheter. ({reason})",
+  "398c7461c706e5e8": "BD Code kunde inte läsa pluginet",
+  "53f67df2816275f4": "Installera ett plugin",
   "c1b7649ac731ed07": "Plugins",
-  "27dcae60ba950bd2": "Source",
-  "8adae9dc8cdf3564": "github:owner/repo, an https or ssh git address, or a folder on this computer. You see what the plugin asks for before anything is installed.",
-  "5c1ece8a22ec4ccf": "github:owner/repo or /path/to/plugin",
-  "0c5c5d0cbc7aa199": "Plugin source",
-  "1ea7eaae97dd8731": "Helper processes",
-  "404c561fdb38b6de": "Some plugins start a program on this computer, with your user rights. While this is off, none of them run. Off by default.",
-  "4cb61f2a64ccc1c8": "Allow helper processes",
-  "ec45c38e332d03db": "Enable {plugin}",
+  "27dcae60ba950bd2": "Källa",
+  "8adae9dc8cdf3564": "github:owner/repo, en git-adress via https eller ssh, eller en mapp på den här datorn. Du ser vad pluginet begär innan något installeras.",
+  "5c1ece8a22ec4ccf": "github:owner/repo eller /path/to/plugin",
+  "0c5c5d0cbc7aa199": "Pluginkälla",
+  "1ea7eaae97dd8731": "Hjälpprocesser",
+  "404c561fdb38b6de": "Vissa plugins startar ett program på den här datorn, med dina användarrättigheter. Så länge detta är av körs inget av dem. Av som standard.",
+  "4cb61f2a64ccc1c8": "Tillåt hjälpprocesser",
+  "ec45c38e332d03db": "Aktivera {plugin}",
   "08f54865b364957d": "Uppdatera",
-  "77bc7873d636e9b6": "Allow",
+  "77bc7873d636e9b6": "Tillåt",
   "17876e1b158a7a86": [
-    "BD Code could not read the plugin list: ",
+    "BD Code kunde inte läsa pluginlistan: ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     }
   ],
-  "582e155f909e9bc4": "Loading plugins…",
-  "62e81fa586256fc5": "No plugins yet. Install one above.",
+  "582e155f909e9bc4": "Läser in plugins…",
+  "62e81fa586256fc5": "Inga plugins ännu. Installera ett ovan.",
   "cb09a310db4aea6b": [
-    "No plugins yet. Install one above. Plugins are kept in",
-    " ",
+    "Inga plugins ännu. Installera ett ovan. Plugins sparas i ",
     {
       "t": "code",
       "i": 1,
@@ -3304,10 +3303,10 @@
     "."
   ],
   "7ac4455553fe632a": "Fortsätt",
-  "407c1149e9dee6f9": "Link a local folder instead of copying it (for plugin development; its files are not checked)",
-  "6424e3ddf542cd54": "Closed: tried to leave its page",
+  "407c1149e9dee6f9": "Länka en lokal mapp i stället för att kopiera den (för pluginutveckling; dess filer kontrolleras inte)",
+  "6424e3ddf542cd54": "Stängt: försökte lämna sin sida",
   "adf80a5162623cff": [
-    "Web addresses: ",
+    "Webbadresser: ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3316,7 +3315,7 @@
   ],
   "115c69de3202f664": "Öppna",
   "e39a57514be028e9": "Granska",
-  "101db0f3cd98abd8": "Check for update",
+  "101db0f3cd98abd8": "Sök efter uppdatering",
   "a3538ba5ca802bd7": [
     "Ta bort ",
     {
@@ -3326,17 +3325,16 @@
     },
     "?"
   ],
-  "394405b85d9a5d31": "Its files, its saved settings and your consent are deleted from this computer.",
-  "4bde63c31abce047": "Remove plugin",
+  "394405b85d9a5d31": "Dess filer, dess sparade inställningar och ditt samtycke raderas från den här datorn.",
+  "4bde63c31abce047": "Ta bort plugin",
   "febcbf5c8292c97a": [
-    "From ",
+    "Från ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " at commit",
-    " ",
+    " vid commit ",
     {
       "i": 2,
       "k": "_gt_value_2",
@@ -3344,16 +3342,16 @@
     }
   ],
   "55f4411ec45a44cb": [
-    "Linked to ",
+    "Länkat till ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    ", for development. Its files are not checked."
+    ", för utveckling. Dess filer kontrolleras inte."
   ],
   "37d4ff860ab967a4": [
-    "Copied from ",
+    "Kopierat från ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3361,7 +3359,7 @@
     }
   ],
   "6ca6aedd942842d5": [
-    "Made by ",
+    "Skapat med ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3375,7 +3373,7 @@
     }
   ],
   "248239286ca31ef2": [
-    "Install ",
+    "Installera ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3390,13 +3388,13 @@
     "?"
   ],
   "86bf206457365cce": [
-    "Update ",
+    "Uppdatera ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " to ",
+    " till ",
     {
       "i": 2,
       "k": "_gt_value_2",
@@ -3405,7 +3403,7 @@
     "?"
   ],
   "c3dc401d407a6527": [
-    "Allow ",
+    "Tillåta ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3417,22 +3415,22 @@
       "k": "_gt_value_2",
       "v": "v"
     },
-    " as it is now?"
+    " som det är nu?"
   ],
   "36e108cbb692c363": [
-    "by ",
+    "av ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     }
   ],
-  "ff2f9ef03c173104": "It asks for no permissions.",
-  "31954a1bf4cb0a6f": "It may:",
-  "24790dc071895314": "It may make web requests to:",
-  "721c36dec558f87a": "The program it runs:",
+  "ff2f9ef03c173104": "Det begär inga behörigheter.",
+  "31954a1bf4cb0a6f": "Det får:",
+  "24790dc071895314": "Det får göra webbförfrågningar till:",
+  "721c36dec558f87a": "Programmet som det kör:",
   "a27afe492c00f1d3": [
-    "With these variables set: ",
+    "Med dessa variabler satta: ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3440,7 +3438,7 @@
     }
   ],
   "bfec4a0f6a01090b": [
-    "Source: ",
+    "Källa: ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3448,67 +3446,66 @@
     }
   ],
   "7ec97b1962fe8903": [
-    "Source: ",
+    "Källa: ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " at commit",
-    " ",
+    " vid commit ",
     {
       "i": 2,
       "k": "_gt_value_2",
       "v": "v"
     }
   ],
-  "067a6f55ac6678b2": "Send the text as a string.",
-  "d58a8edbf6f971da": "The text is empty.",
-  "28e3c1ccedd2c90a": "The text is too long.",
-  "90b49f07dd715e7a": "Send a storage key of 1 to 256 characters.",
-  "cfd76665066a7f0c": "Send a file path.",
-  "ab03a8d063ee1c69": "A line number is a whole number from 1.",
-  "f4c3817f2358b2f3": "Unknown command \"{command}\".",
-  "3d23fc9840426f21": "The command failed.",
+  "067a6f55ac6678b2": "Skicka texten som en sträng.",
+  "d58a8edbf6f971da": "Texten är tom.",
+  "28e3c1ccedd2c90a": "Texten är för lång.",
+  "90b49f07dd715e7a": "Skicka en lagringsnyckel på 1 till 256 tecken.",
+  "cfd76665066a7f0c": "Skicka en filsökväg.",
+  "ab03a8d063ee1c69": "Ett radnummer är ett heltal från 1.",
+  "f4c3817f2358b2f3": "Okänt kommando ”{command}”.",
+  "3d23fc9840426f21": "Kommandot misslyckades.",
   "6df123a7e7580a91": "Panel",
-  "caa9baed3d406c40": "Connected panel",
-  "fc67318b04e95a10": "Helper process",
-  "2865be36c8f147e6": "Full trust",
-  "6282703287eaa5bf": "Runs in a sealed frame. It cannot read your sessions or make web requests.",
-  "5dee45520fe6bd0b": "Runs in a sealed frame. It cannot read your sessions, and it can make web requests only to the addresses listed here.",
-  "464b3e72a4c1c504": "This plugin runs a program on this machine with your user rights.",
-  "fd9007c78a274188": "An older plugin that runs inside BD Code itself. It can do anything you can do in BD Code, including reading your sessions and running commands. Install it only if you trust its author as much as BD Code.",
-  "0740cb82d1d30741": "In the desktop app, and in Chrome, Edge and other Chromium browsers from version 152, BD Code blocks WebRTC from sealed frames. In Firefox, Safari and older browsers a panel could still open a WebRTC connection to a server of its choice. Treat anything a panel can see as something it could send out.",
-  "74a3f7d8ad2e923e": "It asks to read your messages but has no web addresses, so BD Code tells it when you send a message and never what the message says.",
-  "db6de06fefa9575f": "A panel that receives your message text could send it out.",
-  "46ae726bc1cac825": "Put text in the message box",
-  "c43dc4ffc122ebaa": "Open new threads with a prompt",
-  "957e8e9121a084b1": "Send messages to the thread on screen",
-  "899f89956f3d9bb0": "Open files from the thread's folder",
-  "9516cf3bb68de4d4": "See thread titles and agent status",
-  "f0b6e0a3096603cb": "Read the messages you send",
-  "0876a0928b1981e8": "Save its own settings",
-  "12674f81821a6837": "Run a helper program",
-  "334d247d519605be": "Waiting for your review",
-  "45dc926a06a11343": "Its files changed outside BD Code",
-  "9f2ce9824d9f9975": "Helper processes are off",
-  "3d209e06888da466": "Cannot be loaded",
-  "ecd31902f27e7d2f": "The text has hidden characters, so BD Code will not send it.",
+  "caa9baed3d406c40": "Ansluten panel",
+  "fc67318b04e95a10": "Hjälpprocess",
+  "2865be36c8f147e6": "Fullt förtroende",
+  "6282703287eaa5bf": "Körs i en isolerad ram. Det kan varken läsa dina sessioner eller göra webbförfrågningar.",
+  "5dee45520fe6bd0b": "Körs i en isolerad ram. Det kan inte läsa dina sessioner, och det kan bara göra webbförfrågningar till adresserna som visas här.",
+  "464b3e72a4c1c504": "Det här pluginet kör ett program på den här maskinen med dina användarrättigheter.",
+  "fd9007c78a274188": "Ett äldre plugin som körs inuti själva BD Code. Det kan göra allt du kan göra i BD Code, bland annat läsa dina sessioner och köra kommandon. Installera det bara om du litar lika mycket på dess upphovsperson som på BD Code.",
+  "0740cb82d1d30741": "I skrivbordsappen, och i Chrome, Edge och andra Chromium-webbläsare från version 152, blockerar BD Code WebRTC från isolerade ramar. I Firefox, Safari och äldre webbläsare skulle en panel fortfarande kunna öppna en WebRTC-anslutning till en server som den själv väljer. Räkna med att allt en panel kan se är något den skulle kunna skicka ut.",
+  "74a3f7d8ad2e923e": "Det begär att få läsa dina meddelanden men har inga webbadresser, så BD Code talar om när du skickar ett meddelande och aldrig vad meddelandet säger.",
+  "db6de06fefa9575f": "En panel som får texten i dina meddelanden skulle kunna skicka ut den.",
+  "46ae726bc1cac825": "Lägga text i inmatningsfältet",
+  "c43dc4ffc122ebaa": "Öppna nya trådar med en prompt",
+  "957e8e9121a084b1": "Skicka meddelanden till tråden på skärmen",
+  "899f89956f3d9bb0": "Öppna filer från trådens mapp",
+  "9516cf3bb68de4d4": "Se trådrubriker och agentstatus",
+  "f0b6e0a3096603cb": "Läsa meddelandena du skickar",
+  "0876a0928b1981e8": "Spara sina egna inställningar",
+  "12674f81821a6837": "Köra ett hjälpprogram",
+  "334d247d519605be": "Väntar på din granskning",
+  "45dc926a06a11343": "Dess filer ändrades utanför BD Code",
+  "9f2ce9824d9f9975": "Hjälpprocesser är avstängda",
+  "3d209e06888da466": "Kan inte läsas in",
+  "ecd31902f27e7d2f": "Texten innehåller dolda tecken, så BD Code skickar den inte.",
   "5fc35a986223cdba": "Den här prompten hade dolda tecken och kan vara skadlig",
-  "e5e7af8cad2d867b": "{count, plural, one {BD Code removed {count} hidden character from {plugin}'s prompt. Read it before you send it.} other {BD Code removed {count} hidden characters from {plugin}'s prompt. Read it before you send it.}}",
-  "0d9d44102a768d51": "Prompt added by {plugin}",
+  "e5e7af8cad2d867b": "{count, plural, one {BD Code tog bort {count} dolt tecken från prompten från {plugin}. Läs den innan du skickar den.} other {BD Code tog bort {count} dolda tecken från prompten från {plugin}. Läs den innan du skickar den.}}",
+  "0d9d44102a768d51": "Prompt tillagd av {plugin}",
   "53e806c10e9fc9fc": "Läs den innan du skickar.",
-  "1a9a3062a85c1d59": "{plugin} has a prompt ready",
-  "87ef279e47b922e6": "This thread already has a draft. Replace it with the plugin's prompt?",
+  "1a9a3062a85c1d59": "{plugin} har en prompt redo",
+  "87ef279e47b922e6": "Den här tråden har redan ett utkast. Ersätta det med pluginets prompt?",
   "705e3a11003b3154": "Ersätt utkast",
-  "53074519f4fc79f9": "Open a thread first.",
-  "895843cb3472d90d": "Open a project first.",
-  "d8068c27e333c9d6": "Plugins can send only to threads on this computer.",
-  "2a724a80c6c3118c": "The thread is busy. Try again when it stops.",
-  "c0743baebf74733c": "BD Code could not send the message.",
-  "fed529ff85d013e5": "Send a path inside the thread's folder, without `..`.",
-  "20de2400b7474ea0": "Open plugins",
-  "f0398712f0ef1646": "Open {plugin}",
+  "53074519f4fc79f9": "Öppna en tråd först.",
+  "895843cb3472d90d": "Öppna ett projekt först.",
+  "d8068c27e333c9d6": "Plugins kan bara skicka till trådar på den här datorn.",
+  "2a724a80c6c3118c": "Tråden är upptagen. Försök igen när den har stannat.",
+  "c0743baebf74733c": "BD Code kunde inte skicka meddelandet.",
+  "fed529ff85d013e5": "Skicka en sökväg inuti trådens mapp, utan `..`.",
+  "20de2400b7474ea0": "Öppna plugins",
+  "f0398712f0ef1646": "Öppna {plugin}",
   "87e3e1be8d076ca6": "Kunde inte nå den här miljön. Försök igen.",
   "74a8fc3d3e10acaf": "Den här inloggningslänken är ofullständig",
   "820397d04d4ea2df": "Stäng den här sidan och starta inloggningen igen från din agent.",

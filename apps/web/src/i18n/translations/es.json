@@ -3260,38 +3260,37 @@
   "1e358a7392662403": "Datos de inicio de terminal no válidos",
   "78afe8f657a424b5": "Este entorno no pudo informar del uso.",
   "7e007018635dcd2b": "Esta conexión no puede cambiar hilos ni proyectos.",
-  "888a9990c559c7a6": "BD Code closed {plugin}",
-  "43230926335f43c5": "Its panel tried to leave the page BD Code gave it, which is how a plugin could send data out. It stays closed until you open it again from Settings.",
-  "7d86229f9191af07": "Close {plugin}",
-  "77eaa7c1bacb845e": "The panel's address cannot be confined.",
-  "a56dcbb68f00f948": "This plugin's panel did not load.",
-  "0ff04ce9de511fbf": "This needs a session that may run programs on this computer. Helper processes and full-trust plugins run code with your user rights. ({reason})",
-  "398c7461c706e5e8": "BD Code could not read the plugin",
-  "53f67df2816275f4": "Install a plugin",
+  "888a9990c559c7a6": "BD Code cerró {plugin}",
+  "43230926335f43c5": "Su panel intentó salir de la página que le dio BD Code, que es la forma en que un plugin podría enviar datos al exterior. Seguirá cerrado hasta que lo vuelvas a abrir desde Ajustes.",
+  "7d86229f9191af07": "Cerrar {plugin}",
+  "77eaa7c1bacb845e": "No se puede restringir la dirección del panel.",
+  "a56dcbb68f00f948": "El panel de este plugin no se cargó.",
+  "0ff04ce9de511fbf": "Esto requiere una sesión que pueda ejecutar programas en este equipo. Los procesos auxiliares y los plugins de confianza total ejecutan código con tus permisos de usuario. ({reason})",
+  "398c7461c706e5e8": "BD Code no pudo leer el plugin",
+  "53f67df2816275f4": "Instalar un plugin",
   "c1b7649ac731ed07": "Plugins",
-  "27dcae60ba950bd2": "Source",
-  "8adae9dc8cdf3564": "github:owner/repo, an https or ssh git address, or a folder on this computer. You see what the plugin asks for before anything is installed.",
-  "5c1ece8a22ec4ccf": "github:owner/repo or /path/to/plugin",
-  "0c5c5d0cbc7aa199": "Plugin source",
-  "1ea7eaae97dd8731": "Helper processes",
-  "404c561fdb38b6de": "Some plugins start a program on this computer, with your user rights. While this is off, none of them run. Off by default.",
-  "4cb61f2a64ccc1c8": "Allow helper processes",
-  "ec45c38e332d03db": "Enable {plugin}",
+  "27dcae60ba950bd2": "Origen",
+  "8adae9dc8cdf3564": "github:owner/repo, una dirección git https o ssh, o una carpeta de este equipo. Verás lo que pide el plugin antes de que se instale nada.",
+  "5c1ece8a22ec4ccf": "github:owner/repo o /path/to/plugin",
+  "0c5c5d0cbc7aa199": "Origen del plugin",
+  "1ea7eaae97dd8731": "Procesos auxiliares",
+  "404c561fdb38b6de": "Algunos plugins inician un programa en este equipo, con tus permisos de usuario. Mientras esto esté desactivado, no se ejecuta ninguno. Desactivado de forma predeterminada.",
+  "4cb61f2a64ccc1c8": "Permitir procesos auxiliares",
+  "ec45c38e332d03db": "Activar {plugin}",
   "08f54865b364957d": "Actualizar",
-  "77bc7873d636e9b6": "Allow",
+  "77bc7873d636e9b6": "Permitir",
   "17876e1b158a7a86": [
-    "BD Code could not read the plugin list: ",
+    "BD Code no pudo leer la lista de plugins: ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     }
   ],
-  "582e155f909e9bc4": "Loading plugins…",
-  "62e81fa586256fc5": "No plugins yet. Install one above.",
+  "582e155f909e9bc4": "Cargando plugins…",
+  "62e81fa586256fc5": "Aún no hay plugins. Instala uno arriba.",
   "cb09a310db4aea6b": [
-    "No plugins yet. Install one above. Plugins are kept in",
-    " ",
+    "Aún no hay plugins. Instala uno arriba. Los plugins se guardan en ",
     {
       "t": "code",
       "i": 1,
@@ -3304,10 +3303,10 @@
     "."
   ],
   "7ac4455553fe632a": "Continuar",
-  "407c1149e9dee6f9": "Link a local folder instead of copying it (for plugin development; its files are not checked)",
-  "6424e3ddf542cd54": "Closed: tried to leave its page",
+  "407c1149e9dee6f9": "Vincular una carpeta local en lugar de copiarla (para desarrollar plugins; sus archivos no se comprueban)",
+  "6424e3ddf542cd54": "Cerrado: intentó salir de su página",
   "adf80a5162623cff": [
-    "Web addresses: ",
+    "Direcciones web: ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3316,7 +3315,7 @@
   ],
   "115c69de3202f664": "Abrir",
   "e39a57514be028e9": "Revisar",
-  "101db0f3cd98abd8": "Check for update",
+  "101db0f3cd98abd8": "Buscar actualización",
   "a3538ba5ca802bd7": [
     "¿Quitar ",
     {
@@ -3326,17 +3325,16 @@
     },
     "?"
   ],
-  "394405b85d9a5d31": "Its files, its saved settings and your consent are deleted from this computer.",
-  "4bde63c31abce047": "Remove plugin",
+  "394405b85d9a5d31": "Sus archivos, sus ajustes guardados y tu consentimiento se eliminan de este equipo.",
+  "4bde63c31abce047": "Quitar plugin",
   "febcbf5c8292c97a": [
-    "From ",
+    "Desde ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " at commit",
-    " ",
+    " en el commit ",
     {
       "i": 2,
       "k": "_gt_value_2",
@@ -3344,16 +3342,16 @@
     }
   ],
   "55f4411ec45a44cb": [
-    "Linked to ",
+    "Vinculado a ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    ", for development. Its files are not checked."
+    ", para desarrollo. Sus archivos no se comprueban."
   ],
   "37d4ff860ab967a4": [
-    "Copied from ",
+    "Copiado de ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3361,7 +3359,7 @@
     }
   ],
   "6ca6aedd942842d5": [
-    "Made by ",
+    "Creado con ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3375,7 +3373,7 @@
     }
   ],
   "248239286ca31ef2": [
-    "Install ",
+    "¿Instalar ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3390,13 +3388,13 @@
     "?"
   ],
   "86bf206457365cce": [
-    "Update ",
+    "¿Actualizar ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " to ",
+    " a ",
     {
       "i": 2,
       "k": "_gt_value_2",
@@ -3405,7 +3403,7 @@
     "?"
   ],
   "c3dc401d407a6527": [
-    "Allow ",
+    "¿Permitir ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3417,22 +3415,22 @@
       "k": "_gt_value_2",
       "v": "v"
     },
-    " as it is now?"
+    " tal como está ahora?"
   ],
   "36e108cbb692c363": [
-    "by ",
+    "de ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     }
   ],
-  "ff2f9ef03c173104": "It asks for no permissions.",
-  "31954a1bf4cb0a6f": "It may:",
-  "24790dc071895314": "It may make web requests to:",
-  "721c36dec558f87a": "The program it runs:",
+  "ff2f9ef03c173104": "No pide ningún permiso.",
+  "31954a1bf4cb0a6f": "Podrá:",
+  "24790dc071895314": "Podrá hacer solicitudes web a:",
+  "721c36dec558f87a": "El programa que ejecuta:",
   "a27afe492c00f1d3": [
-    "With these variables set: ",
+    "Con estas variables definidas: ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3440,7 +3438,7 @@
     }
   ],
   "bfec4a0f6a01090b": [
-    "Source: ",
+    "Origen: ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -3448,67 +3446,66 @@
     }
   ],
   "7ec97b1962fe8903": [
-    "Source: ",
+    "Origen: ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " at commit",
-    " ",
+    " en el commit ",
     {
       "i": 2,
       "k": "_gt_value_2",
       "v": "v"
     }
   ],
-  "067a6f55ac6678b2": "Send the text as a string.",
-  "d58a8edbf6f971da": "The text is empty.",
-  "28e3c1ccedd2c90a": "The text is too long.",
-  "90b49f07dd715e7a": "Send a storage key of 1 to 256 characters.",
-  "cfd76665066a7f0c": "Send a file path.",
-  "ab03a8d063ee1c69": "A line number is a whole number from 1.",
-  "f4c3817f2358b2f3": "Unknown command \"{command}\".",
-  "3d23fc9840426f21": "The command failed.",
+  "067a6f55ac6678b2": "Envía el texto como cadena.",
+  "d58a8edbf6f971da": "El texto está vacío.",
+  "28e3c1ccedd2c90a": "El texto es demasiado largo.",
+  "90b49f07dd715e7a": "Envía una clave de almacenamiento de 1 a 256 caracteres.",
+  "cfd76665066a7f0c": "Envía una ruta de archivo.",
+  "ab03a8d063ee1c69": "Un número de línea es un número entero a partir de 1.",
+  "f4c3817f2358b2f3": "Comando desconocido \"{command}\".",
+  "3d23fc9840426f21": "El comando falló.",
   "6df123a7e7580a91": "Panel",
-  "caa9baed3d406c40": "Connected panel",
-  "fc67318b04e95a10": "Helper process",
-  "2865be36c8f147e6": "Full trust",
-  "6282703287eaa5bf": "Runs in a sealed frame. It cannot read your sessions or make web requests.",
-  "5dee45520fe6bd0b": "Runs in a sealed frame. It cannot read your sessions, and it can make web requests only to the addresses listed here.",
-  "464b3e72a4c1c504": "This plugin runs a program on this machine with your user rights.",
-  "fd9007c78a274188": "An older plugin that runs inside BD Code itself. It can do anything you can do in BD Code, including reading your sessions and running commands. Install it only if you trust its author as much as BD Code.",
-  "0740cb82d1d30741": "In the desktop app, and in Chrome, Edge and other Chromium browsers from version 152, BD Code blocks WebRTC from sealed frames. In Firefox, Safari and older browsers a panel could still open a WebRTC connection to a server of its choice. Treat anything a panel can see as something it could send out.",
-  "74a3f7d8ad2e923e": "It asks to read your messages but has no web addresses, so BD Code tells it when you send a message and never what the message says.",
-  "db6de06fefa9575f": "A panel that receives your message text could send it out.",
-  "46ae726bc1cac825": "Put text in the message box",
-  "c43dc4ffc122ebaa": "Open new threads with a prompt",
-  "957e8e9121a084b1": "Send messages to the thread on screen",
-  "899f89956f3d9bb0": "Open files from the thread's folder",
-  "9516cf3bb68de4d4": "See thread titles and agent status",
-  "f0b6e0a3096603cb": "Read the messages you send",
-  "0876a0928b1981e8": "Save its own settings",
-  "12674f81821a6837": "Run a helper program",
-  "334d247d519605be": "Waiting for your review",
-  "45dc926a06a11343": "Its files changed outside BD Code",
-  "9f2ce9824d9f9975": "Helper processes are off",
-  "3d209e06888da466": "Cannot be loaded",
-  "ecd31902f27e7d2f": "The text has hidden characters, so BD Code will not send it.",
+  "caa9baed3d406c40": "Panel conectado",
+  "fc67318b04e95a10": "Proceso auxiliar",
+  "2865be36c8f147e6": "Confianza total",
+  "6282703287eaa5bf": "Se ejecuta en un marco aislado. No puede leer tus sesiones ni hacer solicitudes web.",
+  "5dee45520fe6bd0b": "Se ejecuta en un marco aislado. No puede leer tus sesiones y solo puede hacer solicitudes web a las direcciones indicadas aquí.",
+  "464b3e72a4c1c504": "Este plugin ejecuta un programa en esta máquina con tus permisos de usuario.",
+  "fd9007c78a274188": "Un plugin antiguo que se ejecuta dentro del propio BD Code. Puede hacer todo lo que tú puedes hacer en BD Code, incluido leer tus sesiones y ejecutar comandos. Instálalo solo si confías en su autor tanto como en BD Code.",
+  "0740cb82d1d30741": "En la app de escritorio, y en Chrome, Edge y otros navegadores Chromium a partir de la versión 152, BD Code bloquea WebRTC desde los marcos aislados. En Firefox, Safari y navegadores más antiguos, un panel aún podría abrir una conexión WebRTC con un servidor de su elección. Trata todo lo que un panel pueda ver como algo que podría enviar al exterior.",
+  "74a3f7d8ad2e923e": "Pide leer tus mensajes, pero no tiene direcciones web, así que BD Code le avisa cuando envías un mensaje y nunca le dice qué dice el mensaje.",
+  "db6de06fefa9575f": "Un panel que recibe el texto de tus mensajes podría enviarlo al exterior.",
+  "46ae726bc1cac825": "Poner texto en el cuadro de mensaje",
+  "c43dc4ffc122ebaa": "Abrir hilos nuevos con un prompt",
+  "957e8e9121a084b1": "Enviar mensajes al hilo en pantalla",
+  "899f89956f3d9bb0": "Abrir archivos de la carpeta del hilo",
+  "9516cf3bb68de4d4": "Ver los títulos de los hilos y el estado de los agentes",
+  "f0b6e0a3096603cb": "Leer los mensajes que envías",
+  "0876a0928b1981e8": "Guardar sus propios ajustes",
+  "12674f81821a6837": "Ejecutar un programa auxiliar",
+  "334d247d519605be": "Esperando tu revisión",
+  "45dc926a06a11343": "Sus archivos cambiaron fuera de BD Code",
+  "9f2ce9824d9f9975": "Los procesos auxiliares están desactivados",
+  "3d209e06888da466": "No se puede cargar",
+  "ecd31902f27e7d2f": "El texto tiene caracteres ocultos, así que BD Code no lo enviará.",
   "5fc35a986223cdba": "Este prompt tenía caracteres ocultos; puede ser malicioso",
-  "e5e7af8cad2d867b": "{count, plural, one {BD Code removed {count} hidden character from {plugin}'s prompt. Read it before you send it.} other {BD Code removed {count} hidden characters from {plugin}'s prompt. Read it before you send it.}}",
-  "0d9d44102a768d51": "Prompt added by {plugin}",
+  "e5e7af8cad2d867b": "{count, plural, one {BD Code quitó {count} carácter oculto del prompt de {plugin}. Léelo antes de enviarlo.} other {BD Code quitó {count} caracteres ocultos del prompt de {plugin}. Léelo antes de enviarlo.}}",
+  "0d9d44102a768d51": "Prompt añadido por {plugin}",
   "53e806c10e9fc9fc": "Léelo antes de enviarlo.",
-  "1a9a3062a85c1d59": "{plugin} has a prompt ready",
-  "87ef279e47b922e6": "This thread already has a draft. Replace it with the plugin's prompt?",
+  "1a9a3062a85c1d59": "{plugin} tiene un prompt listo",
+  "87ef279e47b922e6": "Este hilo ya tiene un borrador. ¿Reemplazarlo por el prompt del plugin?",
   "705e3a11003b3154": "Reemplazar borrador",
-  "53074519f4fc79f9": "Open a thread first.",
-  "895843cb3472d90d": "Open a project first.",
-  "d8068c27e333c9d6": "Plugins can send only to threads on this computer.",
-  "2a724a80c6c3118c": "The thread is busy. Try again when it stops.",
-  "c0743baebf74733c": "BD Code could not send the message.",
-  "fed529ff85d013e5": "Send a path inside the thread's folder, without `..`.",
-  "20de2400b7474ea0": "Open plugins",
-  "f0398712f0ef1646": "Open {plugin}",
+  "53074519f4fc79f9": "Abre primero un hilo.",
+  "895843cb3472d90d": "Abre primero un proyecto.",
+  "d8068c27e333c9d6": "Los plugins solo pueden enviar a hilos de este equipo.",
+  "2a724a80c6c3118c": "El hilo está ocupado. Inténtalo de nuevo cuando se detenga.",
+  "c0743baebf74733c": "BD Code no pudo enviar el mensaje.",
+  "fed529ff85d013e5": "Envía una ruta dentro de la carpeta del hilo, sin `..`.",
+  "20de2400b7474ea0": "Abrir plugins",
+  "f0398712f0ef1646": "Abrir {plugin}",
   "87e3e1be8d076ca6": "No se pudo acceder a este entorno. Vuelve a intentarlo.",
   "74a8fc3d3e10acaf": "Este enlace de inicio de sesión está incompleto",
   "820397d04d4ea2df": "Cierra esta página y vuelve a iniciar sesión desde tu agente.",

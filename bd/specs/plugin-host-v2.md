@@ -568,8 +568,9 @@ two frames down) is read through a Playwright command, `bdPluginPanelText`, with
 - Updating a plugin from a git ref other than the default branch is not supported.
 - Clients of the old M3 frame host keep loading full-trust plugins with `allow-same-origin`; that is
   what full trust means, and H2 puts it behind the warning.
-- The plugin copy is in every web catalog but translated only into English; the other languages show
-  English until someone translates it.
+- The plugin copy is translated into all ten web languages, by hand and without a native speaker's
+  review. Two strings the plugin screens share with the rest of the app, the `Review` button and
+  "BD Code could not open a new thread.", are English in every language, as they are elsewhere.
 
 ## H2 status
 
@@ -577,10 +578,10 @@ Client half, `apps/web/src/bd/plugins/`. Kept current so a successor can continu
 
 Done: the client as described in [The client (H2)](#the-client-h2); the eleven attack tests and three
 negative controls; the sample plugin and its integration test; the version 1 client test;
-`docs/user/plugins.md`; plugin copy in the web catalogs. One line each in `m3/`:
+`docs/user/plugins.md`; plugin copy in the web catalogs, translated. One line each in `m3/`:
 `M3PluginHttpRequest.readBytes` is typed `Uint8Array<ArrayBuffer>` so the host type-checks under the
 web app's DOM types, and the SDK sets `window.BDPlugin` (kept by `scripts/check-fork-invariants.sh`,
 tested in `bd/plugin-host/sdk.test.ts`).
 
 Not done here, by the brief: a running-app pass (no dev server was started), WebKit and Firefox runs
-of the attack tests, translations of the plugin copy.
+of the attack tests, a native speaker's review of the translations.
