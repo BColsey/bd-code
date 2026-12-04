@@ -21,6 +21,7 @@ required=(
   packages/provider-noname
   apps/server/src/inference
   apps/server/src/inference/InferenceGateway.ts
+  apps/desktop/src/app/DesktopLinkIntake.ts
 )
 for p in "${required[@]}"; do
   if [ -z "$(git ls-files -- "$p")" ]; then echo "Missing fork path: $p"; bad=1; fi
@@ -122,6 +123,33 @@ fi
 if git grep -qF 't3code://' -- apps/mobile/src packages/shared/src apps/web/src; then
   echo "Upstream's link scheme is back in client code:"
   git grep -nF 't3code://' -- apps/mobile/src packages/shared/src apps/web/src; bad=1
+fi
+
+# One desktop app per data folder, and the OS's links reach the renderer (bd/specs/desktop-link-intake.md).
+# The base fork lost both when it removed its sign-in bridge (M3 commit e946879c85): upstream keeps
+# them in that file. The lock and the two OS listeners must keep a production caller, main.ts must still
+# build the intake before the runtime, startup must still start it, and the intake must not name
+# upstream's scheme. Tests name what they forbid.
+if ! git grep -qF 'DesktopLinkIntake.layer' -- apps/desktop/src/main.ts; then
+  echo "apps/desktop/src/main.ts: no longer builds DesktopLinkIntake before the application runtime"; bad=1
+fi
+if ! git grep -qE 'yield\* linkIntake\.start;' -- apps/desktop/src/app/DesktopApp.ts; then
+  echo "apps/desktop/src/app/DesktopApp.ts: startup no longer calls linkIntake.start"; bad=1
+fi
+lock_callers=$(git grep -l 'requestSingleInstanceLock' -- apps/desktop/src ':!*.test.ts' | grep -vx 'apps/desktop/src/electron/ElectronApp.ts')
+if [ -z "$lock_callers" ]; then
+  echo "requestSingleInstanceLock has no production caller under apps/desktop/src: two desktop apps can share a profile"; bad=1
+fi
+for event in open-url second-instance; do
+  if ! git grep -qE "\\.on\\(\"$event\"" -- apps/desktop/src ':!*.test.ts'; then
+    echo "No production listener for $event under apps/desktop/src: the OS's link hand-offs are dropped"; bad=1
+  fi
+done
+if ! git grep -qE '\breceive\(' -- apps/desktop/src/app ':!*.test.ts' ':!apps/desktop/src/app/DesktopWebLinks.ts'; then
+  echo "DesktopWebLinks.receive has no production caller: OS links never reach the renderer"; bad=1
+fi
+if git grep -qF 't3code://' -- apps/desktop/src/app/DesktopLinkIntake.ts; then
+  echo "apps/desktop/src/app/DesktopLinkIntake.ts: the link intake must not name upstream's scheme"; bad=1
 fi
 
 # No address is baked in: the relay and hosted app are configured at run time or build time, never
