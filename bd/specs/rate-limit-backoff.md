@@ -1,6 +1,9 @@
 # Rate-limit backoff: retry a rate-limited turn before giving up on it
 
-Status: implemented; acceptance and CI follow-up are tracked in [issue #1](https://github.com/BColsey/bd-code/issues/1).
+Status: implemented and accepted against this spec on 2026-12-04 (`bd/release-1-acceptance`, from `main`
+at `51ff30a0dd`): every decision and every test this spec names passes; decision 12's per-instance
+count is logged since that acceptance, and the gaps it found are closed in the test files, not here.
+Open follow-up (CI) stays in [issue #1](https://github.com/BColsey/bd-code/issues/1).
 The owner asked for it on 2026-11-29, after two delegated runs died the same morning on
 `429 {"code":"1302","message":"Rate limit reached for requests"}` from a Pi provider. Neither run
 retried, although a request-rate limit of this kind usually clears within seconds.
