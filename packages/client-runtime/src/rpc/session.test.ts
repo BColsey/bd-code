@@ -10,6 +10,13 @@ import {
   UsageLimitSourceId,
 } from "@t3tools/contracts";
 import { splitSocketFrame } from "@t3tools/shared/socketFrameParts";
+import {
+  encodeIdentityKey,
+  generateIdentityKeypair,
+  identityFingerprint,
+  layerE2eeCrypto,
+  wrapServerSocketWithE2ee,
+} from "@t3tools/shared/socketE2ee";
 import { describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
@@ -75,9 +82,20 @@ class TestWebSocket {
     this.listeners.get(type)?.delete(listener);
   }
 
-  send(data: string) {
-    this.sent.push(data);
-    Queue.offerUnsafe(this.sentChanges, undefined);
+  send(data: string | Uint8Array) {
+    if (typeof data === "string") {
+      this.sent.push(data);
+      Queue.offerUnsafe(this.sentChanges, undefined);
+      return;
+    }
+    this.binary?.(data);
+  }
+
+  /** Receives every binary frame the client writes, as a host's E2EE socket would. */
+  binary: ((frame: Uint8Array) => void) | null = null;
+
+  serverBinary(data: Uint8Array) {
+    this.emit("message", { data, type: "message" });
   }
 
   close(code = 1000, reason = "") {
@@ -291,6 +309,92 @@ const publishConfigEvents = Effect.fn("TestRpcSessionFactory.publishConfigEvents
 });
 
 describe("RpcSessionFactory", () => {
+  it.effect(
+    "refuses a host whose E2EE key is not the pinned one, as a blocked failure that is not retried",
+    () =>
+      Effect.gen(function* () {
+        const pinned = yield* generateIdentityKeypair();
+        const host = yield* generateIdentityKeypair();
+        const sentChanges = yield* Queue.unbounded<void>();
+        const sockets = Object.assign([] as TestWebSocket[], {
+          changes: yield* Queue.unbounded<void>(),
+        });
+        // The host's side of the wire: its E2EE socket reads what the client writes and answers.
+        const fromClient = yield* Queue.unbounded<Uint8Array>();
+        const toClient = yield* Queue.unbounded<Uint8Array>();
+        const hostSocket = Socket.make({
+          reader: Effect.succeed({
+            upgrade: () =>
+              Effect.fail(
+                new Socket.SocketError({
+                  reason: new Socket.SocketUpgradeError({ cause: "unsupported" }),
+                }),
+              ),
+            pull: Effect.map(Queue.take(fromClient), (frame) => [frame] as const),
+          }),
+          writer: Effect.succeed({
+            write: (chunk) => Effect.asVoid(Queue.offer(toClient, chunk as Uint8Array)),
+            writeAll: (chunks) =>
+              Effect.forEach(chunks, (chunk) => Queue.offer(toClient, chunk as Uint8Array), {
+                discard: true,
+              }),
+          }),
+        });
+        yield* Effect.forkScoped(
+          wrapServerSocketWithE2ee(hostSocket, {
+            environmentId: TARGET.environmentId,
+            identitySeed: host.seed,
+          }).pipe(
+            Effect.flatMap((wrapped) => wrapped.reader),
+            Effect.flatMap((reader) => Effect.forever(reader.pull)),
+            Effect.ignore,
+          ),
+        );
+        const socketsOpened = yield* Queue.unbounded<TestWebSocket>();
+        yield* Effect.forkScoped(
+          Effect.flatMap(Queue.take(socketsOpened), (socket) =>
+            Effect.forever(
+              Effect.flatMap(Queue.take(toClient), (frame) =>
+                Effect.sync(() => socket.serverBinary(frame)),
+              ),
+            ),
+          ),
+        );
+        const layerConstructor = Layer.succeed(Socket.WebSocketConstructor, (url) => {
+          const socket = new TestWebSocket(url, sentChanges);
+          socket.binary = (frame) => Queue.offerUnsafe(fromClient, frame);
+          sockets.push(socket);
+          Queue.offerUnsafe(sockets.changes, undefined);
+          Queue.offerUnsafe(socketsOpened, socket);
+          return socket as unknown as globalThis.WebSocket;
+        });
+        const factory = yield* RpcSession.RpcSessionFactory.pipe(
+          Effect.provide(RpcSession.layer({}).pipe(Layer.provide(layerConstructor))),
+        );
+
+        const session = yield* factory.connect({
+          ...PREPARED,
+          e2eeServerIdentityKey: encodeIdentityKey(pinned.publicKey),
+        });
+        const ready = yield* Effect.forkChild(Effect.flip(session.ready));
+        const socket = yield* awaitSocket(sockets);
+        socket.open();
+
+        const error = yield* Fiber.join(ready);
+        expect(error).toMatchObject({ _tag: "ConnectionBlockedError", reason: "configuration" });
+        expect(error.detail).toContain("Test environment presented a different encryption key");
+        expect(error.detail).toContain(identityFingerprint(host.publicKey));
+        expect(error.detail).toContain(identityFingerprint(pinned.publicKey));
+        expect(yield* Effect.flip(session.closed)).toMatchObject({
+          _tag: "ConnectionBlockedError",
+          reason: "configuration",
+        });
+        // One socket: nothing was reopened to ask the same host again.
+        expect(sockets).toHaveLength(1);
+        expect(socket.sent).toEqual([]);
+      }).pipe(Effect.provide(layerE2eeCrypto), Effect.scoped),
+  );
+
   it.effect.each([
     { established: false, closedWith: { _tag: "ConnectionBlockedError", reason: "unsupported" } },
     {
