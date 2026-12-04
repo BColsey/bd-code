@@ -129,15 +129,28 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   disappear before the cause is known, because a turn that never leaves `starting` would be serious
   in the app. Next action: a read-only scout finds what the run waits on in those three harnesses and
   why the other providers' replays (Kiro's fifteen, for example) pass.
-- `Test Web 1` and `Test Web 2` in CI run 46266603936 both died with an unhandled rejection inside
-  vitest's browser mocker ("There was an error when mocking a module") while serving a mocked module
-  to a page; neither run printed a summary, and both pass locally. So it is the runners, not a
-  flake. Next action: a read-only scout finds what the mocker fails to resolve there, starting from
-  the differences between the runner image and a developer machine (umask `077`, a single-user
-  container, four shared CPUs), and proposes the smallest fix.
-  Update: the same unhandled rejection then appeared locally, once in five runs of a single browser
-  test, at the moment a late-mounted component (the real model picker) requested a module the test
-  had mocked with a factory. It is a race in vitest's browser mocker, made likelier by a slow
-  machine; the formatter hides the underlying error behind the generic message. Next action
-  unchanged: capture the inner error (run the test with the mocker's debug logging), and check the
-  vitest changelog for a fix before changing concurrency.
+- The six web browser test files that import `apps/web/test/fakeEnvironment.ts` (`ChatView.browser.test.tsx`,
+  `ChatView.handoffCompaction`, `ChatView.modelPick`, `Sidebar.drag`, `Sidebar.shortcuts`,
+  `chat/DraftHeroHeadline`) die with an unhandled rejection inside vitest's browser mocker ("There was
+  an error when mocking a module") and print no summary. In CI that was `Test Web 1` and `Test Web 2`
+  of run 46266603936; locally it is every run (0 of 5 for `ChatView` and for `Sidebar.shortcuts`, load
+  13 to 31), on `bd/release-1`, on `main` (0 of 5 each, load 16 to 28) and on the untouched base
+  `b04a1049af`
+  (checked out detached in a scratch worktree, not in the shared `base` one). So it is inherited and
+  deterministic, not a race and not a merged branch's doing. The generic message hides the cause: the
+  `driver.ts` mock factory imports `fakeEnvironment.ts`, whose top-level `makeServerConfig` decodes
+  `ServerConfig` and throws `SchemaError: Missing key at ["observability"]` (the same error comes
+  from importing the fixture in a plain unit test). M3 Code's `b669527fef` removed that key from
+  the fixture with the telemetry, and the same day `ed52fd5aa2` made it required again in
+  `packages/contracts/src/server.ts` for the official mobile app's contracts, without the fixture.
+  The rejection surfaces in vitest's main process, whose `Logger.registerUnhandledRejection` prints
+  it and calls `process.exit()` before any file reports, so one such file aborts the whole
+  `check:changed` test step; no fork-owned setting softens that without hiding real failures. To
+  see an inner error again, patch `createHelpfulError` in `@vitest/browser/dist/client/__vitest_browser__/tester-*.js`
+  (copy the file first: it is hard-linked into the pnpm store) to append `cause.message` to the
+  message; the mocker's debug logging does not print it. Next action: the owner chooses between the
+  fix, six lines in `makeServerConfig` (`observability: { logsDirectoryPath, localTracingEnabled:
+  false, otlpTracesEnabled: false, otlpMetricsEnabled: false, otlpLogsEnabled: false }`, tried once
+  and reverted: both files then passed in full, 20 and 1 tests), and skipping the six files with a
+  reason that points here. Whether the late-mounted-component race the earlier update described
+  exists as well is untested: these files fail before any test runs.
