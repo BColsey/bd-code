@@ -5,6 +5,9 @@
   "type": "module",
   "exports": {
     "./rebrand/identity": "./rebrand/identity.ts",
+    "./push/apns": "./push/apns.ts",
+    "./push/fcm": "./push/fcm.ts",
+    "./push/payload": "./push/payload.ts",
     "./trace/records": "./trace/records.ts",
     "./trace/TraceLog": "./trace/TraceLog.ts",
     "./trace/read": "./trace/read.ts"
@@ -18,6 +21,7 @@
     "rebrand": "node rebrand/rebrand.ts"
   },
   "dependencies": {
+    "@effect/platform-node": "catalog:",
     "@noble/hashes": "catalog:",
     "@t3tools/shared": "workspace:*",
     "effect": "catalog:",
@@ -31,7 +35,6 @@
     "yaml": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
