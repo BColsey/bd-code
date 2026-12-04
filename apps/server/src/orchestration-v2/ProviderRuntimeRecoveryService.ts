@@ -1,3 +1,4 @@
+import { childDelegation, isQueued } from "../bd/delegationAdmission.ts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   CommandId,
@@ -261,6 +262,30 @@ export const make = Effect.gen(function* () {
     ) {
       const now = yield* DateTime.now;
       const projection = yield* rewindUnacceptedRuns(stored);
+      // A queued task's child waits in preparation; its coordinator admits it after the restart.
+      if (
+        projection.runs.some((run) => run.status === "preparing") &&
+        isQueued(
+          yield* childDelegation(projections, projection.thread).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ProviderRuntimeRecoveryError({
+                  operation: "read-projections",
+                  threadId: projection.thread.id,
+                  cause,
+                }),
+            ),
+          ),
+        )
+      )
+        return {
+          terminalizedRuns: 0,
+          stoppedSessions: 0,
+          closedRequests: 0,
+          retiredEffects: 0,
+          cancelledEffectIds: [],
+          resends: [],
+        };
       let runs = [] as Array<OrchestrationV2ThreadProjection["runs"][number]>;
       for (const run of nonterminalRuns(projection)) {
         if (run.status === "waiting") {

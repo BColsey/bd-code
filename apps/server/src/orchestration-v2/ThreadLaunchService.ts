@@ -1,3 +1,4 @@
+import { childDelegation, isQueued, preparationHold } from "../bd/delegationAdmission.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
@@ -1721,6 +1722,20 @@ const make = Effect.gen(function* () {
       const run = runs.find((candidate) => candidate.id === input.runId);
       const workspacePreparation = run?.workspacePreparation;
       if (run?.status !== "preparing" || workspacePreparation === undefined) return;
+      const delegated = yield* childDelegation(threads, thread);
+      if (isQueued(delegated)) return;
+      const delegationHold = preparationHold(delegated);
+      if (delegationHold !== undefined)
+        return yield* new ThreadLaunchError({
+          operation: "update-thread",
+          commandId: input.commandId,
+          projectId: thread.projectId,
+          threadId: thread.id,
+          cause: delegationHold,
+        });
+      // One preparation per task, whichever caller asks first.
+      if (delegated !== undefined)
+        input = { ...input, commandId: CommandId.make(`bd:delegation:prepare:${delegated.id}`) };
       if (!(yield* reservePreparation(input.commandId))) return;
       yield* scheduleRunPreparation(input, thread, run, workspacePreparation).pipe(
         Effect.onError(() => releasePreparation(input.commandId)),

@@ -14,6 +14,15 @@ import {
   usageLimitBlockedRun,
 } from "@t3tools/shared/orchestrationV2ThreadError";
 import { threadIssueKeysEqual } from "@t3tools/contracts";
+import { delegationRequestProblem, queuedWorkspaceStrategy } from "../bd/delegationPolicy.ts";
+import {
+  childDelegation,
+  isDelegationSettled,
+  nextAdmission,
+  preparationHold,
+  queuedDelegation,
+  settledDelegationMessage,
+} from "../bd/delegationAdmission.ts";
 import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
@@ -719,6 +728,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "provider.switch":
       return command.threadId;
     case "delegated_task.request":
+    case "delegated_task.admit":
     case "delegated_task.remote.request":
     case "delegated_task.remote.complete":
     case "delegated_task.remote.stop":
@@ -7371,6 +7381,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           }
         : undefined,
     );
+    const queuedTask = yield* childDelegation(projectionStore, projection.thread).pipe(
+      mapDispatchError(command),
+    );
+    if (queuedTask !== undefined && isDelegationSettled(queuedTask))
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: settledDelegationMessage,
+      });
     if (command.steerFollowUpOfRunId !== undefined) {
       const source = projection.runs.find((run) => run.id === command.steerFollowUpOfRunId);
       if (
@@ -10260,6 +10279,25 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         });
       }
 
+      const delegationSettings = (yield* serverSettings.getSettings.pipe(mapDispatchError(command)))
+        .delegation;
+      const delegationKind = command.delegationKind ?? "implementation";
+      const delegationProblem = delegationSettings.enabled
+        ? delegationRequestProblem(
+            delegationKind,
+            parentProjection.thread,
+            (yield* projectionStore
+              .getThreadRecords(command.parentThreadId, ["subagents"])
+              .pipe(mapDispatchError(command))).subagents,
+            delegationSettings,
+          )
+        : undefined;
+      if (delegationProblem !== undefined)
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: delegationProblem,
+        });
       const targetAdapter = yield* providerAdapters.get(command.modelSelection.instanceId).pipe(
         Effect.mapError(
           (cause) =>
@@ -10290,6 +10328,22 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.title === undefined ? {} : { title: command.title }),
         ordinal: (yield* subagentCount(command.parentThreadId)) + 1,
       });
+      const queuedStrategy = delegationSettings.enabled
+        ? queuedWorkspaceStrategy(parentProjection.thread, command.workspaceStrategy)
+        : undefined;
+      const workspaceStrategy = queuedStrategy ?? command.workspaceStrategy;
+      const queued =
+        queuedStrategy === undefined
+          ? {}
+          : yield* queuedDelegation({
+              runtimePolicy,
+              fileSystem,
+              parentThread: parentProjection.thread,
+              modelSelection: command.modelSelection,
+              strategy: queuedStrategy,
+              childThreadId,
+              kind: delegationKind,
+            }).pipe(mapDispatchError(command));
       const childThread: OrchestrationV2AppThread = {
         ...makeSubagentChildThread({
           parentThread: parentProjection.thread,
@@ -10308,6 +10362,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.workspaceStrategy === undefined ? {} : { branch: null, worktreePath: null }),
       };
       const task: OrchestrationV2Subagent = {
+        ...queued,
         id: taskNodeId,
         threadId: command.parentThreadId,
         runId: parentRun.id,
@@ -10324,7 +10379,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         model: command.modelSelection.model,
         modelSelection: command.modelSelection,
         ...(command.completionWake === undefined ? {} : { completionWake: command.completionWake }),
-        status: "running",
+        status: delegationSettings.enabled ? "pending" : "running",
         result: null,
         startedAt: now,
         completedAt: null,
@@ -10425,9 +10480,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         attachments: [],
         modelSelection: command.modelSelection,
         dispatchMode:
-          command.workspaceStrategy === undefined
+          workspaceStrategy === undefined
             ? { type: "start_immediately" }
-            : { type: "defer_start", workspaceStrategy: command.workspaceStrategy },
+            : { type: "defer_start", workspaceStrategy },
       } satisfies Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>;
       yield* dispatchMessage(childMessageCommand, events, effects);
 
@@ -12896,6 +12951,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           cause: `Run ${command.runId} is not awaiting workspace preparation.`,
         });
       }
+      const delegationHold = preparationHold(
+        yield* childDelegation(projectionStore, projection.thread).pipe(mapDispatchError(command)),
+      );
+      if (delegationHold !== undefined)
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: delegationHold,
+        });
       const now = yield* DateTime.now;
       const resolvedRuntimePolicy = yield* runtimePolicy
         .resolve({ thread: projection.thread, modelSelection: state.run.modelSelection })
@@ -15449,7 +15513,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         if (childRun.delegatedTaskId === undefined || childRun.id !== options.syncRunId) return;
         const task = options.task;
         const status: OrchestrationV2Subagent["status"] =
-          childRun.status === "queued"
+          childRun.status === "queued" || task.delegation?.state === "queued"
             ? childRun.queueHeld === true
               ? "idle"
               : "pending"
@@ -16493,6 +16557,27 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.merge_back":
         yield* dispatchThreadMergeBack(command, events);
         break;
+      case "delegated_task.admit": {
+        const admitted = yield* nextAdmission({
+          store: projectionStore,
+          fileSystem,
+          settings: (yield* serverSettings.getSettings.pipe(mapDispatchError(command))).delegation,
+          parentThreadId: command.parentThreadId,
+          taskId: command.taskId,
+        }).pipe(mapDispatchError(command));
+        if (admitted !== undefined)
+          yield* emit(
+            events,
+            command,
+          )({
+            type: "subagent.updated",
+            threadId: admitted.threadId,
+            nodeId: admitted.id,
+            occurredAt: admitted.updatedAt,
+            payload: admitted,
+          });
+        break;
+      }
       case "delegated_task.request":
         yield* dispatchDelegatedTaskRequest(command, events, effects);
         break;
