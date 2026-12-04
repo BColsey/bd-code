@@ -244,7 +244,7 @@ const layerT3Home = ServerConfig.layerTest(process.cwd(), { prefix: "t3-sqlite-c
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("layerCliConfig", (it) => {
   it.effect("does not migrate a T3 home a running server owns", () =>
     Effect.gen(function* () {
-      // Ids 139 to 142 are reserved, so "all but the newest" is the second-newest manifest id.
+      // Ids 141 and 142 are reserved, so "all but the newest" is the second-newest manifest id.
       const recorded = migrationManifest.map(([id]) => id).toSorted((a, b) => b - a)[1]!;
       yield* migrateTo(recorded);
       yield* ownT3Home();
