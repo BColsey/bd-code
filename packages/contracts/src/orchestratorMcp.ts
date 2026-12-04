@@ -170,7 +170,12 @@ export type OrchestratorMcpTerminalDelegatedTaskStatus =
   typeof OrchestratorMcpTerminalDelegatedTaskStatus.Type;
 
 export const OrchestratorMcpDelegateTaskInput = Schema.Struct({
-  delegationKind: Schema.optional(DelegationKind),
+  delegationKind: Schema.optional(
+    DelegationKind.annotate({
+      description:
+        "'assessment' for a child that only reads and reports; 'implementation' (default) otherwise. With the delegation queue on, each kind has its own concurrency limit and task budget. A label, not a sandbox.",
+    }),
+  ),
   task: OrchestratorMcpPrompt,
   // Some providers send the whole target object as JSON text.
   target: Schema.optional(
