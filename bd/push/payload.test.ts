@@ -1,8 +1,10 @@
+// @effect-diagnostics nodeBuiltinImport:off -- the channel id is pinned to the app's own Kotlin and TS sources on disk.
 import { assert, describe, it } from "@effect/vitest";
+import * as NodeFS from "node:fs";
 import * as Schema from "effect/Schema";
 
 import { BD_IDENTITY } from "../rebrand/identity.ts";
-import { PushAlertPhase, buildPushNotification } from "./payload.ts";
+import { ANDROID_ALERT_CHANNEL_ID, PushAlertPhase, buildPushNotification } from "./payload.ts";
 
 const isAlertPhase = Schema.is(PushAlertPhase);
 
@@ -12,6 +14,37 @@ const BODY_BY_PHASE = {
   completed: "Finished",
   failed: "Failed",
 } as const;
+
+describe("ANDROID_ALERT_CHANNEL_ID", () => {
+  // The app creates the channel in two places; the FCM payload and the expo-notifications plugin
+  // config (app.config.test.ts) name the same id. A rename in either place fails here.
+  const kotlin = NodeFS.readFileSync(
+    new URL(
+      "../../apps/mobile/modules/t3-agent-notifications/android/src/main/java/expo/modules/t3agentnotifications/AgentNotifications.kt",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const permissions = NodeFS.readFileSync(
+    new URL(
+      "../../apps/mobile/src/features/agent-awareness/notificationPermissions.ts",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+
+  it("is the channel the Android module creates for agent alerts", () => {
+    assert.include(kotlin, `ALERT_CHANNEL = "${ANDROID_ALERT_CHANNEL_ID}"`);
+    assert.include(kotlin, `NotificationChannel(ALERT_CHANNEL, "Agent alerts"`);
+  });
+
+  it("is the channel the app sets up before it asks for permission", () => {
+    assert.include(
+      permissions,
+      `Notifications.setNotificationChannelAsync("${ANDROID_ALERT_CHANNEL_ID}", {`,
+    );
+  });
+});
 
 describe("buildPushNotification", () => {
   it("keeps thread and project titles out unless the option is set", () => {

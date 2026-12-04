@@ -3,6 +3,7 @@ import type { ExpoConfig } from "expo/config";
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 import { BD_BUILD_ENV_PREFIX } from "../../bd/rebrand/identity.ts";
+import { ANDROID_ALERT_CHANNEL_ID } from "../../bd/push/payload.ts";
 
 type AppVariant = "development" | "preview" | "production";
 
@@ -392,6 +393,8 @@ const config: ExpoConfig = {
         icon: variant.assets.androidNotificationIcon,
         color: variant.assets.androidNotificationColor,
         mode: APP_VARIANT === "development" ? "development" : "production",
+        // The channel the app creates for agent alerts; without it FCM shows alerts in its fallback channel.
+        defaultChannel: ANDROID_ALERT_CHANNEL_ID,
       },
     ],
     "expo-web-browser",

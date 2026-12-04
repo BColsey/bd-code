@@ -204,6 +204,8 @@ describe("FcmSender", () => {
             android: {
               priority: "HIGH",
               ttl: "300s",
+              // The literal, not the constant: payload.test.ts ties the constant to the app's channel.
+              notification: { channel_id: "agent-alerts" },
               restricted_package_name: "io.github.bcolsey.bdcode",
             },
           },
