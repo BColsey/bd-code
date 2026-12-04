@@ -10,6 +10,41 @@ import * as Effect from "effect/Effect";
 
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 
+it("links a thread on the address an outside client reached, and never on a hosted app", () => {
+  const scope = (
+    client: McpInvocationContext.McpClientCaller | undefined,
+    origin?: string,
+  ): Parameters<typeof McpInvocationContext.threadLinkFor>[0] => ({
+    environmentId: EnvironmentId.make("environment-1"),
+    client,
+    origin,
+  });
+  const outside: McpInvocationContext.McpClientCaller = {
+    sessionId: "session-1",
+    label: "Claude Code",
+    access: "read-only",
+  };
+  const threadId = ThreadId.make("thread-1");
+
+  // A client that reached the environment over HTTP can open the thread on that address.
+  expect(
+    McpInvocationContext.threadLinkFor(scope(outside, "https://box.example.test"), threadId),
+  ).toBe("https://box.example.test/threads/environment-1/thread-1");
+  // Without an address, and for a thread caller or a peer link, the link names no host.
+  expect(McpInvocationContext.threadLinkFor(scope(outside), threadId, "Fix")).toBe(
+    "[Fix](t3-thread://v2/environment-1/thread-1)",
+  );
+  expect(
+    McpInvocationContext.threadLinkFor(scope(undefined, "https://box.example.test"), threadId),
+  ).toBe("<t3-thread://v2/environment-1/thread-1>");
+  expect(
+    McpInvocationContext.threadLinkFor(
+      scope({ ...outside, linked: true }, "https://box.example.test"),
+      threadId,
+    ),
+  ).toBe("<t3-thread://v2/environment-1/thread-1>");
+});
+
 it.effect("reports other missing capabilities with the neutral error", () => {
   const invocation: McpInvocationContext.McpInvocationScope = {
     environmentId: EnvironmentId.make("environment-1"),

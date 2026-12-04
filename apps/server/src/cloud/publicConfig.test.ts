@@ -3,7 +3,12 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 
-import { hostedAppUrlConfig, makeCloudCliOAuthConfig, makeRelayUrlConfig } from "./publicConfig.ts";
+import {
+  agentApprovalAppUrlConfig,
+  hostedAppUrlConfig,
+  makeCloudCliOAuthConfig,
+  makeRelayUrlConfig,
+} from "./publicConfig.ts";
 
 const provideEnv = (env: Readonly<Record<string, string>>) =>
   Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
@@ -18,16 +23,30 @@ it.effect("rejects an insecure runtime relay URL override", () =>
 it.effect("rejects malformed or insecure hosted app URLs", () =>
   Effect.gen(function* () {
     for (const value of [
-      "app.t3.codes",
-      "http://app.t3.codes",
-      "https://app.t3.codes/nested",
-      "https://app.t3.codes?alias=true",
+      "app.example.test",
+      "http://app.example.test",
+      "https://app.example.test/nested",
+      "https://app.example.test?alias=true",
     ]) {
       const result = yield* hostedAppUrlConfig.pipe(
         provideEnv({ T3CODE_HOSTED_APP_URL: value }),
         Effect.result,
       );
       assert.isTrue(Result.isFailure(result), value);
+    }
+  }),
+);
+
+it.effect("has no hosted app or agent approval app unless one is configured", () =>
+  Effect.gen(function* () {
+    for (const config of [hostedAppUrlConfig, agentApprovalAppUrlConfig]) {
+      const unset = yield* config.pipe(provideEnv({}), Effect.flip);
+      // The failure names the variable to set, and no other host stands in.
+      assert.include(String(unset.message), "T3CODE_HOSTED_APP_URL");
+      const set = yield* config.pipe(
+        provideEnv({ T3CODE_HOSTED_APP_URL: "https://app.example.test/" }),
+      );
+      assert.strictEqual(set, "https://app.example.test");
     }
   }),
 );
