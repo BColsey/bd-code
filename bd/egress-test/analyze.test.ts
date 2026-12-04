@@ -97,7 +97,13 @@ describe("analyze", () => {
       report,
       "Allow-listed hosts attempted: registry.npmjs.org (1), releases.openai.com (1)",
     );
-    assert.include(report, "Allow-listed hosts never attempted: none");
+    // The fixture is the real allow-list, so name the hosts it reached rather than the rest.
+    const never = report
+      .split("\n")
+      .find((line) => line.startsWith("Allow-listed hosts never attempted:"));
+    assert.isDefined(never);
+    assert.notInclude(never ?? "", "registry.npmjs.org");
+    assert.notInclude(never ?? "", "releases.openai.com");
   });
 
   it("ignores loopback the proxy tunnelled, and names a lookup as one", () => {

@@ -19,15 +19,21 @@ export const Setting = Schema.Literals(["on", "off"]);
 export type Setting = typeof Setting.Type;
 
 export const SETTING_NAME = "enableProviderUpdateChecks";
+/** The settings an allow-list entry can name. Running a session with any of them on is J7's. */
+export const SETTING_NAMES = ["enableProviderUpdateChecks", "enablePushNotifications"] as const;
 /** What PRIVACY.md calls the setting; `None` for an entry no setting stops. */
 export const settingLabel = (setting: string | null): string =>
-  setting === null ? "None" : "Provider update checks";
+  setting === null
+    ? "None"
+    : setting === "enablePushNotifications"
+      ? "Push notifications"
+      : "Provider update checks";
 
 export const AllowListEntry = Schema.Struct({
   host: Schema.String,
   purpose: Schema.String,
   trigger: Schema.String,
-  setting: Schema.NullOr(Schema.Literal(SETTING_NAME)),
+  setting: Schema.NullOr(Schema.Literals([...SETTING_NAMES])),
   source: Schema.String,
 });
 export type AllowListEntry = typeof AllowListEntry.Type;
