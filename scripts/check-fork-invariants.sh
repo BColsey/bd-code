@@ -87,6 +87,7 @@ done
 # in a merge brings back installs without consent, or helpers with the server's environment.
 for hook in \
   'apps/server/src/server.ts|from "./bd/pluginRoute.ts"' \
+  'apps/web/src/routes/_chat.tsx|from "../bd/plugins/BdPluginSlotHost"' \
   'm3/plugin-host/manifest.ts|parseManifestV2Fields(rec, runtime)' \
   'm3/plugin-host/server/PluginHostManager.ts|await this.sidecarGate?.(manifest, rootDir)' \
   'm3/plugin-host/server/PluginHostManager.ts|spawnHelperProcess(manifest.id' \

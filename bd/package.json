@@ -4,6 +4,9 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./plugin-policy/csp": "./plugin-policy/csp.ts",
+    "./plugin-policy/manifest": "./plugin-policy/manifest.ts",
+    "./plugin-policy/permissions": "./plugin-policy/permissions.ts",
     "./rebrand/identity": "./rebrand/identity.ts"
   },
   "scripts": {

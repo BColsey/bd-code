@@ -445,3 +445,27 @@ Server integration (`apps/server/src/bd/pluginRoute.test.ts`, run from `apps/ser
   what full trust means, and H2 puts it behind the warning.
 - `window.BDPlugin` and the client half (bridge, Settings page, sample plugin, browser tests,
   `docs/user/plugins.md`) are H2's.
+
+## H2 status
+
+Client half, `apps/web/src/bd/plugins/`. Kept current so a successor can continue.
+
+Done:
+
+- Bridge (`bridge.ts`, `protocol.ts`): sender found by `event.source` among the windows the host
+  made, `decideCommand` before every command, `decideEvent` before every event; unit tests in
+  `bridge.test.ts`.
+- Jail (`jail.ts`): each version 2 panel runs inside a host-written document whose CSP is
+  `frame-src` = the panel's own document only; relays messages and reports a navigation.
+- Operations (`operations.ts`), routes client (`api.ts`), store, frame and event feed components.
+- `BdPluginSlotHost.tsx`, mounted by `routes/_chat.tsx` in place of `M3PluginSlotHost`.
+- Settings > Plugins (`PluginSettings.tsx`, route `_chat.settings.plugins.tsx`): list, two-step
+  install with consent, helper-process switch, enable, review, update, remove. Palette rows in
+  `usePluginPaletteItems.tsx`.
+- `@bdcode/kit` exports `plugin-policy/*` and is a workspace dependency of `apps/web`.
+- `apps/web/test/bdPluginTestCommands.ts`: an egress recorder for browser tests, wired into
+  `apps/web/vite.config.ts`.
+
+Next, in order: browser attack tests against a real `BdPluginHost` served from a Vitest command
+(then delete `zzexperiment.browser.test.tsx`, which is untracked); `window.BDPlugin`; sample plugin
+and integration test; `docs/user/plugins.md`; translations; spec rewrite of what H2 settled.
