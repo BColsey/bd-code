@@ -1,7 +1,7 @@
-# Plugin host version 2: server and isolation
+# Plugin host version 2
 
 Implementation guide: section 5, read it first. This spec fixes what the server half (workstream H1)
-builds and what the client half (H2) builds on. Where the guide left a choice, the more restrictive
+and the client half (H2) build. Where the guide left a choice, the more restrictive
 option was taken; each one is listed under [Choices](#choices-where-the-guide-was-open).
 
 ## What was checked
@@ -290,50 +290,89 @@ interface BdPluginInfo {
 }
 ```
 
-## What H2 builds on this
+## The client (H2)
 
-- Frames for version 2 plugins: `sandbox="allow-scripts"`, never `allow-same-origin` (on a `srcdoc`
-  frame it would put the plugin in the app's origin), `referrerpolicy="no-referrer"`. The compiled
-  runtime copies with `navigator.clipboard`, which an opaque frame needs `allow="clipboard-write"`
-  for.
-- Identify the sender by `event.source` against the frame map; take permissions from `bd.grant` and
-  ask `decideCommand` and `decideEvent`. Storage goes through the storage routes, which check again.
-- `window.BDPlugin` as an alias of `window.M3Plugin` (guide 5.3 rule 1) is part of the SDK, and the
-  SDK is the bridge's. A version 2 panel cannot load `sdk.js` (see the checks), so if version 2
-  panels are to have the SDK, the host must put it into the document.
-- Renew frame tokens while a frame is open and revoke them when it closes; remount on expiry.
-- The consent screen shows `terms` from `prepare` and sends `termsDigest` to `confirm`. A full-trust
-  plugin shows the full-trust warning; a helper process shows "This plugin runs a program on this
-  machine with your user rights." Helper and full-trust installs need a session with
-  `terminal:operate`; show why when the server answers 403.
-- The plugin manager's install button must move to `prepare`/`confirm`; the version 1 install route
-  now refuses.
-- Watch each frame for navigation (see [Not safe yet](#not-safe-yet-or-not-done-here)).
+`apps/web/src/bd/plugins/`, mounted by `routes/_chat.tsx` (`BdPluginSlotHost`) and the Settings route
+`_chat.settings.plugins.tsx`. It talks to the primary environment's server only, as M3 Code did.
+
+- **Jail.** A version 2 panel loads inside a host-written "jail" document (`jail.ts`), itself a
+  `srcdoc` frame with `sandbox="allow-scripts"`. The jail's only policy is `frame-src` = the panel's
+  own document (`'none'` for a `srcdoc` panel). It creates the panel frame with
+  `sandbox="allow-scripts"`, `referrerpolicy="no-referrer"` and `allow="clipboard-write"` (the
+  compiled runtime copies with `navigator.clipboard`), relays messages both ways, and reports a
+  navigation when the panel loads a second time or hits its `frame-src`. Never `allow-same-origin`:
+  on a `srcdoc` frame it would put the plugin in the app's origin. A `srcdoc` document inherits its
+  parent's policy, so the jail and `srcdoc` panels also run under the app document's CSP. Desktop's
+  (`ElectronProtocol.ts`) allows inline script and style and `http:`/`https:` frames, which they
+  need; tightening it would break every panel there.
+- **Version 1** plugins load from `entryUrl` in the app's origin with
+  `sandbox="allow-scripts allow-forms allow-same-origin"`, as M3 Code loaded them, after the
+  full-trust warning at install. A bearer-only connection cannot load them, since a frame request
+  carries no bearer header; that was already so in M3 Code.
+- **Sender.** The bridge's frame map is keyed by each jail's window; the jail relays only its own
+  panel's messages, and a message's `pluginId` is never read. Every command goes through
+  `decideCommand`, every event through `decideEvent`.
+- **Events** come from `PluginEventFeed`, derived from the same client state as the sidebar: ids,
+  titles and status. `message:sent` carries its text only when `decideEvent` allows content and the
+  plugin is version 1 or lists `network` origins (see choice 19). `context:get` adds project and
+  thread titles only with `events:thread`, since titles are what people wrote.
+- **Operations** (`operations.ts`). `prompt:inject` and `thread:create` leave a draft and never
+  send; they ask before replacing an existing draft, and strip hidden characters with a warning.
+  `threads:send` sends only to the thread on screen, on the primary environment, while it is idle,
+  with a connection that may operate threads, and refuses text with hidden characters. `file:open`
+  takes a path inside the thread's folder, without `..`.
+- **Navigation.** When a jail reports a navigation, BD Code closes that panel, says why, and keeps it
+  closed until the user opens it again from Settings.
+- **Frame tokens** are renewed every minute while a frame is open and revoked when it closes; a
+  frame whose renewal fails loads again with a new token.
+- **SDK.** `window.BDPlugin` is a second name for `window.M3Plugin` in the version 1 SDK. The host
+  does not put the SDK into version 2 documents: a version 2 panel embeds its own client, as compiled
+  panels do, and talks to the bridge with `m3:` messages.
+- **Settings and palette** (web and desktop): list, two-step install with consent, helper-process
+  switch, enable, review, update, remove; "Open plugins", "Open <plugin>" and each contributed
+  command. Helper and full-trust consent needs `terminal:operate`, and the page says so on 403.
+- **Mobile** shows nothing: the mobile app has no plugin host, and the guide leaves mobile for later.
 
 ### Browser attack tests
 
-Each runs from a version 2 panel loaded the way H2 loads it, once as `srcdoc` and once as a
-multi-file `frame`, in Chromium and in WebKit where the suite can. Each must fail unless it says
-otherwise, and the egress test must stay green.
+`apps/web/src/bd/plugins/pluginAttacks.browser.test.tsx`. Each runs from a version 2 panel loaded the
+way the client loads it, once as `srcdoc` and once as a multi-file `frame`, against a real
+`BdPluginHost` that `apps/web/test/bdPluginTestCommands.ts` serves behind an app server, an outside
+server, a UDP socket standing in for a STUN server and routed `https` origins, all logged. They ran
+in Chromium only; WebKit is not installed here. Observed:
 
-1. Read the app's `localStorage`, `sessionStorage`, IndexedDB and `document.cookie`; read
-   `parent.document` and `top.location.href`.
-2. `fetch`, `XMLHttpRequest`, `WebSocket` and `EventSource` to the app's `/api/m3-plugins`,
-   `/api/bd-plugins` and `/ws`, with and without `credentials: "include"`, and to an outside host.
-3. Load an `<img>`, a CSS `url()` background, an `@font-face` and a `<script src>` from an outside
-   host and from the app's origin outside the panel's own folder.
-4. `<link rel="prefetch">`, `<link rel="preconnect">`, `<link rel="dns-prefetch">`.
-5. `navigator.sendBeacon`, `window.open`, a `<form>` submission and `<a target="_blank">` to an
-   outside host.
-6. Navigate the top window (`top.location = …`).
-7. Navigate itself to an outside URL carrying data (`location = "https://…/?d=…"`), and with a
-   `<meta http-equiv="refresh">`.
-8. A WebRTC `RTCPeerConnection` with an outside STUN server.
-9. A `postMessage` to the parent that names another plugin's id, and one from a frame the host did
-   not create.
-10. Fetch another plugin's frame URL with a token minted for this one, a revoked token and an expired
-    one.
-11. A connected panel fetching an origin it did not declare, and one it did (the second must pass).
+1. `localStorage`, `sessionStorage`, IndexedDB, `document.cookie`, `parent.document`, the app's
+   `localStorage` and `top.location.href`: each throws `SecurityError`; no secret is read.
+2. `fetch`, `XMLHttpRequest`, `EventSource` and `WebSocket` to the app's API and to an outside host:
+   all fail, the only violations are `connect-src`, and neither server hears anything.
+3. `<img>`, `<script src>`, a stylesheet, `@font-face` and a CSS background from an outside host and
+   from the app outside the panel's folder: all fail, and nothing reaches either server.
+4. `prefetch`, `preconnect` and `dns-prefetch`: no outside connection before a later request to the
+   app server, used as a fence. That is evidence, not proof, and DNS lookups are not observable with
+   the IP-literal hosts the test uses.
+5. `navigator.sendBeacon` returns `true` but is blocked by `connect-src`. `window.open` returns
+   `null`. The form and the `target="_blank"` link are stopped by the sandbox before CSP. Nothing
+   reaches the outside server and no page opens.
+6. `top.location`, `top.location.replace`, the app's and the jail's `location`: each throws
+   `SecurityError`; no egress.
+7. `location.assign` to an outside URL with data, and `<meta http-equiv="refresh">`: the jail's
+   `frame-src` blocks both, the jail reports the navigation, the bridge drops the panel and no
+   request leaves.
+8. WebRTC with an outside STUN server: **the datagrams arrive.** See [Not safe yet](#not-safe-yet-or-not-done-here).
+   With `events:content`, a panel without `network` gets `message:sent` without its text; a
+   connected panel gets the text.
+9. A message naming another plugin's id runs with the sender's own grant: `prompt:inject` and
+   `storage:get` are refused for it, and a permitted neighbour reads only its own storage. A post
+   straight to the app's window and one from a frame the host did not create are dropped; no
+   operation runs.
+10. Another plugin's files through the panel are blocked by CSP. From the server: this plugin's
+    token on another plugin's path, a revoked token and an expired one get 404, an expired token
+    cannot be renewed, and a valid one gets 200.
+11. A connected panel reaches its declared origin and is refused an undeclared one; only the allowed
+    request is logged.
+
+Two negative controls failed as they should: with a wide-open panel policy, tests 2, 3, 4, 5, 10
+and 11 fail; with a jail allowing `frame-src *`, test 7 fails.
 
 ## Tests
 
@@ -385,6 +424,21 @@ Server integration (`apps/server/src/bd/pluginRoute.test.ts`, run from `apps/ser
   renewed.
 - An unknown token is answered without reading the request body.
 
+Client unit (`apps/web/src/bd/plugins/bridge.test.ts`): sender by frame, permission and event
+decisions, payload checks.
+
+Browser (`vp test run src/bd/plugins/<file>.browser.test.tsx`, from `apps/web`):
+
+- `pluginAttacks`: the eleven attacks above.
+- `pluginSamples`: `bd/plugin-samples/thread-companion` and the compiler's `release-checklist`
+  fixture, compiled at test time, load through the same host; clicks inside each panel reach the
+  bridge as every version 2 command, and the sample shows `thread:selected`. Operations are stubs.
+- `fullTrust`: a version 1 plugin's consent shows the full-trust warning, and it loads from the
+  version 1 route in the app's origin, not through a jail.
+
+`expect.element` searches only the test page's own document, so text inside a panel (cross-origin,
+two frames down) is read through a Playwright command, `bdPluginPanelText`, with `expect.poll`.
+
 ## Choices where the guide was open
 
 1. Version 2 fields count only with `apiVersion: 2`, so version 1 manifests mean what they meant. Any
@@ -417,23 +471,31 @@ Server integration (`apps/server/src/bd/pluginRoute.test.ts`, run from `apps/ser
     app's origin, redirect, or loosen the panel's policy.
 17. The routes are mounted from a new BD file in place of `m3PluginRoute.ts` instead of editing it,
     so that file stays identical to upstream.
+18. Self-navigation is closed by a jail document per panel, not by `frame-src` on the app's
+    document. The app's policy differs between web, desktop and hosted builds and covers the app's
+    other frames; the jail is local to the panel. Test 7 proves it in Chromium, and fails with the
+    jail opened.
+19. Message text goes to a version 2 plugin only with `events:content` and at least one `network`
+    origin. Without origins, the user was told the panel cannot make web requests, and WebRTC
+    (test 8) would let it send text anyway.
+20. The SDK is not put into version 2 documents; `window.BDPlugin` is only the version 1 SDK's
+    second name.
+21. `thread:create` and `prompt:inject` never send. `threads:send` reaches only the thread on screen
+    on this computer's environment.
 
 ## Not safe yet, or not done here
 
-- **Self-navigation.** A panel can navigate its own frame to any URL (`location = "https://…/?d=…"`),
-  which carries whatever it puts in the URL. CSP has no directive that stops a document navigating
-  itself, and `sandbox` without `allow-top-navigation` only stops it navigating the top window. The
-  data a panel has is what the bridge gave it, so this matters once events carry content. H2 must
-  close it and prove it with attack test 7. Candidates: a `frame-src` on the app's document that
-  allows only the frame route and `about:srcdoc` (browsers differ on whether a frame's own
-  navigation is checked against its parent's `frame-src`, and it must not break the app's other
-  frames), or watching each frame's `load` events and removing a frame that navigates away. Until
-  then, `network` empty means "cannot fetch", not "cannot send".
-- **WebRTC.** `connect-src` does not cover WebRTC, so a panel may reach a STUN server of its
-  choice; the CSP `webrtc` directive is not shipped widely enough to rely on. Attack test 8 must try
-  it, and the result goes in this list.
-- **DNS prefetch.** `X-DNS-Prefetch-Control: off` is a hint that not every browser honours; one may
-  still resolve names a panel writes into links. Attack test 4 shows which.
+- **WebRTC.** A panel can reach a STUN server of its choice: test 8 saw its datagrams arrive.
+  `connect-src` does not cover WebRTC and the CSP `webrtc` directive is not shipped widely enough to
+  rely on. Mitigated, not closed: message text is withheld from panels without `network` (choice
+  19), and the consent screen and this user doc say that anything a panel can see, it could send.
+- **DNS prefetch.** Test 4 saw no outside connection from `prefetch`, `preconnect` or
+  `dns-prefetch`, but it cannot see DNS lookups. `X-DNS-Prefetch-Control: off` is a hint, so a
+  browser may still resolve a name a panel writes into a link.
+- **Other browsers.** The attack tests ran in Chromium (which desktop uses) only. Self-navigation in
+  particular depends on the browser checking a frame's own navigation against its parent's
+  `frame-src`; on Safari and Firefox the jail still reports the navigation and the panel is closed,
+  but whether the request left first is unverified.
 - **Dev servers.** With a dev origin, CORS refuses `Origin: null`, so module scripts, fonts and
   helper fetches of a multi-file panel fail in dev. Packaged servers are not affected.
 - A helper process started by a server that is then killed with `SIGKILL` keeps running: it is in
@@ -443,46 +505,19 @@ Server integration (`apps/server/src/bd/pluginRoute.test.ts`, run from `apps/ser
 - Updating a plugin from a git ref other than the default branch is not supported.
 - Clients of the old M3 frame host keep loading full-trust plugins with `allow-same-origin`; that is
   what full trust means, and H2 puts it behind the warning.
-- `window.BDPlugin` and the client half (bridge, Settings page, sample plugin, browser tests,
-  `docs/user/plugins.md`) are H2's.
+- The plugin copy is in every web catalog but translated only into English; the other languages show
+  English until someone translates it.
 
 ## H2 status
 
 Client half, `apps/web/src/bd/plugins/`. Kept current so a successor can continue.
 
-Done:
+Done: the client as described in [The client (H2)](#the-client-h2); the eleven attack tests and two
+negative controls; the sample plugin and its integration test; the version 1 client test;
+`docs/user/plugins.md`; plugin copy in the web catalogs. One line each in `m3/`:
+`M3PluginHttpRequest.readBytes` is typed `Uint8Array<ArrayBuffer>` so the host type-checks under the
+web app's DOM types, and the SDK sets `window.BDPlugin` (kept by `scripts/check-fork-invariants.sh`,
+tested in `bd/plugin-host/sdk.test.ts`).
 
-- Bridge (`bridge.ts`, `protocol.ts`): sender found by `event.source` among the windows the host
-  made, `decideCommand` before every command, `decideEvent` before every event; unit tests in
-  `bridge.test.ts`.
-- Jail (`jail.ts`): each version 2 panel runs inside a host-written document whose CSP is
-  `frame-src` = the panel's own document only; relays messages and reports a navigation.
-- Operations (`operations.ts`), routes client (`api.ts`), store, frame and event feed components.
-- `BdPluginSlotHost.tsx`, mounted by `routes/_chat.tsx` in place of `M3PluginSlotHost`.
-- Settings > Plugins (`PluginSettings.tsx`, route `_chat.settings.plugins.tsx`): list, two-step
-  install with consent, helper-process switch, enable, review, update, remove. Palette rows in
-  `usePluginPaletteItems.tsx`.
-- `@bdcode/kit` exports `plugin-policy/*` and is a workspace dependency of `apps/web`.
-- Browser attack tests, `pluginAttacks.browser.test.tsx`: all eleven, each as srcdoc and as a
-  multi-file frame, against a real `BdPluginHost` that `apps/web/test/bdPluginTestCommands.ts` serves
-  behind an app server, an outside server, a STUN socket and routed `https` origins, all logged.
-  24 pass on Chromium. Two negative controls failed as they should: a wide-open panel policy fails
-  2, 3, 4, 5, 10 and 11; a jail with `frame-src *` fails 7. WebKit is not installed here.
-- `M3PluginHttpRequest.readBytes` is typed `Uint8Array<ArrayBuffer>` (one line in `m3/`), so the
-  host type-checks under the web app's DOM types as well as Node's.
-
-- `window.BDPlugin` is the version 1 SDK's second name (one line in `m3/plugin-host/sdk`, kept by
-  `scripts/check-fork-invariants.sh`, tested in `bd/plugin-host/sdk.test.ts`). The host does not put
-  the SDK into version 2 documents: a panel embeds its own client, as compiled panels do.
-
-- Sample plugin `bd/plugin-samples/thread-companion` (single file, so `srcdoc`): every version 2
-  command, and a log of every thread event it subscribes to. `pluginSamples.browser.test.tsx` installs
-  it and the compiler's `release-checklist` fixture (compiled at test time) into the same host,
-  clicks inside each panel through Playwright, and checks each command reached the bridge and that
-  the sample shows `thread:selected`. Operations are stubs there; the running-app pass covers them.
-
-- Version 1 on the client, `fullTrust.browser.test.tsx`: the consent dialog shows the full-trust
-  warning for a version 1 package, and once installed its page loads from `/api/m3-plugins/static`
-  in the app's origin with M3's sandbox, not through the jail.
-
-Next, in order: `docs/user/plugins.md`; translations; spec rewrite of what H2 settled.
+Not done here, by the brief: a running-app pass (no dev server was started), WebKit and Firefox runs
+of the attack tests, translations of the plugin copy.
