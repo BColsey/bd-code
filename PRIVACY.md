@@ -22,7 +22,9 @@ connection except to loopback and, while the setting its row names is on, to the
 
 What a push notification carries: which state the thread reached (needs approval, needs input,
 finished or failed) and enough to open that thread on the phone. Thread and project titles leave
-only with **Include titles in push notifications** on; message text is never sent. Delivery to a
+only with **Include titles in push notifications** on; message text is never sent. The APNs key and
+the FCM service account are stored by `bdcode push … set` in this machine's secret store and never
+leave it: Apple and Google receive requests signed with them, not the keys. Delivery to a
 real device has not been exercised yet (bd/specs/relay-and-mobile.md, J14).
 
 ## Hosts you configure
