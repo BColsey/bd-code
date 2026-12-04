@@ -1,3 +1,4 @@
+import { DelegationAdmission, DelegationKind } from "./bdDelegation.ts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
@@ -169,6 +170,12 @@ export type OrchestratorMcpTerminalDelegatedTaskStatus =
   typeof OrchestratorMcpTerminalDelegatedTaskStatus.Type;
 
 export const OrchestratorMcpDelegateTaskInput = Schema.Struct({
+  delegationKind: Schema.optional(
+    DelegationKind.annotate({
+      description:
+        "'assessment' for a child that only reads and reports; 'implementation' (default) otherwise. With the delegation queue on, each kind has its own concurrency limit and task budget. A label, not a sandbox.",
+    }),
+  ),
   task: OrchestratorMcpPrompt,
   // Some providers send the whole target object as JSON text.
   target: Schema.optional(
@@ -215,6 +222,7 @@ const OrchestratorMcpExecutedModel = Schema.NullOr(Schema.String).annotate({
 });
 
 export const OrchestratorMcpDelegateTaskResult = Schema.Struct({
+  delegation: Schema.optional(DelegationAdmission),
   taskId: NodeId,
   /** Null for a task that runs in a linked environment; see `remoteChild`. */
   childThreadId: Schema.NullOr(ThreadId),

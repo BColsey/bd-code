@@ -1,5 +1,7 @@
 # Outside agents
 
+For local coordinator-owned subagents, see [Queue delegated tasks](./delegation-queue.md).
+
 Agents that BD Code did not start can work with an environment through its MCP
 server. They can read projects and threads, start and message threads, and
 check which providers and models are available. This covers Claude Code or

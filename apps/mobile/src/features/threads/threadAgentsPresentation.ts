@@ -96,9 +96,10 @@ function rowStatusLabel(
   resolve: MessageResolver,
 ): string {
   switch (status) {
-    case "pending":
     case "running":
       return resolve(msg("Working", { $context: "agent status" }));
+    case "pending":
+      return resolve(msg("Queued", { $context: "agent status" }));
     case "waiting":
       return resolve(msg("Waiting", { $context: "agent status" }));
     case "idle":

@@ -2018,6 +2018,7 @@ const make = Effect.gen(function* () {
       };
     const result = {
       taskId: task.id,
+      ...(task.delegation === undefined ? {} : { delegation: task.delegation }),
       childThreadId: task.childThreadId,
       link: formatThreadLink(
         { environmentId: scope.environmentId, threadId: task.childThreadId },
@@ -2025,7 +2026,8 @@ const make = Effect.gen(function* () {
       ),
       childRunId: childRun?.id ?? null,
       childNodeId: task.id,
-      status,
+      status:
+        task.delegation?.state === "queued" && !isTerminalTaskStatus(status) ? "queued" : status,
       workState,
       hasPendingChildRuns: hasPendingChildRuns(childProjection, childRun),
       providerInstanceId: modelSelection.instanceId,
@@ -2911,6 +2913,21 @@ const make = Effect.gen(function* () {
           ? undefined
           : PeerForwarding.remoteTarget(callerScope, input.target.environmentId);
       if (input.target !== undefined && environmentId !== undefined) {
+        if (
+          (yield* serverSettings.getSettings.pipe(
+            Effect.mapError(
+              () =>
+                new OrchestratorMcpFailure({
+                  code: "orchestration_error",
+                  message: "Unable to read delegation policy.",
+                }),
+            ),
+          )).delegation.enabled
+        )
+          return yield* failure(
+            "invalid_request",
+            "The delegation queue currently admits local tasks only. Use a coordinator on the target environment for a separately budgeted remote task.",
+          );
         yield* requireCapability(callerScope);
         const scope = yield* requireThreadScope(callerScope, "delegate_task");
         // The task's child runs as an ordinary thread there; this thread keeps the task.
@@ -3017,6 +3034,7 @@ const make = Effect.gen(function* () {
           const result = yield* threadManagement
             .dispatch({
               type: "delegated_task.request",
+              delegationKind: input.delegationKind ?? "implementation",
               createdBy: "agent",
               creationSource: "mcp",
               commandId,
@@ -3064,7 +3082,8 @@ const make = Effect.gen(function* () {
           if (
             childThreadId !== null &&
             childRunEvent?.event.type === "run.created" &&
-            childRunEvent.event.payload.workspacePreparation !== undefined
+            childRunEvent.event.payload.workspacePreparation !== undefined &&
+            taskEvent.event.payload.delegation === undefined
           ) {
             yield* threadLaunch.prepareRun({
               commandId,
