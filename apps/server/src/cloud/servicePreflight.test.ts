@@ -98,6 +98,27 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
           .status,
       ).toBe("ready");
 
+      // Startup also reconciles the 0.0.46 preview's 61_PeerLinks history.
+      const peerLinksPreview = path.join(path.dirname(databasePath), "peer-links-preview.sqlite");
+      const peerLinksDb = new NodeSqlite.DatabaseSync(peerLinksPreview);
+      peerLinksDb.exec(
+        "CREATE TABLE effect_sql_migrations (migration_id INTEGER PRIMARY KEY, name TEXT)",
+      );
+      const insertPeerLinks = peerLinksDb.prepare(
+        "INSERT INTO effect_sql_migrations VALUES (?, ?)",
+      );
+      for (const [id, name] of migrationManifest.filter(([id]) => id <= 60)) {
+        insertPeerLinks.run(id, name);
+      }
+      insertPeerLinks.run(61, "PeerLinks");
+      peerLinksDb.close();
+      expect(
+        runServicePreflight({
+          databasePath: peerLinksPreview,
+          launcherProtocol: SERVICE_LAUNCHER_PROTOCOL,
+        }).status,
+      ).toBe("ready");
+
       const newerId = Math.max(...migrationManifest.map(([id]) => id)) + 1;
       insert.run(newerId, "FromNightly");
       db.close();
