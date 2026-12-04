@@ -241,7 +241,7 @@ it.effect(
           ),
         ),
         group.toLayerHandler(WS_METHODS.pushDeviceUnregister, () =>
-          Effect.sync(() => handled.push("unregister")),
+          Effect.sync(() => handled.push("unregister")).pipe(Effect.asVoid),
         ),
         group.toLayerHandler(WS_METHODS.pushDeviceList, () =>
           Effect.sync(() => handled.push("list")).pipe(

@@ -54,12 +54,14 @@ const phone = (subject: string) => ({
   client: { label: `Phone ${subject}`, deviceType: "mobile" as const },
 });
 
+type IdSuffix = readonly [AuthSessionId, string];
+const bySessionId = (left: IdSuffix, right: IdSuffix) => left[0].localeCompare(right[0]);
+const sorted = (pairs: ReadonlyArray<IdSuffix>) => pairs.toSorted(bySessionId);
+
 /** Active registrations in a stable order, with each token's suffix so a mix-up would be visible. */
 const activeIds = (devices: PushDevices.PushDevices["Service"]) =>
   Effect.map(devices.activeRegistrations(), (rows) =>
-    rows
-      .map((row) => [row.sessionId, row.deviceToken.slice(-4)] as const)
-      .toSorted(([a], [b]) => a.localeCompare(b)),
+    rows.map((row): IdSuffix => [row.sessionId, row.deviceToken.slice(-4)]).toSorted(bySessionId),
   );
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PushDevices", (it) => {
@@ -116,10 +118,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PushDevices", (i
       expect(yield* devices.list(first.sessionId)).toEqual([registered]);
       expect(yield* devices.list(second.sessionId)).toMatchObject([{ platform: "android" }]);
       expect(yield* activeIds(devices)).toEqual(
-        [
+        sorted([
           [first.sessionId, "9d0c"],
           [second.sessionId, "oken"],
-        ].toSorted(([a], [b]) => a.localeCompare(b)),
+        ]),
       );
     }).pipe(Effect.provide(layerEnv())),
   );
@@ -184,10 +186,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PushDevices", (i
 
       expect(yield* devices.deleteDeadToken({ platform: "ios", deviceToken: IOS_TOKEN })).toBe(2);
       expect(yield* activeIds(devices)).toEqual(
-        [
+        sorted([
           [tablet.sessionId, "oken"],
           [watch.sessionId, "9d0c"],
-        ].toSorted(([a], [b]) => a.localeCompare(b)),
+        ]),
       );
       expect(yield* devices.deleteDeadToken({ platform: "ios", deviceToken: IOS_TOKEN })).toBe(0);
       // The same bytes under another platform are another device.
