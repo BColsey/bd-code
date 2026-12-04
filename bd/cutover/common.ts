@@ -243,7 +243,7 @@ const openDatabase = (
   readOnly: boolean,
 ): Effect.Effect<NodeSqlite.DatabaseSync, CutoverStepFailedError> =>
   Effect.try({
-    try: () => new NodeSqlite.DatabaseSync(path, readOnly ? { readOnly: true } : undefined),
+    try: () => new NodeSqlite.DatabaseSync(path, readOnly ? { readOnly: true } : {}),
     catch: (cause) =>
       new CutoverStepFailedError({
         step: `opening ${path} ${readOnly ? "read-only" : "read-write"}`,
@@ -361,23 +361,26 @@ export const databaseCounts = Effect.fn("cutover.databaseCounts")(function* (inp
   );
 });
 
-/** Every file under a folder, depth first, with its info. */
+/** Every file under a folder, depth first, with its info. `readDirectory` names entries relative to the folder. */
 const walkFiles = function* (
   folder: string,
   fs: FileSystem.FileSystem,
+  path: Path.Path,
   visit: (entry: string, info: FileSystem.File.Info) => void,
 ): Generator<Effect.Effect<void, PlatformError.PlatformError, never>, void> {
-  for (const entry of yield* fs.readDirectory(folder)) {
+  for (const name of yield* fs.readDirectory(folder)) {
+    const entry = path.join(folder, name);
     const info = yield* fs.stat(entry);
-    if (info.type === "Directory") yield* walkFiles(entry, fs, visit);
+    if (info.type === "Directory") yield* walkFiles(entry, fs, path, visit);
     else visit(entry, info);
   }
 };
 
 export const countFiles = Effect.fn("cutover.countFiles")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   let count = 0;
-  yield* walkFiles(directory, fs, () => {
+  yield* walkFiles(directory, fs, path, () => {
     count += 1;
   });
   return count;
@@ -385,8 +388,9 @@ export const countFiles = Effect.fn("cutover.countFiles")(function* (directory: 
 
 export const directoryBytes = Effect.fn("cutover.directoryBytes")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   let total = 0n;
-  yield* walkFiles(directory, fs, (_entry, info) => {
+  yield* walkFiles(directory, fs, path, (_entry, info) => {
     total += BigInt(Number(info.size));
   });
   return total;
@@ -484,7 +488,16 @@ export const resolveNewHome = Effect.fn("cutover.resolveNewHome")(function* (inp
   if (name === "" || name === "." || name === "..") {
     return yield* new CutoverRefusedError({ reason: `${input.home} names no folder.` });
   }
-  const home = yield* canonicalPath(resolved);
+  // The folder is created non-recursively below, so its parent must be there.
+  const parent = yield* fs.realPath(path.dirname(resolved)).pipe(
+    Effect.mapError(
+      () =>
+        new CutoverRefusedError({
+          reason: `${path.dirname(resolved)} does not exist; the parent of ${input.home} must exist, so the folder is created exactly where it is named.`,
+        }),
+    ),
+  );
+  const home = path.join(parent, name);
   if (yield* fs.exists(home).pipe(Effect.orElseSucceed(() => false))) {
     return yield* new CutoverRefusedError({ reason: `${home} already exists.` });
   }

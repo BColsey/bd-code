@@ -87,11 +87,9 @@ export interface Preflight {
 
 const activeUnits = Effect.fn("cutover.activeUnits")(function* (units: ReadonlyArray<string>) {
   const result = yield* systemctl(["is-active", ...units]);
-  const active = new Set<string>();
-  for (const line of result.stdout.split("\n")) {
-    if (line.trim() === "active") active.add(line.trim());
-  }
-  return active;
+  // systemctl prints one state per unit, in the order asked.
+  const states = result.stdout.split("\n").map((line) => line.trim());
+  return new Set(units.filter((_unit, index) => states[index] === "active"));
 });
 
 /** Read-only: everything the dry run and the cutover both need to decide. */
@@ -261,9 +259,14 @@ export const runCutover = Effect.fn("cutover.run")(function* (input: CutoverInpu
   let stopReached = false;
   const outcome = yield* Effect.exit(
     Effect.gen(function* () {
-      // 1. Stop the old service and its dependents.
+      // 1. Stop the old service and its dependents. Under a shared unit name, a file that is
+      // already BD Code's means that unit is the new service, and it stays up.
       stopReached = true;
-      const toStop = [input.oldUnit, ...input.dependents].filter((unit) => p.active.has(unit));
+      const sharedNameIsOurs = p.collision && unitServesHome(yield* readString(p.bdUnitFile), p.to);
+      const oldUnits = sharedNameIsOurs
+        ? [...input.dependents]
+        : [input.oldUnit, ...input.dependents];
+      const toStop = oldUnits.filter((unit) => p.active.has(unit));
       if (toStop.length === 0) {
         yield* Console.log(`${input.oldUnit} and its dependents are already inactive.`);
       } else {
@@ -279,7 +282,7 @@ export const runCutover = Effect.fn("cutover.run")(function* (input: CutoverInpu
         `${toStop.length === 0 ? "the old units stay" : "the old units are"} inactive`,
         () =>
           Effect.gen(function* () {
-            const still = yield* activeUnits([input.oldUnit, ...input.dependents]);
+            const still = yield* activeUnits(oldUnits);
             return still.size === 0
               ? undefined
               : yield* new CutoverStepFailedError({
