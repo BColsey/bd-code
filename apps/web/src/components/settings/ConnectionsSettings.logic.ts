@@ -4,6 +4,7 @@ import { msg } from "gt-react";
 
 import { resolveDesktopPairingUrl, resolveHostedPairingUrl } from "./pairingUrls";
 import {
+  getPairingServerKeyFromUrl,
   getPairingTokenFromUrl,
   setPairingServerKeyOnUrl,
   setPairingTokenOnUrl,
@@ -250,9 +251,14 @@ export function parseManualDesktopSshTarget(
   };
 }
 
-export function parsePairingUrlFields(
-  input: string,
-): { readonly host: string; readonly pairingCode: string } | null {
+/** A pasted link fills the host and code fields; its host key rides along beside them. */
+export interface PairingFields {
+  readonly host: string;
+  readonly pairingCode: string;
+  readonly serverIdentityKey?: string;
+}
+
+export function parsePairingUrlFields(input: string): PairingFields | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
@@ -262,11 +268,13 @@ export function parsePairingUrlFields(
         ? trimmed
         : `https://${trimmed}`;
     const url = new URL(urlLikeInput, window.location.origin);
+    const serverIdentityKey = getPairingServerKeyFromUrl(url) ?? undefined;
     const hostedPairingRequest = readHostedPairingRequest(url);
     if (hostedPairingRequest) {
       return {
         host: hostedPairingRequest.host,
         pairingCode: hostedPairingRequest.token,
+        ...(serverIdentityKey ? { serverIdentityKey } : {}),
       };
     }
 
@@ -275,6 +283,7 @@ export function parsePairingUrlFields(
     return {
       host: url.origin,
       pairingCode,
+      ...(serverIdentityKey ? { serverIdentityKey } : {}),
     };
   } catch {
     return null;
@@ -282,15 +291,9 @@ export function parsePairingUrlFields(
 }
 
 export function parseRemotePairingFields(
-  input: {
-    readonly host: string;
-    readonly pairingCode: string;
-  },
+  input: PairingFields,
   resolve: MessageResolver = m,
-): {
-  readonly host: string;
-  readonly pairingCode: string;
-} {
+): PairingFields {
   const parsedPairingUrl = parsePairingUrlFields(input.host);
   if (parsedPairingUrl) return parsedPairingUrl;
 
@@ -302,7 +305,13 @@ export function parseRemotePairingFields(
   if (!pairingCode) {
     throw new Error(resolve(msg("Enter a pairing code.")));
   }
-  return { host, pairingCode };
+  // The address a pasted link left in the host field is its origin, so the link's key is kept
+  // from the field beside it; a hand-typed address and code bring none.
+  return {
+    host,
+    pairingCode,
+    ...(input.serverIdentityKey ? { serverIdentityKey: input.serverIdentityKey } : {}),
+  };
 }
 
 export function formatDesktopSshConnectionError(

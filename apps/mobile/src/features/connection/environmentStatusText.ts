@@ -8,6 +8,8 @@ import {
 } from "@t3tools/client-runtime/connection";
 import {
   BearerConnectionTarget,
+  type ConnectionCatalogEntry,
+  type ConnectionTarget,
   PrimaryConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import * as Option from "effect/Option";
@@ -40,19 +42,28 @@ export function environmentStatusText(
 }
 
 /**
- * Transport-level security badge for a connected environment. Mobile summaries
- * carry no route profiles, so the app-layer E2EE badge is web-only; the
- * transport badge still says whether the stream is protected in transit.
+ * Security badge for a connected environment. With its catalog entry it says what the route in
+ * use does, the app layer first: a route that pinned the host's key is end-to-end encrypted.
+ * Without one it falls back to the address's transport.
  */
 export function connectionSecuritySummaryText(
   input: {
     readonly connectionState: EnvironmentConnectionPhase;
     readonly isRelayManaged: boolean;
     readonly displayUrl: string;
+    readonly entry?: ConnectionCatalogEntry | null;
+    readonly connectedTarget?: ConnectionTarget | null;
   },
   resolve: MessageResolver = m,
 ): string | null {
   if (input.connectionState !== "connected") return null;
+  if (input.entry != null) {
+    const badge = connectionSecurityBadge({
+      entry: input.entry,
+      connectedTarget: input.connectedTarget ?? null,
+    });
+    return badge === null ? null : connectionSecurityBadgeText(badge, resolve);
+  }
   const target = input.isRelayManaged
     ? null
     : input.displayUrl.startsWith("ws") || input.displayUrl.startsWith("http")

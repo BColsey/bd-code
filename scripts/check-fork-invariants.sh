@@ -20,6 +20,7 @@ required=(
   bd/cutover/cutover.ts
   bd/cutover/rollback.ts
   docs/operations/04_cutover-from-t3-code.md
+  apps/server/src/auth/trustedProxy.ts
   packages/bd-otel/package.json
   packages/shared/src/appLinkSchemes.ts
   packages/provider-omp
@@ -155,6 +156,37 @@ if ! git grep -qE '\breceive\(' -- apps/desktop/src/app ':!*.test.ts' ':!apps/de
 fi
 if git grep -qF 't3code://' -- apps/desktop/src/app/DesktopLinkIntake.ts; then
   echo "apps/desktop/src/app/DesktopLinkIntake.ts: the link intake must not name upstream's scheme"; bad=1
+fi
+
+# The privacy policy is the repository's PRIVACY.md, on every surface (relay-and-mobile.md, J3 and
+# J12); the rename tool writes the repository in, so upstream's site must not come back.
+if git grep -qF 't3.codes/privacy-policy' -- apps packages ':!.repos'; then
+  echo "A legal link still goes to upstream's site:"
+  git grep -nF 't3.codes/privacy-policy' -- apps packages ':!.repos'; bad=1
+fi
+if ! git grep -qF "/blob/main/PRIVACY.md" -- apps/web/src/legalLinks.ts; then
+  echo "apps/web/src/legalLinks.ts: the privacy policy link must be the repository's PRIVACY.md"; bad=1
+fi
+
+# Forwarded headers are a configured proxy's word only (relay-and-mobile.md, J12). An upstream merge
+# must not read X-Forwarded-For anywhere but the trusted-proxy module, nor classify a request or
+# build a URL without consulting it; otherwise traffic a tunnel delivers from 127.0.0.1 passes as
+# this machine again.
+forwarded_readers=$(git grep -ln '"x-forwarded-for"' -- 'apps/server/src/*.ts' ':!*.test.ts' \
+  ':!apps/server/src/auth/trustedProxy.ts' 2>/dev/null)
+if [ -n "$forwarded_readers" ]; then
+  echo "X-Forwarded-For is read outside auth/trustedProxy.ts:"; echo "$forwarded_readers"; bad=1
+fi
+for f in apps/server/src/auth/transportSecurity.ts apps/server/src/requestUrl.ts; do
+  if ! git grep -qE 'from "\./(auth/)?trustedProxy\.ts"' -- "$f"; then
+    echo "$f no longer consults auth/trustedProxy.ts before trusting a forwarded header"; bad=1
+  fi
+done
+# A pairing link from the CLI carries the host key, and can name an address the host does not find
+# for itself, as a relay in front of it (relay-and-mobile.md, J12).
+if ! git grep -qF 'public-url' -- apps/server/src/cli/pair.ts || \
+   ! git grep -qF 'ServerE2eeIdentity' -- apps/server/src/cli/pair.ts; then
+  echo "apps/server/src/cli/pair.ts: --public-url or the host key in the link is gone"; bad=1
 fi
 
 # No address is baked in: the relay and hosted app are configured at run time or build time, never

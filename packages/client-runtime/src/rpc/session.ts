@@ -56,6 +56,7 @@ import {
   withoutEnvironmentThemes,
 } from "../state/serverConfigProjection.ts";
 import { environmentMismatchError } from "../connection/errors.ts";
+import { e2eeIdentityRefusal } from "../connection/e2eePinning.ts";
 import { recordServerClock } from "../clock.ts";
 
 const SOCKET_OPEN_TIMEOUT = "15 seconds";
@@ -149,6 +150,7 @@ function mapSessionRpcError(
   error: InitialConfigError | ProbeError | ServerConfigSubscriptionError | ConnectionAttemptError,
   via: "relay" | "direct",
   socketFailure: () => ConnectionTransientError,
+  label: string,
 ): ConnectionAttemptError {
   switch (error._tag) {
     case "ConnectionBlockedError":
@@ -171,7 +173,8 @@ function mapSessionRpcError(
       });
     case "RpcClientError":
       return isSocketErrorReason(error.reason)
-        ? socketFailure()
+        ? // A host with another key than the pinned one is refused for good, not retried.
+          (e2eeIdentityRefusal(error, label) ?? socketFailure())
         : new ConnectionTransientErrorClass({
             reason: "transport",
             detail: error.message,
@@ -238,7 +241,7 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
         ...socketFailureLocation(via),
       });
     const mapRpcError = (error: Parameters<typeof mapSessionRpcError>[0]) =>
-      mapSessionRpcError(error, via, socketFailure);
+      mapSessionRpcError(error, via, socketFailure, connection.label);
     const hooks = RpcClient.ConnectionHooks.of({
       onConnect: Deferred.succeed(connected, undefined).pipe(Effect.asVoid),
       onDisconnect: Effect.suspend(() => Deferred.fail(disconnected, socketFailure())).pipe(

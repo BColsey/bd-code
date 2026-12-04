@@ -232,6 +232,50 @@ it.effect("derives discovery metadata from the origin the client reached", () =>
   ),
 );
 
+it.effect(
+  "behind a reverse proxy, the issuer is the public host the client reached, never a configured address",
+  () =>
+    withRoutes((handler) =>
+      Effect.gen(function* () {
+        const publicHost = { host: "env.example.invalid" };
+        const server = yield* json<Record<string, unknown>>(
+          yield* handler(
+            at("/.well-known/oauth-authorization-server", {
+              headers: { ...publicHost, "x-forwarded-proto": "https" },
+            }),
+          ),
+        );
+        expect(server).toMatchObject({
+          issuer: "https://env.example.invalid",
+          authorization_endpoint: "https://env.example.invalid/oauth/mcp/authorize",
+          token_endpoint: "https://env.example.invalid/oauth/mcp/token",
+          registration_endpoint: "https://env.example.invalid/oauth/mcp/register",
+          revocation_endpoint: "https://env.example.invalid/oauth/mcp/revoke",
+        });
+        const resource = yield* json<Record<string, unknown>>(
+          yield* handler(
+            at("/.well-known/oauth-protected-resource/mcp", {
+              headers: { ...publicHost, "x-forwarded-proto": "https" },
+            }),
+          ),
+        );
+        expect(resource).toMatchObject({
+          resource: "https://env.example.invalid/mcp",
+          authorization_servers: ["https://env.example.invalid"],
+        });
+        // Without the proxy's word on the scheme, the host still stands, as http.
+        const plain = yield* json<Record<string, unknown>>(
+          yield* handler(
+            at("/.well-known/oauth-authorization-server", {
+              headers: { ...publicHost, "x-forwarded-proto": "http" },
+            }),
+          ),
+        );
+        expect(plain.issuer).toBe("http://env.example.invalid");
+      }),
+    ),
+);
+
 it.effect("answers 413 to a body over the API limit", () =>
   withRoutes((handler) =>
     Effect.gen(function* () {

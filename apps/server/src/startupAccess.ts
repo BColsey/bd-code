@@ -17,10 +17,13 @@ import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import * as Option from "effect/Option";
 
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import { isMtlsEnabled } from "./auth/MtlsServer.ts";
+import * as ServerE2eeIdentity from "./auth/ServerE2eeIdentity.ts";
+import * as ServerSettings from "./serverSettings.ts";
 
 export interface HeadlessServeAccessInfo {
   readonly connectionString: string;
@@ -303,10 +306,20 @@ export const issueHeadlessServeAccessInfo = Effect.fn("issueHeadlessServeAccessI
     },
   );
   const issued = yield* serverAuth.issueStartupPairingCredential();
+  // The link carries the host's key unless end-to-end encryption is off, as Create link's does.
+  const serverIdentityKey = yield* Effect.gen(function* () {
+    const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+    const identity = yield* Effect.serviceOption(ServerE2eeIdentity.ServerE2eeIdentity);
+    if (Option.isNone(settings) || Option.isNone(identity)) return undefined;
+    const e2eeMode = yield* settings.value.getSettings.pipe(Effect.option);
+    if (Option.isNone(e2eeMode) || e2eeMode.value.e2eeMode === "off") return undefined;
+    const descriptor = yield* identity.value.getDescriptor.pipe(Effect.option);
+    return Option.getOrUndefined(Option.map(descriptor, (value) => value.publicKeyBase64Url));
+  });
 
   return {
     connectionString,
     token: issued.credential,
-    pairingUrl: buildPairingUrl(connectionString, issued.credential),
+    pairingUrl: buildPairingUrl(connectionString, issued.credential, { serverIdentityKey }),
   } satisfies HeadlessServeAccessInfo;
 });

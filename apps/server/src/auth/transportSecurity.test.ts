@@ -1,8 +1,14 @@
-import { Headers } from "effect/http";
+import { Headers, HttpServerResponse } from "effect/http";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
 
-import { classifyRequestTransport, isPrivateTransport } from "./transportSecurity.ts";
+import {
+  classifyRequestTransport,
+  isPrivateTransport,
+  transportAllowedByPolicy,
+  transportPolicyRefusal,
+} from "./transportSecurity.ts";
 
 const request = (headers: Record<string, string>, remoteAddress?: string) => ({
   headers: Headers.fromInput(headers),
@@ -42,6 +48,49 @@ describe("classifyRequestTransport", () => {
     ).toBe("lan-or-proxy");
   });
 
+  it("a spoofed header from a peer that is not a proxy changes nothing", () => {
+    // A LAN or public client claiming to be this machine, a tailnet client, or a tunnel.
+    for (const peer of ["192.168.1.20", "203.0.113.9", "::ffff:192.168.1.20"]) {
+      expect(
+        classifyRequestTransport(
+          request(
+            {
+              "x-forwarded-for": "127.0.0.1",
+              "x-forwarded-proto": "https",
+              "cf-connecting-ip": "127.0.0.1",
+              "cf-ray": "8f1b",
+            },
+            peer,
+          ),
+        ),
+        peer,
+      ).toBe("lan-or-proxy");
+    }
+    expect(
+      classifyRequestTransport(request({ "x-forwarded-for": "127.0.0.1" }, "100.72.10.4")),
+    ).toBe("tailscale");
+  });
+
+  it("public traffic a loopback proxy or tunnel delivers is never this machine, even when the client sent its own header and the proxy appended", () => {
+    const proxied = (forwardedFor: string) =>
+      classifyRequestTransport(request({ "x-forwarded-for": forwardedFor }, "127.0.0.1"));
+    expect(proxied("203.0.113.9")).toBe("lan-or-proxy");
+    expect(proxied("127.0.0.1, 203.0.113.9")).toBe("lan-or-proxy");
+    expect(proxied("192.168.1.20")).toBe("lan-or-proxy");
+    // Private transports only refuses it, and lets a local request through a local proxy by.
+    expect(transportAllowedByPolicy(proxied("127.0.0.1, 203.0.113.9"), "private-e2ee-only")).toBe(
+      false,
+    );
+    expect(transportAllowedByPolicy(proxied("127.0.0.1"), "private-e2ee-only")).toBe(true);
+    expect(
+      transportAllowedByPolicy(
+        classifyRequestTransport(request({}, "127.0.0.1")),
+        "private-e2ee-only",
+      ),
+    ).toBe(true);
+    expect(transportAllowedByPolicy(proxied("100.72.10.4"), "private-e2ee-only")).toBe(true);
+  });
+
   it("everything else is LAN or proxy", () => {
     expect(classifyRequestTransport(request({}, "192.168.1.20"))).toBe("lan-or-proxy");
     expect(classifyRequestTransport(request({}, "203.0.113.9"))).toBe("lan-or-proxy");
@@ -54,4 +103,48 @@ describe("classifyRequestTransport", () => {
     expect(isPrivateTransport("tunnel")).toBe(false);
     expect(isPrivateTransport("lan-or-proxy")).toBe(false);
   });
+
+  it.effect(
+    "Private transports only answers a proxied public request with 403 and lets a local one by",
+    () =>
+      Effect.gen(function* () {
+        const proxied = request({ "x-forwarded-for": "127.0.0.1, 203.0.113.9" }, "127.0.0.1");
+        const refusal = transportPolicyRefusal(
+          classifyRequestTransport(proxied),
+          "private-e2ee-only",
+        );
+        expect(refusal?.status).toBe(403);
+        const body = yield* Effect.promise(() => HttpServerResponse.toWeb(refusal!).json());
+        expect(body).toMatchObject({
+          code: "REMOTE_TRANSPORT_NOT_ALLOWED",
+          transport: "lan-or-proxy",
+        });
+        expect(
+          transportPolicyRefusal(
+            classifyRequestTransport(request({ "x-forwarded-for": "127.0.0.1" }, "127.0.0.1")),
+            "private-e2ee-only",
+          ),
+        ).toBeNull();
+        expect(
+          transportPolicyRefusal(
+            classifyRequestTransport(request({}, "127.0.0.1")),
+            "private-e2ee-only",
+          ),
+        ).toBeNull();
+        expect(
+          transportPolicyRefusal(
+            classifyRequestTransport(request({ "x-forwarded-for": "100.72.10.4" }, "127.0.0.1")),
+            "private-e2ee-only",
+          ),
+        ).toBeNull();
+        // A spoofing LAN client is refused too, as any proxy is, and the policy off lets it by.
+        expect(
+          transportPolicyRefusal(
+            classifyRequestTransport(request({ "x-forwarded-for": "127.0.0.1" }, "192.168.1.20")),
+            "private-e2ee-only",
+          )?.status,
+        ).toBe(403);
+        expect(transportPolicyRefusal(classifyRequestTransport(proxied), "any")).toBeNull();
+      }),
+  );
 });

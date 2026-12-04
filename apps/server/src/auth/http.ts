@@ -35,7 +35,7 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
-import { classifyRequestTransport, transportAllowedByPolicy } from "./transportSecurity.ts";
+import { classifyRequestTransport, transportPolicyRefusal } from "./transportSecurity.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as SessionStore from "./SessionStore.ts";
 import { deriveAuthClientMetadata } from "./utils.ts";
@@ -264,21 +264,11 @@ export const layerAuthenticatedAuth = Layer.effect(
         // not just the WebSocket upgrade.
         if (Option.isSome(settingsService)) {
           const settings = yield* settingsService.value.getSettings.pipe(Effect.orDie);
-          if (
-            !transportAllowedByPolicy(
-              classifyRequestTransport(request),
-              settings.remoteTransportPolicy,
-            )
-          ) {
-            return HttpServerResponse.jsonUnsafe(
-              {
-                code: "REMOTE_TRANSPORT_NOT_ALLOWED",
-                message:
-                  "This host only accepts remote connections over private end-to-end-encrypted transports (Tailscale or SSH). Connect over one of those, or change the policy on the host.",
-              },
-              { status: 403 },
-            );
-          }
+          const refusal = transportPolicyRefusal(
+            classifyRequestTransport(request),
+            settings.remoteTransportPolicy,
+          );
+          if (refusal !== null) return refusal;
         }
         const session = yield* serverAuth.authenticateHttpRequest(request).pipe(
           Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>

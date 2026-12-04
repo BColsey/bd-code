@@ -8,20 +8,25 @@ check which providers and models are available. This covers Claude Code or
 Codex in your own terminal, ChatGPT, and bots that support MCP. Each agent signs
 in once, and you choose what it may do.
 
+The environment is its own sign-in server: there is no hosted app and no
+account service in between. Everything an agent is shown, the address it signs
+in at and the thread links it is given, is the address it reached the
+environment by.
+
 ## Add BD Code to an assistant app
 
 Open the command palette (`Cmd/Ctrl+K`) and choose **Use BD Code in another
 app (MCP)**, or use the button in **Settings → Sharing & access**. Pick the
 app and follow the step for that app. Assistants like
-Poke and Claude run in the cloud, so the wizard first asks you to sign in to T3
-Connect and turn it on for the environment. To reach your other machines through
-the same connection, turn on **Linked environments** in Labs and
-[link them](./remote-access.md#link-another-environment).
+Poke and Claude run in the cloud, so they can only reach an environment that
+has a public `https` address; see
+[Public address or relay](./remote-access.md#public-address-or-relay). To reach
+your other machines through the same connection, turn on **Linked
+environments** in Labs and [link them](./remote-access.md#link-another-environment).
 
-When the app opens the sign-in page, choose what it may do and approve with your
-T3 Connect account. On an older environment, the wizard asks for the level and
-gives you a code to paste instead. A code works once, for 5 minutes, and
-approves only that level.
+When the app opens the sign-in page, choose what it may do and approve it. The
+wizard asks for the level and gives you a code to paste. A code works once, for
+5 minutes, and approves only that level.
 
 For an app that is not listed, choose **Something else…**, add a remote MCP
 server with OAuth in that app, and paste the URL. Apps that require their own
@@ -37,28 +42,33 @@ example:
 https://<environment-address>/mcp
 ```
 
-When T3 Connect serves the environment, the copied URL is its T3 Connect
-address, which agents can reach from anywhere. Otherwise it uses the route this
-device is connected over, so an agent on the same device can reach it.
+The copied URL is the address this device is connected over, so an agent on the
+same device can reach it. For an agent elsewhere, use the environment's public
+address, such as `https://machine.example.com/mcp`.
 
-- **An agent on your own computers** can use `localhost` on the host, T3
-  Connect, or any `https` address, such as
-  [Tailscale HTTPS](./remote-access.md#tailscale-https). Signing in sends the
-  agent's credentials to the environment, and agents only do that over `https`
-  or to `localhost`. A plain-`http` LAN or Tailscale address, like
-  `http://100.x.y.z:3773`, lets an agent find the environment but not finish
-  signing in.
+- **An agent on your own computers** can use `localhost` on the host, or any
+  `https` address, such as [Tailscale HTTPS](./remote-access.md#tailscale-https)
+  or a public address. Signing in sends the agent's credentials to the
+  environment, and agents only do that over `https` or to `localhost`. A
+  plain-`http` LAN or Tailscale address, like `http://100.x.y.z:3773`, lets an
+  agent find the environment but not finish signing in.
 - **A hosted agent**, such as ChatGPT or a bot running in the cloud, must reach
-  the environment from the internet. Use the T3 Connect address. A Tailscale
-  address only works from your own tailnet.
+  the environment from the internet. Give it the public address of a reverse
+  proxy or relay in front of the environment. A Tailscale address only works
+  from your own tailnet, and without a public address cloud assistants are not
+  supported.
+- **Behind a reverse proxy**, the sign-in pages and token endpoints must be
+  `https` and name the public host, or the assistant refuses them. The proxy
+  sends `X-Forwarded-Proto: https` and the client's address in
+  `X-Forwarded-For`, and the server trusts both only from a proxy listed in
+  `BDCODE_TRUSTED_PROXIES`; see
+  [Behind a reverse proxy](./remote-access.md#behind-a-reverse-proxy).
 
 ## Approve a sign-in
 
-The first time an agent connects, it opens a sign-in page. When the agent
-reaches the environment through T3 Connect, the page opens on the BD Code web
-app: sign in with the T3 Connect account the environment is linked to and
-approve there, without a code. Otherwise the page opens on the environment.
-Either page names the agent and where its access goes:
+The first time an agent connects, it opens a sign-in page on the environment,
+at the address the agent reached it by. The page names the agent and where its
+access goes:
 
 - For an agent on your computer, approval returns to a `localhost` address on
   the computer that opened the page.
@@ -124,13 +134,19 @@ codex mcp login t3
 `codex mcp login --no-browser` prints the sign-in URL instead of opening it.
 `codex mcp list` shows `bdcode` with OAuth once you approve.
 
+Signing Codex in with ChatGPT from **Settings → Providers** on a remote
+environment works from the desktop app and from a browser on the machine's own
+address. From a web app opened on another address, the sign-in cannot hand its
+result to the desktop app; use the pasted callback the page offers, or run
+`codex login` on the host.
+
 ## ChatGPT
 
 Add the environment as a custom MCP app in ChatGPT's apps settings:
 
 1. Create a new app or plugin with a custom MCP server.
-2. Set the server URL to `https://<environment-address>/mcp`, using the T3
-   Connect address.
+2. Set the server URL to `https://<environment-address>/mcp`, the environment's
+   public address.
 3. Choose **OAuth** for authentication. ChatGPT discovers the rest; you do not
    need a client ID or secret.
 4. Create the app, then approve the sign-in page that opens.
