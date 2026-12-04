@@ -7,6 +7,7 @@ import {
   DATABASE_MIGRATIONS_STARTED_MESSAGE,
 } from "@t3tools/shared/databaseMigrationLog";
 import { reconcileV2PreviewMigration } from "./reconcileV2PreviewMigration.ts";
+import { reconcilePreviewPeerLinksMigration } from "./reconcilePreviewPeerLinksMigration.ts";
 
 import Migration001 from "./Migrations/001_OrchestrationEvents.ts";
 import Migration002 from "./Migrations/002_OrchestrationCommandReceipts.ts";
@@ -125,7 +126,9 @@ import Migration135 from "./Migrations/135_LayoutCommandApprovals.ts";
 import Migration136 from "./Migrations/136_WorkflowSkippedRuns.ts";
 import Migration137 from "./Migrations/137_WorkflowRunIndexes.ts";
 import Migration138 from "./Migrations/138_WorkflowRunTags.ts";
+import Migration140 from "./Migrations/140_BoardMessages.ts";
 import Migration142 from "./Migrations/142_BdCoordinatorPolicy.ts";
+import Migration143 from "./Migrations/143_PushDevices.ts";
 
 const migrationEntries = [
   [1, "OrchestrationEvents", Migration001],
@@ -248,7 +251,10 @@ const migrationEntries = [
   [136, "WorkflowSkippedRuns", Migration136],
   [137, "WorkflowRunIndexes", Migration137],
   [138, "WorkflowRunTags", Migration138],
+  [140, "BoardMessages", Migration140],
   [142, "BdCoordinatorPolicy", Migration142],
+  // 141 is reserved by another release-1 workstream.
+  [143, "PushDevices", Migration143],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -342,6 +348,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
     toMigrationInclusive === undefined || toMigrationInclusive >= FIRST_V2_MIGRATION_ID;
   // The reconcile takes the write lock; CLI startup must not contend with the server for a no-op.
   const previewMigrations = includesV2 && hasPending ? yield* reconcileV2PreviewMigration() : [];
+  if (includesV2 && hasPending) yield* reconcilePreviewPeerLinksMigration(migrationManifest);
   if (includesV2) {
     yield* assertV2MigrationsCanRun(toMigrationInclusive);
   }

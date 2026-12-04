@@ -64,6 +64,11 @@ export interface AgentActivityText {
 }
 
 export interface AgentActivityProps {
+  /**
+   * This build's link prefix (`bdcode://`). The extension evaluates a layout without the app's
+   * module scope, so the scheme reaches it as a prop, like the copy, never as an import.
+   */
+  readonly appLinkPrefix?: string;
   readonly text?: AgentActivityText;
   readonly title: string;
   readonly subtitle: string;
@@ -174,11 +179,14 @@ function AgentActivity(
   const showCompactGlyph = !attentionRow && !failedRow && !allDone && !environment.isStale;
   const summary = attentionSuffix || activeLabel;
 
-  // Widget taps target the containing app, so its production scheme is safe in every build.
+  // Widget taps target the containing app, which sends its own link prefix with the copy.
   const deepLinkRow = attentionRow ?? row0;
   const deepLink =
-    deepLinkRow && deepLinkRow.deepLink.startsWith("/") && !deepLinkRow.deepLink.startsWith("//")
-      ? `t3code://${deepLinkRow.deepLink.slice(1)}`
+    props.appLinkPrefix &&
+    deepLinkRow &&
+    deepLinkRow.deepLink.startsWith("/") &&
+    !deepLinkRow.deepLink.startsWith("//")
+      ? `${props.appLinkPrefix}${deepLinkRow.deepLink.slice(1)}`
       : null;
   const linkModifiers = deepLink ? [widgetURL(deepLink)] : [];
 

@@ -15,6 +15,7 @@ import { BUILT_IN_DRIVERS } from "../provider/builtInDrivers.ts";
 import * as ManagedPolicy from "./ManagedPolicy.ts";
 import { disallowedDriverReason, providerHostEnvironment } from "./managedProviders.ts";
 import * as ManagedSettings from "./managedSettings.ts";
+import { createModelSelection, modelFallbackChainKey } from "@t3tools/shared/model";
 
 it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
   const loadFrom = (contents: string | undefined) =>
@@ -421,6 +422,32 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
         "Example Corp's policy does not allow the Cursor provider.",
       );
       assert.isUndefined(disallowedDriverReason(policy.summary, ProviderDriverKind.make("codex")));
+    }),
+  );
+
+  it.effect("drops fallback chain entries whose driver the policy does not allow", () =>
+    Effect.gen(function* () {
+      const policy = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: { providers: { allowedDrivers: ["claudeAgent", "codex"] } },
+        }),
+      );
+      const claude = createModelSelection(ProviderInstanceId.make("claudeAgent"), "sonnet");
+      const codex = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.4");
+      const cursor = createModelSelection(ProviderInstanceId.make("cursor"), "cursor-model");
+      const settings = {
+        ...DEFAULT_SERVER_SETTINGS,
+        modelFallbackChains: {
+          [modelFallbackChainKey(claude)]: [codex, cursor, claude],
+          // A chain left with nothing is removed, not kept empty.
+          [modelFallbackChainKey(cursor)]: [cursor],
+        },
+      };
+      assert.deepEqual(policy.providers.applyLimits(settings).modelFallbackChains, {
+        [modelFallbackChainKey(claude)]: [codex, claude],
+      });
     }),
   );
 

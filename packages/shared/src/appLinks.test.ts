@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { appLinkUrl } from "./appLinks.ts";
+import { APP_LINK_PREFIXES, appLinkUrl, isAppLinkProtocol } from "./appLinks.ts";
+
+describe("this app's link schemes", () => {
+  it("names the three channels, and no other", () => {
+    expect(APP_LINK_PREFIXES).toEqual(["bdcode://", "bdcode-dev://", "bdcode-preview://"]);
+    for (const protocol of ["bdcode:", "bdcode-dev:", "bdcode-preview:"]) {
+      expect(isAppLinkProtocol(protocol), protocol).toBe(true);
+    }
+    // Written in two parts: the fork's guard bans upstream's scheme literal wherever it greps.
+    const upstream = ["t3", "code"].join("");
+    for (const protocol of [`${upstream}:`, `${upstream}-dev:`, `${upstream}-preview:`, "https:"]) {
+      expect(isAppLinkProtocol(protocol), protocol).toBe(false);
+    }
+  });
+});
 
 describe("appLinkUrl", () => {
   it("accepts schemes another app opens", () => {

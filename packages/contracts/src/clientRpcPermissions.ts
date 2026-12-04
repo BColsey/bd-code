@@ -117,6 +117,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.peerLinksPairLink]: AuthAccessWriteScope,
   // BD Code: approving a coordinator's merge is merging (bd/specs/coordinator-policy.md).
   [WS_METHODS.bdCoordinatorDecideMerge]: AuthSourceControlWriteScope,
+  // A registration is told of thread activity, which is what reading threads already allows.
+  [WS_METHODS.pushDeviceRegister]: AuthOrchestrationReadScope,
+  [WS_METHODS.pushDeviceUnregister]: AuthOrchestrationReadScope,
+  [WS_METHODS.pushDeviceList]: AuthOrchestrationReadScope,
 } as const;
 export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;
 

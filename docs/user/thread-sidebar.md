@@ -379,6 +379,15 @@ unarchiving the thread brings them back.
 On mobile, a thread lists its side chats above the composer. Tap one to open it and
 answer its questions.
 
+## Checklist
+
+When an agent outlines its work as a to-do list, the thread's **Checklist** tab shows
+the steps with their state: done, in progress, or still to do, and how many are done.
+On web and desktop, choose **Checklist** from the **+** menu in the right panel, or
+**Show checklist** in the command palette. The same steps appear in the timeline where
+the agent wrote them; the tab keeps the current list in view and updates as steps
+complete. A thread whose agent has not outlined its steps says so.
+
 ## Snooze until later
 
 To change the choices in the snooze menu, open **Settings → Threads → Snooze options**.

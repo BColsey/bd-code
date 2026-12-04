@@ -45,6 +45,11 @@ interface Sweep {
   readonly to: string;
 }
 
+interface Generated {
+  readonly file: string;
+  readonly render: () => string;
+}
+
 const lines = (...parts: string[]) => parts.join("\n");
 const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
 const firstWord = (name: string) => slug(name).split("-")[0] ?? "";
@@ -299,6 +304,12 @@ const ANCHORS: Anchor[] = [
     from: '<developer id="com.t3tools">',
     to: '<developer id="io.github.bcolsey">',
   },
+  // The packaged app registers its link schemes with the OS (Info.plist and the desktop entry).
+  ...inFiles(
+    ["scripts/build-desktop-artifact.ts"],
+    'schemes: ["t3code", "t3code-dev"],',
+    `schemes: ["${id.urlScheme}", "${id.devUrlScheme}"],`,
+  ),
 
   // Link schemes, bundle ids and desktop entry names.
   ...inFiles(
@@ -350,7 +361,9 @@ const ANCHORS: Anchor[] = [
     'export const DESKTOP_RENDERER_ORIGINS = ["bdcode://app", "bdcode-dev://app"] as const;',
   ),
 
-  // Mobile identity. Signing and associated domains stay T3's until milestone 7.
+  // Mobile identity. The schemes, bundle ids and slug above are upstream's lines rewritten; the
+  // block below is BD Code's own (J3, bd/specs/relay-and-mobile.md): no domain of T3's, no team
+  // of T3's, no EAS. Signing belongs to the owner at build time, with no default.
   // The adaptive icon sits on the brand kit's panel colour (bd/brand/colour/tokens.json).
   ...inFiles(
     ["apps/mobile/app.config.ts"],
@@ -376,6 +389,149 @@ const ANCHORS: Anchor[] = [
     file: "apps/mobile/app.config.ts",
     from: '  slug: "t3-code",',
     to: `  slug: "${id.mobileSlug}",`,
+  },
+  // The Apple team is read at build time from a variable named with the prefix of `homeEnv`, and
+  // nothing of T3's signs, links or verifies the app.
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      'import { loadRepoEnv } from "../../scripts/lib/public-config.ts";',
+      "",
+      "type AppVariant",
+    ),
+    to: lines(
+      'import { loadRepoEnv } from "../../scripts/lib/public-config.ts";',
+      `import { BD_BUILD_ENV_PREFIX } from "../../bd/rebrand/identity.ts";`,
+      "",
+      "type AppVariant",
+    ),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    // The message line above the anchor is upstream's own; the closing `);\n}` of our block would
+    // otherwise match `from` again once the formatter reflows our `throw`.
+    from: lines(
+      '    "T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.t3code when T3CODE_IOS_PERSONAL_TEAM=1.",',
+      "  );",
+      "}",
+      "",
+      "const DEVELOPMENT_ASSETS = {",
+    ),
+    to: lines(
+      '    "T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.t3code when T3CODE_IOS_PERSONAL_TEAM=1.",',
+      "  );",
+      "}",
+      "",
+      "// The Apple team is the owner's, given at build time and never defaulted. A device build without it",
+      "// fails in plugins/withIosSigningTeam.cjs; a simulator build needs none.",
+      `const APPLE_TEAM_ID_VARIABLE = \`\${BD_BUILD_ENV_PREFIX}IOS_APPLE_TEAM_ID\`;`,
+      `const GOOGLE_SERVICES_FILE_VARIABLE = \`\${BD_BUILD_ENV_PREFIX}ANDROID_GOOGLE_SERVICES_FILE\`;`,
+      "const appleTeamId = repoEnv[APPLE_TEAM_ID_VARIABLE]?.trim();",
+      "if (appleTeamId && !/^[A-Z0-9]{10}$/.test(appleTeamId)) {",
+      "  throw new Error(",
+      "    `${APPLE_TEAM_ID_VARIABLE} must be the ten-character Apple Developer team ID, or unset.`,",
+      "  );",
+      "}",
+      "",
+      "const DEVELOPMENT_ASSETS = {",
+    ),
+  },
+  ...inFiles(
+    ["apps/mobile/app.config.ts"],
+    lines('    relyingParty: "clerk.t3.codes",', "    assets: DEVELOPMENT_ASSETS,"),
+    "    assets: DEVELOPMENT_ASSETS,",
+  ),
+  ...inFiles(
+    ["apps/mobile/app.config.ts"],
+    lines('    relyingParty: "clerk.t3.codes",', "    assets: PREVIEW_ASSETS,"),
+    "    assets: PREVIEW_ASSETS,",
+  ),
+  ...inFiles(
+    ["apps/mobile/app.config.ts"],
+    lines('    relyingParty: "clerk.t3.codes",', "    assets: RELEASE_ASSETS,"),
+    "    assets: RELEASE_ASSETS,",
+  ),
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      "const variant = VARIANT_CONFIG[APP_VARIANT];",
+      "// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.",
+      'const HOSTED_APP_HOST = "app.t3.codes";',
+      "const iosBundleIdentifier = isIosPersonalTeamBuild",
+    ),
+    to: lines(
+      "const variant = VARIANT_CONFIG[APP_VARIANT];",
+      "const iosBundleIdentifier = isIosPersonalTeamBuild",
+    ),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      "    bundleIdentifier: iosBundleIdentifier,",
+      "    // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.",
+      '    appleTeamId: "ARK85ZXQ4Z",',
+      "    associatedDomains: [",
+      "      `applinks:${variant.relyingParty}`,",
+      "      `webcredentials:${variant.relyingParty}`,",
+      "      `applinks:${HOSTED_APP_HOST}`,",
+      "    ],",
+      "    entitlements: {",
+    ),
+    to: lines(
+      "    bundleIdentifier: iosBundleIdentifier,",
+      "    ...(appleTeamId ? { appleTeamId } : {}),",
+      "    entitlements: {",
+    ),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      "    ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE",
+      "      ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }",
+      "      : {}),",
+    ),
+    to: lines(
+      "    ...(repoEnv[GOOGLE_SERVICES_FILE_VARIABLE]",
+      "      ? { googleServicesFile: repoEnv[GOOGLE_SERVICES_FILE_VARIABLE] }",
+      "      : {}),",
+    ),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      '    blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],',
+      "    intentFilters: [",
+      "      {",
+      '        action: "VIEW",',
+      "        autoVerify: true,",
+      '        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],',
+      '        category: ["BROWSABLE", "DEFAULT"],',
+      "      },",
+      "    ],",
+      "  },",
+    ),
+    to: lines('    blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],', "  },"),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      '    "./plugins/withAndroidTabletOrientation.cjs",',
+      '    ...(isIosPersonalTeamBuild ? ["./plugins/withoutIosPersonalTeamCapabilities.cjs"] : []),',
+      "  ],",
+    ),
+    to: lines(
+      '    "./plugins/withAndroidTabletOrientation.cjs",',
+      '    ...(isIosPersonalTeamBuild ? ["./plugins/withoutIosPersonalTeamCapabilities.cjs"] : []),',
+      '    ["./plugins/withIosSigningTeam.cjs", { teamSetting: APPLE_TEAM_ID_VARIABLE }],',
+      "  ],",
+    ),
+  },
+  // Legal documents are the repository's, where the privacy policy, the security policy and the
+  // licence live; there is no marketing site of BD Code's.
+  {
+    file: "apps/mobile/src/features/settings/lib/legal-document-url.ts",
+    from: 'const DEFAULT_MARKETING_SITE_URL = "https://t3.codes";',
+    to: `const REPOSITORY_URL = "https://github.com/${id.releasesRepository}";`,
   },
 
   // Links out of the app.
@@ -645,6 +801,25 @@ const ANCHORS: Anchor[] = [
     ["evals/mcp-tool-use/run.test.ts"],
     'assert.include(t3SystemAppend("claude-sonnet-5-5"), "## T3 Code devices");',
     `assert.include(t3SystemAppend("claude-sonnet-5-5"), "## ${id.productName} devices");`,
+  ),
+  // Codex replay fixtures record the `initialize` frame the product sends, and one the wrapper
+  // on a delegated message, so they name the product like the code that sends them. Recorded
+  // provider content keeps upstream's name.
+  ...inFiles(
+    [
+      "apps/server/src/orchestration-v2/testkit/fixtures/codex_model_reroute/codex_transcript.ndjson",
+      "apps/server/src/orchestration-v2/testkit/fixtures/command_output_streaming/codex_transcript.ndjson",
+      "apps/server/src/orchestration-v2/testkit/fixtures/delegated_task_status/codex_transcript.ndjson",
+    ],
+    '"clientInfo":{"name":"T3 Code","title":"T3 Code"',
+    `"clientInfo":{"name":"${id.productName}","title":"${id.productName}"`,
+  ),
+  ...inFiles(
+    [
+      "apps/server/src/orchestration-v2/testkit/fixtures/delegated_task_status/codex_transcript.ndjson",
+    ],
+    "[T3 Code: the agent in T3 thread",
+    `[${id.productName}: the agent in T3 thread`,
   ),
   // Troubleshooting sections link to headings of the user guide, which now name this app.
   ...inFiles(
@@ -1189,6 +1364,28 @@ const ANCHORS: Anchor[] = [
   ),
 ];
 
+/**
+ * Files written whole from identity. `--check` fails when one differs, and the run rewrites it, so
+ * a fork-only file keeps in step where an anchor (upstream's text to ours) could only report.
+ */
+const GENERATED: readonly Generated[] = [
+  {
+    file: "packages/shared/src/appLinkSchemes.ts",
+    render: () =>
+      lines(
+        "// Generated from bd/rebrand/identity.ts by bd/rebrand/rebrand.ts; run the tool instead of editing.",
+        "/**",
+        " * The schemes this app's channels answer links on: production, development and preview.",
+        " * Clients import them from here; no other file writes a scheme as a literal (ADR-0003).",
+        " */",
+        `export const APP_LINK_SCHEMES = ["${id.urlScheme}", "${id.devUrlScheme}", "${id.previewUrlScheme}"] as const;`,
+        "export const APP_LINK_SCHEME = APP_LINK_SCHEMES[0];",
+        "export const APP_LINK_DEV_SCHEME = APP_LINK_SCHEMES[1];",
+        "",
+      ),
+  },
+];
+
 /** Token replacements limited to files where every occurrence is identity. */
 const SWEEPS: Sweep[] = [
   // The desktop app's first-launch command setup names the launcher in its messages, logs and
@@ -1254,13 +1451,34 @@ const SWEEPS: Sweep[] = [
     to: id.linuxDesktopStem,
   },
   {
-    scope: [
-      "apps/mobile/app.config.ts",
-      "apps/mobile/app.config.test.ts",
-      "apps/web/public/.well-known/",
-    ],
+    scope: ["apps/mobile/app.config.ts", "apps/mobile/app.config.test.ts"],
     from: "com.m3tools.m3code",
     to: id.appId,
+  },
+  // The dev client starts under its own channel's scheme (bd/specs/relay-and-mobile.md, J2).
+  ...(
+    [
+      ["--scheme t3code-dev", `--scheme ${id.devUrlScheme}`],
+      ["--scheme t3code-preview", `--scheme ${id.previewUrlScheme}`],
+      ['--scheme t3code"', `--scheme ${id.urlScheme}"`],
+      ['"t3code-dev",', `"${id.devUrlScheme}",`],
+    ] as const
+  ).map(([from, to]): Sweep => ({
+    scope: ["apps/mobile/package.json", "scripts/mobile-e2e.ts", "scripts/scenarios/start-app.ts"],
+    from,
+    to,
+  })),
+  // Device tooling launches the development build and opens its links.
+  {
+    scope: [
+      "scripts/mobile-behavior/device.ts",
+      "scripts/mobile-e2e/device.ts",
+      "scripts/mobile-e2e/journey.ts",
+      "scripts/mobile-native-client.ts",
+      "scripts/scenarios/t3-mobile.ts",
+    ],
+    from: "t3code-dev",
+    to: id.devUrlScheme,
   },
 ];
 
@@ -1505,6 +1723,14 @@ const rebrand = Effect.fn("rebrand")(function* (
     if (count > 0 && entry !== undefined) entry.text = before.split(from).join(to);
     return count;
   });
+
+  for (const generated of GENERATED) {
+    const disk = yield* read(generated.file);
+    const entry = contents.get(generated.file);
+    if (entry === undefined) continue;
+    entry.text = generated.render();
+    if (entry.text !== disk) changes.push({ file: generated.file, rule: "generated", count: 1 });
+  }
 
   for (const anchor of ANCHORS) {
     // An anchor whose search text survives its own replacement can never be recognised as

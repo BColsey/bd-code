@@ -7,7 +7,15 @@
     "./rebrand/identity": "./rebrand/identity.ts",
     "./coordinator-policy/policy": "./coordinator-policy/policy.ts",
     "./coordinator-policy/messages": "./coordinator-policy/messages.ts",
-    "./hermes/skillCheck": "./hermes/skillCheck.ts"
+    "./hermes/skillCheck": "./hermes/skillCheck.ts",
+    "./push/apns": "./push/apns.ts",
+    "./push/devices": "./push/devices.ts",
+    "./push/fcm": "./push/fcm.ts",
+    "./push/payload": "./push/payload.ts",
+    "./push/testing": "./push/testing.ts",
+    "./trace/records": "./trace/records.ts",
+    "./trace/TraceLog": "./trace/TraceLog.ts",
+    "./trace/read": "./trace/read.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",
@@ -18,7 +26,10 @@
     "rebrand": "node rebrand/rebrand.ts"
   },
   "dependencies": {
+    "@effect/platform-node": "catalog:",
     "@noble/hashes": "catalog:",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/shared": "workspace:*",
     "effect": "catalog:",
     "hast-util-to-html": "^9.0.5",
     "rehype-sanitize": "catalog:",
@@ -30,7 +41,6 @@
     "yaml": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",

@@ -13,6 +13,42 @@
       "trigger": "A Codex installation that is enabled and installed shows its snapshot, while Provider update checks is on",
       "setting": "enableProviderUpdateChecks",
       "source": "apps/server/src/provider/Drivers/CodexDriver.ts"
+    },
+    {
+      "host": "api.push.apple.com",
+      "purpose": "Deliver a notification to a registered iPhone",
+      "trigger": "A thread reaches a phase that alerts while Push notifications is on, APNs credentials are stored and a production iOS build is registered",
+      "setting": "enablePushNotifications",
+      "source": "bd/push/apns.ts"
+    },
+    {
+      "host": "api.sandbox.push.apple.com",
+      "purpose": "Deliver a notification to a development build",
+      "trigger": "A thread reaches a phase that alerts while Push notifications is on, APNs credentials are stored and a development iOS build is registered",
+      "setting": "enablePushNotifications",
+      "source": "bd/push/apns.ts"
+    },
+    {
+      "host": "oauth2.googleapis.com",
+      "purpose": "Exchange the FCM service-account key for a token",
+      "trigger": "Before an FCM send when the cached access token is missing or expired, while Push notifications is on and FCM credentials are stored",
+      "setting": "enablePushNotifications",
+      "source": "bd/push/fcm.ts"
+    },
+    {
+      "host": "fcm.googleapis.com",
+      "purpose": "Deliver a notification to a registered Android phone",
+      "trigger": "A thread reaches a phase that alerts while Push notifications is on, FCM credentials are stored and an Android phone is registered",
+      "setting": "enablePushNotifications",
+      "source": "bd/push/fcm.ts"
+    }
+  ],
+  "userConfigured": [
+    {
+      "setting": "traceExportReceiver",
+      "purpose": "OpenTelemetry (OTLP/HTTP) traces receiver the user entered in Settings",
+      "trigger": "Trace export is on: a receiver address is saved under Settings \u2192 Diagnostics. Clear it to stop; nothing is sent while it is empty",
+      "source": "packages/bd-otel/src/TraceExport.ts"
     }
   ]
 }

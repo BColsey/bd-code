@@ -35,6 +35,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { toastManager } from "../ui/toast";
 import { formatDiagnosticsDuration } from "./DiagnosticsSettings.logic";
 import { ResourceMonitorDiagnostics } from "./ResourceMonitorDiagnostics";
+import { TraceExportSettings } from "./TraceExportSettings";
 import { formatCpuTime } from "./ResourceMonitorDiagnostics.logic";
 import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -827,6 +828,7 @@ function DiagnosticsSettingsBody() {
 
   return (
     <SettingsPageContainer width="expanded" className="gap-10">
+      <TraceExportSettings />
       <ResourceMonitorDiagnostics environmentId={environmentId} />
 
       <SettingsSection

@@ -41,6 +41,36 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
 - `evals/mcp-tool-use/run.test.ts`, "rebuilds the template from this checkout and sends a child
   T3's task prompt". It asserts the device prompt's heading, which the rename had changed; the
   evals folder was outside the tool's reach. An anchored rule carries the expectation.
+- `apps/server/src/orchestration-v2/Adapters/AcpRegistryAdapterV2.test.ts`, "preserves and sanitizes
+  structured ACP errors", and `Adapters/AcpAdapterV2.test.ts`, "projects Mistral retry notices and
+  their failed outcome". Both expected Mistral Vibe's `-31001` with the text "Rate limit exceeded"
+  to be `usage_limit` with `retryable: null`, the base's code-only mapping. The rate-limit backoff
+  (`af05d8ce93`) made the ACP registry adapter classify by text first (bd/specs/rate-limit-backoff.md
+  decision 10), so that error became `provider_error` with `retryable: true`, which the retry and the
+  fallback matrix both treat as a capacity failure, as `usage_limit` was. The code follows the spec;
+  the two expectations predated it. Updated to decision 10, and extended so Mistral's code still
+  maps to `usage_limit` when its text does not say "rate limit", and a parsed reset time is kept.
+  Found by the release-1 acceptance, which ran the adapter tests the feature commits never did.
+- `apps/server/src/mcp/TaskCancelUsageLimit.integration.test.ts`, "a delegated child whose task is
+  cancelled never resumes at the reset: true". It passed on the untouched base and failed on `main`
+  since `af05d8ce93`: the rate-limit retry took every failure with a known reset inside its budget,
+  and a known reset only ever comes on a `usage_limit`, so a thread whose auto-resume was on got a
+  `retry` run that re-sent the task instead of the recovery sweep's "Continue where you left off."
+  The product was wrong. `bd/specs/rate-limit-backoff.md` decision 4 now gives such a failure to
+  recovery when the user's settings would arm it, and `isRecoveryOwnedUsageLimit` in
+  `TurnRetryPolicy.ts` decides it. The test's assertion is unchanged; its harness gained the one
+  setting it already gave the recovery worker, `autoResumeLimitedThreads`, because the orchestrator
+  reads it too now and the test had modelled a server whose two halves disagreed.
+- `apps/server/src/mcp/OrchestratorMcpToolkit.integration.test.ts` (4 of 4), and the
+  `codex_model_reroute` and `command_output_streaming` cases of
+  `apps/server/src/orchestration-v2/testkit/CodexReplayFixtures.integration.test.ts`. Each passed on
+  the untouched base and failed on `main` when run alone: three recorded Codex transcripts carry the
+  `initialize` frame with T3 Code's `clientInfo`, and one the `[T3 Code: the agent in T3 thread …]`
+  wrapper on a delegated message, while BD Code sends its own name. `vp run check:changed` never
+  selected these files, so the failures were invisible there. Fixed by anchored rules in
+  `bd/rebrand/rebrand.ts`, applied with the tool, so an upstream merge re-applies them and the check
+  fails loudly if the lines move. Recorded provider content keeps upstream's name; the replay already
+  ignores `clientInfo.version`.
 
 ## Fixed
 
@@ -91,7 +121,10 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   provider-native Codex thread after recreating the orchestrator runtime"). The scenario runner's
   `await_thread_idle` step in `OrchestratorScenario.ts` reports a run still in status `starting` with
   no pending requests. `MuseReplayFixtures` "simple/muse" and the merge-back test fail the same way
-  on the untouched base, locally and outside CI; the recovery test was already known there. Not
+  on the untouched base, locally and outside CI; the recovery test was already known there. The same
+  step error fails 23 of the 26 cases in `CodexReplayFixtures.integration.test.ts` on `main`; its
+  `simple/codex` was reproduced on the untouched base (`codex_model_reroute` fails there too,
+  although it passes here since its recorded identity was corrected). Not
   skipped: ten tests should not
   disappear before the cause is known, because a turn that never leaves `starting` would be serious
   in the app. Next action: a read-only scout finds what the run waits on in those three harnesses and

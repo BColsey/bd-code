@@ -11,36 +11,74 @@ import * as Schema from "effect/Schema";
 import { isLoopback } from "./hook.mjs";
 
 /**
- * Merges the hook log and the proxy log and compares every off-loopback attempt with the
- * allow-list for the run's setting (bd/specs/egress-test.md). A host that is not listed fails, and
- * so does a host the setting stops when the setting is off.
+ * The settings an allow-list entry can name. A session runs with one of them on and the rest
+ * off, or with every one off (bd/specs/egress-test.md). To add one, name it here and give it
+ * its label: PRIVACY.md's rows use the same words.
  */
-export const Setting = Schema.Literals(["on", "off"]);
+export const SETTING_NAMES = ["enableProviderUpdateChecks", "enablePushNotifications"] as const;
+export type SettingName = (typeof SETTING_NAMES)[number];
+/** What PRIVACY.md calls each setting. */
+export const SETTING_LABELS: Readonly<Record<SettingName, string>> = {
+  enableProviderUpdateChecks: "Provider update checks",
+  enablePushNotifications: "Push notifications",
+};
+
+/**
+ * The setting a run has on: every setting off, or one of them on and the rest off. Merges the
+ * hook log and the proxy log and compares every off-loopback attempt with the allow-list for it.
+ * A host that is not listed fails, and so does a host whose setting is not the one that is on.
+ */
+export const Setting = Schema.Literals(["off", ...SETTING_NAMES]);
 export type Setting = typeof Setting.Type;
 
-export const SETTING_NAME = "enableProviderUpdateChecks";
 /** What PRIVACY.md calls the setting; `None` for an entry no setting stops. */
-export const settingLabel = (setting: string | null): string =>
-  setting === null ? "None" : "Provider update checks";
+export const settingLabel = (setting: string | null): string => {
+  if (setting === null) return "None";
+  const name = SETTING_NAMES.find((candidate) => candidate === setting);
+  return name === undefined ? setting : SETTING_LABELS[name];
+};
+/** How a report names a run's setting. */
+export const stateLabel = (setting: Setting): string =>
+  setting === "off" ? "every setting off" : `${settingLabel(setting)} on`;
+/** The settings that are on in a run's setting: the one it names, or none. */
+export const settingsOn = (setting: Setting): ReadonlySet<SettingName> =>
+  setting === "off" ? new Set() : new Set([setting]);
 
 export const AllowListEntry = Schema.Struct({
   host: Schema.String,
   purpose: Schema.String,
   trigger: Schema.String,
-  setting: Schema.NullOr(Schema.Literal(SETTING_NAME)),
+  setting: Schema.NullOr(Schema.Literals([...SETTING_NAMES])),
   source: Schema.String,
 });
 export type AllowListEntry = typeof AllowListEntry.Type;
-export const AllowList = Schema.Struct({ entries: Schema.Array(AllowListEntry) });
-export type AllowList = typeof AllowList.Type;
+/** A request whose host the user chooses, so the egress session never allows it. */
+export const UserConfiguredEntry = Schema.Struct({
+  setting: Schema.String,
+  purpose: Schema.String,
+  trigger: Schema.String,
+  source: Schema.String,
+});
+export type UserConfiguredEntry = typeof UserConfiguredEntry.Type;
 
-/** The hosts a run allows besides loopback: every entry with the setting on, only the ungated ones off. */
-export const allowedHosts = (allowList: AllowList, setting: Setting): ReadonlySet<string> =>
-  new Set(
+export const AllowList = Schema.Struct({
+  entries: Schema.Array(AllowListEntry),
+  userConfigured: Schema.optionalKey(Schema.Array(UserConfiguredEntry)),
+});
+export type AllowList = typeof AllowList.Type;
+/** The user-configured requests, as a list even when the file has none. */
+export const userConfiguredEntries = (allowList: AllowList): ReadonlyArray<UserConfiguredEntry> =>
+  allowList.userConfigured ?? [];
+
+/** The hosts a run allows besides loopback: the entries whose setting is on, and the ungated ones. */
+export const allowedHosts = (allowList: AllowList, setting: Setting): ReadonlySet<string> => {
+  const on = settingsOn(setting);
+  return new Set(
     allowList.entries
-      .filter((entry) => setting === "on" || entry.setting === null)
+      .filter((entry) => entry.setting === null || on.has(entry.setting))
       .map((entry) => entry.host),
   );
+};
 
 export const HookRecord = Schema.Struct({
   time: Schema.String,
@@ -123,10 +161,10 @@ export const labelProcess = (entry: string): string => {
   return `node (${last === -1 ? name : name.slice(last + 1)})`;
 };
 
-const judge = (host: string, allowList: AllowList, setting: Setting): Verdict => {
+const judge = (host: string, allowList: AllowList, on: ReadonlySet<SettingName>): Verdict => {
   const entry = allowList.entries.find((candidate) => candidate.host === host.toLowerCase());
   if (entry === undefined) return { ok: false, reason: "unlisted", entry: null };
-  if (entry.setting !== null && setting === "off")
+  if (entry.setting !== null && !on.has(entry.setting))
     return { ok: false, reason: "setting-off", entry };
   return { ok: true, entry };
 };
@@ -139,6 +177,7 @@ export const analyze = (input: {
 }): Analysis => {
   const processes = new Map<string, number[]>();
   const attempts: Array<Attempt & { verdict: Verdict }> = [];
+  const on = settingsOn(input.setting);
   for (const record of input.hook) {
     if (record.kind === "start") {
       processes.set(record.entry, [...(processes.get(record.entry) ?? []), record.pid]);
@@ -155,7 +194,7 @@ export const analyze = (input: {
       url: null,
       stack: record.stack ?? [],
       kind: record.kind,
-      verdict: judge(record.host, input.allowList, input.setting),
+      verdict: judge(record.host, input.allowList, on),
     });
   }
   for (const entry of input.proxy) {
@@ -171,7 +210,7 @@ export const analyze = (input: {
       url: entry.url,
       stack: [],
       kind: entry.kind,
-      verdict: judge(entry.host, input.allowList, input.setting),
+      verdict: judge(entry.host, input.allowList, on),
     });
   }
   return {
@@ -201,13 +240,13 @@ export const render = (analysis: Analysis, options: { readonly root?: string } =
   const lines: Array<string> = [];
   const failed = failures(analysis);
   lines.push(
-    `Egress: ${analysis.attempts.length} attempt(s) off loopback with Provider update checks ${analysis.setting}: ${failed.length} failure(s).`,
+    `Egress: ${analysis.attempts.length} attempt(s) off loopback with ${stateLabel(analysis.setting)}: ${failed.length} failure(s).`,
   );
   for (const { verdict, ...attempt } of failed) {
     const why =
       verdict.reason === "unlisted"
         ? "not on the allow-list"
-        : `stopped by ${SETTING_NAME}, which is off`;
+        : `stopped by ${verdict.entry.setting}, which is off`;
     lines.push(
       `FAIL ${attempt.time} ${attempt.process}${attempt.pid === null ? "" : ` (pid ${attempt.pid})`} ${attempt.host}${attempt.kind === "lookup" ? " (lookup)" : `:${attempt.port ?? "?"}`} [${attempt.source}: ${attempt.kind}] ${why}`,
     );
@@ -230,7 +269,6 @@ export const render = (analysis: Analysis, options: { readonly root?: string } =
   return lines.join("\n");
 };
 
-/** Each JSON line of a log, decoded; a missing file is an empty log. */
 /** Each JSON line of a log, decoded; a missing file is an empty log. */
 const missing = (error: PlatformError.PlatformError) =>
   error._tag === "PlatformError" && error.reason._tag === "NotFound";
@@ -317,8 +355,8 @@ const analyzeCommand = Command.make(
     proxy: Argument.String("proxy-log").pipe(
       Argument.withDescription("The recording proxy's JSONL log."),
     ),
-    setting: Argument.Literals("setting", ["on", "off"]).pipe(
-      Argument.withDescription("Whether Provider update checks was on in the run."),
+    setting: Argument.Literals("setting", ["off", ...SETTING_NAMES]).pipe(
+      Argument.withDescription("The setting that was on in the run, or off when none was."),
     ),
     "allow-list": Flag.optional(
       Flag.String("allow-list").pipe(
