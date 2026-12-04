@@ -41,6 +41,16 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
 - `evals/mcp-tool-use/run.test.ts`, "rebuilds the template from this checkout and sends a child
   T3's task prompt". It asserts the device prompt's heading, which the rename had changed; the
   evals folder was outside the tool's reach. An anchored rule carries the expectation.
+- `apps/server/src/orchestration-v2/Adapters/AcpRegistryAdapterV2.test.ts`, "preserves and sanitizes
+  structured ACP errors", and `Adapters/AcpAdapterV2.test.ts`, "projects Mistral retry notices and
+  their failed outcome". Both expected Mistral Vibe's `-31001` with the text "Rate limit exceeded"
+  to be `usage_limit` with `retryable: null`, the base's code-only mapping. The rate-limit backoff
+  (`af05d8ce93`) made the ACP registry adapter classify by text first (bd/specs/rate-limit-backoff.md
+  decision 10), so that error became `provider_error` with `retryable: true`, which the retry and the
+  fallback matrix both treat as a capacity failure, as `usage_limit` was. The code follows the spec;
+  the two expectations predated it. Updated to decision 10, and extended so Mistral's code still
+  maps to `usage_limit` when its text does not say "rate limit", and a parsed reset time is kept.
+  Found by the release-1 acceptance, which ran the adapter tests the feature commits never did.
 
 ## Fixed
 
