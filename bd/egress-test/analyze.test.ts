@@ -2,7 +2,16 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeFS from "node:fs";
 
-import { AllowList, analyze, appFrames, type HookRecord, labelProcess, render } from "./analyze.ts";
+import {
+  AllowList,
+  analyze,
+  appFrames,
+  type HookRecord,
+  labelProcess,
+  render,
+  SETTING_NAMES,
+  stateLabel,
+} from "./analyze.ts";
 
 const allowListFixture = AllowList.make(
   JSON.parse(NodeFS.readFileSync(new URL("./allow-list.json", import.meta.url), "utf8")),
@@ -18,6 +27,19 @@ const npm: HookRecord = {
   port: 443,
   refused: false,
   stack: [],
+};
+
+/** Every state a session can run in, with the one setting it has on. */
+const EVERY_STATE = ["off", ...SETTING_NAMES] as const;
+
+/** A connection the server's push sender would make, as the hook records it. */
+const push: HookRecord = {
+  ...npm,
+  host: "api.push.apple.com",
+  stack: [
+    "at stack (file:///checkout/bd/egress-test/hook.mjs:1:1)",
+    "at send (/checkout/bd/push/apns.ts:120:30)",
+  ],
 };
 
 describe("analyze", () => {
@@ -46,7 +68,7 @@ describe("analyze", () => {
       ],
       proxy: [],
       allowList: allowListFixture,
-      setting: "on",
+      setting: "enableProviderUpdateChecks",
     });
     const [failure] = analysis.attempts;
     assert.deepStrictEqual(failure?.verdict, { ok: false, reason: "unlisted", entry: null });
@@ -66,7 +88,7 @@ describe("analyze", () => {
     ]);
   });
 
-  it("fails a host the setting stops when the setting is off, and passes it when on", () => {
+  it("fails a host its setting stops whenever that setting is off, and passes it when on", () => {
     const proxy = [
       {
         time: "2026-11-28T10:00:01.000Z",
@@ -86,13 +108,19 @@ describe("analyze", () => {
     assert.include(render(off), "browser releases.openai.com:443 [proxy: refused]");
     assert.include(render(off), "releases.openai.com:443");
 
-    const on = analyze({ hook: [npm], proxy, allowList: allowListFixture, setting: "on" });
+    const on = analyze({
+      hook: [npm],
+      proxy,
+      allowList: allowListFixture,
+      setting: "enableProviderUpdateChecks",
+    });
     assert.deepStrictEqual(
       on.attempts.map((attempt) => attempt.verdict.ok),
       [true, true],
     );
     const report = render(on);
     assert.include(report, "0 failure(s)");
+    assert.include(report, "with Provider update checks on");
     assert.include(
       report,
       "Allow-listed hosts attempted: registry.npmjs.org (1), releases.openai.com (1)",
@@ -104,6 +132,70 @@ describe("analyze", () => {
     assert.isDefined(never);
     assert.notInclude(never ?? "", "registry.npmjs.org");
     assert.notInclude(never ?? "", "releases.openai.com");
+  });
+
+  it("fails a push host while Push notifications is off, in every other setting, and passes it only with it on", () => {
+    // With push off the attempt fails in both other states: a setting on does not open another
+    // setting's hosts.
+    for (const setting of ["off", "enableProviderUpdateChecks"] as const) {
+      const analysis = analyze({ hook: [push], proxy: [], allowList: allowListFixture, setting });
+      assert.deepStrictEqual(
+        analysis.attempts.map((attempt) => attempt.verdict.ok),
+        [false],
+      );
+      const [attempt] = analysis.attempts;
+      assert.strictEqual(attempt?.verdict.ok, false);
+      assert.strictEqual(
+        attempt?.verdict.ok === false ? attempt.verdict.reason : "ok",
+        "setting-off",
+      );
+      assert.strictEqual(attempt?.verdict.entry?.setting, "enablePushNotifications");
+      const report = render(analysis);
+      assert.include(
+        report,
+        "FAIL 2026-11-28T10:00:00.000Z server (pid 42) api.push.apple.com:443 [hook: connect] stopped by enablePushNotifications, which is off",
+      );
+      assert.include(report, "at send (/checkout/bd/push/apns.ts:120:30)");
+    }
+    const on = analyze({
+      hook: [push],
+      proxy: [],
+      allowList: allowListFixture,
+      setting: "enablePushNotifications",
+    });
+    assert.deepStrictEqual(
+      on.attempts.map((attempt) => attempt.verdict.ok),
+      [true],
+    );
+    const report = render(on);
+    assert.include(report, "with Push notifications on: 0 failure(s)");
+    assert.include(report, "Allow-listed hosts attempted: api.push.apple.com (1)");
+  });
+
+  it("fails a host outside the allow-list in every setting", () => {
+    for (const setting of EVERY_STATE) {
+      const analysis = analyze({
+        hook: [{ ...npm, host: "api.github.com", refused: true }],
+        proxy: [],
+        allowList: allowListFixture,
+        setting,
+      });
+      assert.deepStrictEqual(
+        analysis.attempts.map((attempt) => attempt.verdict),
+        [{ ok: false, reason: "unlisted", entry: null }],
+      );
+      assert.include(render(analysis), "api.github.com:443 [hook: connect] not on the allow-list");
+    }
+  });
+
+  it("names the run's setting in the report", () => {
+    assert.strictEqual(stateLabel("off"), "every setting off");
+    assert.strictEqual(stateLabel("enableProviderUpdateChecks"), "Provider update checks on");
+    assert.strictEqual(stateLabel("enablePushNotifications"), "Push notifications on");
+    const report = render(
+      analyze({ hook: [], proxy: [], allowList: allowListFixture, setting: "off" }),
+    );
+    assert.include(report, "with every setting off: 0 failure(s)");
   });
 
   it("ignores loopback the proxy tunnelled, and names a lookup as one", () => {
@@ -120,7 +212,7 @@ describe("analyze", () => {
         },
       ],
       allowList: allowListFixture,
-      setting: "on",
+      setting: "enableProviderUpdateChecks",
     });
     assert.deepStrictEqual(
       analysis.attempts.map((attempt) => attempt.host),

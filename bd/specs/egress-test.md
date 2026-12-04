@@ -5,9 +5,12 @@ The allow-list is a decision the coordinator keeps (guide 11.2).
 
 ## What it proves
 
-A scripted session with BD Code makes no outbound connection except to loopback and, while
-**Provider update checks** is on, to the hosts on the allow-list. Any other connection fails the
-run and prints the host, the process and the code that opened it.
+A scripted session with BD Code makes no outbound connection except to loopback and, while a
+setting is on, to the hosts that setting gates on the allow-list. The session runs once with every
+setting off and once with each setting on: an entry's hosts are allowed only in the run that names
+its setting, so an attempt to a push host fails every run but the one with **Push notifications**
+on. Any other connection fails the run and prints the host, the process and the code that opened
+it.
 
 The test is built before anything in milestone 1 is changed, so every later change has something
 to prove it.
@@ -60,11 +63,13 @@ Unix sockets are not network traffic. The proxy's own address is loopback.
 ## The allow-list
 
 `bd/egress-test/allow-list.json` is the single list. Each entry names a host, its purpose, what
-triggers it, the setting that stops it (`enableProviderUpdateChecks`, or none), and the source
-line that makes the request.
+triggers it, the setting that stops it (one of `SETTING_NAMES` in `analyze.ts`, each with the label
+`PRIVACY.md` uses, or none), and the source line that makes the request. An entry that names a
+setting the analyser does not know does not decode.
 
-- **Provider update checks on**: loopback, plus every entry.
-- **Provider update checks off**: loopback, plus only entries with no setting.
+- **Provider update checks on**: loopback, plus the entries with that setting.
+- **Push notifications on**: loopback, plus the entries with that setting.
+- **Every setting off**: loopback, plus only entries with no setting.
 
 What the code says today. The test confirms or corrects this; what the test observes is the record.
 
@@ -72,6 +77,12 @@ What the code says today. The test confirms or corrects this; what the test obse
 | --------------------- | -------------------------------- | ---------------------- | ---------------------------------------------------------- |
 | `registry.npmjs.org`  | latest version of a provider CLI | Provider update checks | `packages/provider-core/src/server/maintenanceResolver.ts` |
 | `releases.openai.com` | Codex release channel            | Provider update checks | `apps/server/src/provider/Drivers/CodexDriver.ts`          |
+
+The four push hosts (`api.push.apple.com`, `api.sandbox.push.apple.com`, `oauth2.googleapis.com`
+and `fcm.googleapis.com`) are on the list for `bd/push/`, which the server does not call until
+the push sink lands. Until then the session with Push notifications on reaches none of them and
+passes; the analyzer's tests prove that an attempt would pass in that run alone and fail in every
+other.
 
 The guide describes two start-up requests, a model catalogue and provider CLI versions. In this
 code the catalogue fetch is gone; the settings text "Model catalog updates follow Provider update
@@ -99,20 +110,27 @@ folder from the environment, plus `NODE_OPTIONS`, the log path, and the browser'
 3. Open Settings and wait twenty seconds for anything that runs in the background.
 4. Stop everything by the processes the harness started.
 
-The session runs twice, once in each setting.
+The session runs three times: with every setting off, with Provider update checks on and with Push
+notifications on. Before each run `scripts/scenarios/start-app.ts` writes every setting's value
+into the throwaway home's `settings.json`, from the JSON the runner derives from `SETTING_NAMES`
+(`BD_EGRESS_SETTINGS`); the run's setting reaches the scenario and the analyzer as
+`BD_EGRESS_SETTING`. Run one with `node bd/egress-test/session.ts --setting <name>`, or `off`;
+the default, `all`, runs all three.
 
 ## Verdict and output
 
 `bd/egress-test/analyze.ts` merges the hook log and the proxy log and compares the hosts with the
-allow-list for the run's setting. It fails the run on any attempted connection to another host,
-and, with the setting off, on any attempt to a host the setting stops. For each failure it prints
-the time, which process (server, provider child or browser), host and port, the URL when the
-browser made it, and the first frames of the stack outside Node's own modules.
+allow-list for the run's setting: an entry's hosts are allowed only in the run that names its
+setting. It fails the run on any attempted connection to an unlisted host, in every setting, and
+on any attempt to a host whose setting is not on, reported as `stopped by <setting>, which is
+off`. For each failure it prints the time, which process (server, provider child or browser), host
+and port, the URL when the browser made it, and the first frames of the stack outside Node's own
+modules.
 
 ## Hermetic, so it runs anywhere
 
 Nothing is forwarded: the hook refuses and the proxy answers `502`. The test needs no real network
-and makes no real request, so the two hosts are never contacted from CI.
+and makes no real request, so no allow-listed host is ever contacted from CI.
 
 ## PRIVACY.md
 
@@ -134,16 +152,19 @@ No application code changes to make the test pass.
   options object with `path: null`, positional port and host, a Unix socket path, IPv6 loopback,
   a name that is not loopback. A refused connection records host, port and stack.
 - **Proxy, without the app**: loopback is tunnelled; an external host gets `502` and is recorded.
-- **Analyzer**: a host that is not listed fails with a stack; a setting-gated host with the
-  setting off fails; an allow-listed host in the right setting passes.
-- **Allow-list and PRIVACY.md** agree, both ways.
-- **The session**, in both settings, passes on `main`.
+- **Analyzer**: a host that is not listed fails with a stack, in every setting; a setting-gated
+  host fails in every setting but its own and passes in it; the report names the setting that
+  stopped a host.
+- **Allow-list and PRIVACY.md** agree, both ways; an entry can only name a setting the analyser
+  knows; with every setting off the list allows loopback only.
+- **The session**, in each of its three settings, passes on `main`.
 
 ## Acceptance
 
 - [ ] `bd/egress-test` starts the server and web client with outbound traffic recorded and drives
       the scripted session with `Replay (dev)`.
-- [ ] With Provider update checks on the allow-list is loopback plus the two hosts; with it off,
-      loopback only; any other host fails the run with host and stack.
+- [ ] With Provider update checks on the allow-list is loopback plus its two hosts; with Push
+      notifications on, loopback plus its four; with every setting off, loopback only; any other
+      host fails the run with host and stack.
 - [ ] It runs in CI on pull requests, and `PRIVACY.md` matches the allow-list by a test.
 - [ ] The unresolved Electron coverage has its own task.

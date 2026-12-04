@@ -49,11 +49,14 @@ export const SCENARIO_MACHINE_ENV = {
 };
 
 const encodeSettings = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+const decodeEgressSettings = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Boolean)),
+);
 
 export const prepareHome = Effect.fn("startApp.prepareHome")(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  // The egress session (bd/specs/egress-test.md) runs once with Provider update checks off.
+  // The egress session (bd/specs/egress-test.md) sends each setting's value as JSON.
   const hostEnvironment = yield* HostProcess.Environment;
   yield* fs.remove(home, { recursive: true, force: true });
   yield* fs.makeDirectory(path.join(home, "userdata"), { recursive: true });
@@ -82,7 +85,7 @@ export const prepareHome = Effect.fn("startApp.prepareHome")(function* (home: st
           },
         ]),
       ),
-      ...(hostEnvironment.BD_EGRESS_SETTING === "off" ? { enableProviderUpdateChecks: false } : {}),
+      ...(yield* decodeEgressSettings(hostEnvironment.BD_EGRESS_SETTINGS ?? "{}")),
     }),
   );
 });
