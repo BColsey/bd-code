@@ -225,7 +225,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PushDevices", (i
       // The queries themselves are traced, so a token in one would have been seen above.
       expect(recorded).toContain("INSERT INTO push_devices");
       expect(recorded).toContain("device_token");
-    }).pipe(Effect.provide(telemetry.layer), Effect.provide(layerEnv()));
+    }).pipe(Effect.provide(Layer.merge(telemetry.layer, layerEnv())));
   });
 
   it.effect("migration 143 runs again on a migrated database and changes nothing", () =>
