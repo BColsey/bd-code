@@ -76,7 +76,11 @@ async function run(receiver: string | undefined): Promise<Run> {
 
 /** The run's hook log as the egress analyzer reads it, and the trace log the fixture wrote. */
 const inspect = Effect.fn("inspect")(function* (run: Run) {
-  const analysis = yield* load({ hook: run.hookLog, proxy: `${run.hookLog}.proxy`, setting: "on" });
+  const analysis = yield* load({
+    hook: run.hookLog,
+    proxy: `${run.hookLog}.proxy`,
+    setting: "off",
+  });
   const { records } = yield* readRecords([run.traceLog]);
   return { analysis, records };
 });

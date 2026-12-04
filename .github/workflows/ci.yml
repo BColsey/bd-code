@@ -588,10 +588,10 @@ jobs:
         run: vp run lint:mobile
 
   # The egress test (bd/specs/egress-test.md): a scripted session with the server and the web
-  # client, in both states of Provider update checks, held by a socket hook in every Node process
-  # and by a recording proxy in the browser. It fails on any connection off the allow-list and
-  # prints the host and the stack. Nothing is forwarded, so it needs no network and runs on every
-  # pull request.
+  # client, once with every setting off and once with each setting on, held by a socket hook in
+  # every Node process and by a recording proxy in the browser. It fails on any connection off
+  # the allow-list and prints the host and the stack. Nothing is forwarded, so it needs no network
+  # and runs on every pull request.
   egress:
     permissions:
       contents: read
@@ -643,14 +643,16 @@ jobs:
         run: node bd/egress-test/session.ts
 
       # The session prints its verdict; the raw logs carry every stack, for a failure's follow-up.
+      # One folder per setting it ran with, named after the setting.
       - name: Egress logs
         if: always()
         run: |
-          for setting in on off; do
+          for dir in .t3/egress/*/; do
+            setting=$(basename "$dir")
             for log in hook proxy; do
-              file=".t3/egress/$setting/$log.jsonl"
+              file="$dir$log.jsonl"
               if test -s "$file"; then
-                echo "### Provider update checks $setting: $log log" >> "$GITHUB_STEP_SUMMARY"
+                echo "### Egress, $setting: $log log" >> "$GITHUB_STEP_SUMMARY"
                 echo '```' >> "$GITHUB_STEP_SUMMARY"
                 head -c 60000 "$file" >> "$GITHUB_STEP_SUMMARY"
                 echo '```' >> "$GITHUB_STEP_SUMMARY"
