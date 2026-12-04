@@ -88,7 +88,9 @@ home with the installed CLI, sets `enabled = 0` on every scheduled task in the c
 `bdcode serve` there on a free loopback port, waits for the server's own readiness record, and
 stops the process it spawned. It touches nothing under `--from`; the source is opened read-only.
 The scratch home must not exist, must not be `~/.bdcode`, `~/.t3` or `~/.m3`, and must not overlap
-the source. Without `--keep` the copy is deleted at the end, on failure too.
+the source. Without `--keep` the copy is deleted at the end, on failure too. The server it starts
+inherits your shell's environment, with `--base-dir` and the loopback host and port fixed by the
+script, so run it from a shell without `BDCODE_HOME` or `T3CODE_HOME` set to anything you care about.
 
 The disk check needs room for everything the import copies plus half the database again. That
 margin covers the largest pending migration, which builds a trigram search index over the message
@@ -156,7 +158,9 @@ node bd/cutover/cutover.ts \
 Read what it prints. On this machine both units share the name `t3code.service`, so it keeps the
 old unit file aside (`<to>/cutover/t3code.service.previous`, its drop-ins beside it) before
 `bdcode service install` writes its own; that is also why the old service does not come back on a
-reboot. Under different names it stops and `disable`s the old unit instead, and says so.
+reboot. Under different names it stops and `disable`s the old unit instead, and says so. Any other
+unit that reaches the old service, such as the survey's `gpu-t3-tunnel.service`, belongs in
+`--dependents` too: it is stopped with the timers and started again by the rollback.
 
 Then, from your own SSH shell, the same with `--execute`. The steps:
 
