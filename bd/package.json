@@ -4,7 +4,10 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./rebrand/identity": "./rebrand/identity.ts"
+    "./rebrand/identity": "./rebrand/identity.ts",
+    "./push/apns": "./push/apns.ts",
+    "./push/fcm": "./push/fcm.ts",
+    "./push/payload": "./push/payload.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",
@@ -15,6 +18,7 @@
     "rebrand": "node rebrand/rebrand.ts"
   },
   "dependencies": {
+    "@effect/platform-node": "catalog:",
     "@noble/hashes": "catalog:",
     "effect": "catalog:",
     "hast-util-to-html": "^9.0.5",
@@ -27,7 +31,6 @@
     "yaml": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
