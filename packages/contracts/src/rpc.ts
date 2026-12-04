@@ -249,6 +249,12 @@ import {
   ThreadIssueKey,
 } from "./issue.ts";
 import {
+  PushDeviceError,
+  PushDeviceListOutput,
+  PushDeviceRegisterInput,
+  PushDeviceRegistration,
+} from "./bdPush.ts";
+import {
   GuestShareCreateError,
   GuestShareCreateInput,
   GuestShareCreateResult,
@@ -771,6 +777,9 @@ export const WS_METHODS = {
   subscribeServerLifecycle: "subscribeServerLifecycle",
   subscribeAuthAccess: "subscribeAuthAccess",
   subscribeResourceMonitor: "subscribeResourceMonitor",
+  pushDeviceRegister: "pushDevice.register",
+  pushDeviceUnregister: "pushDevice.unregister",
+  pushDeviceList: "pushDevice.list",
 } as const;
 
 const WsServerUpsertKeybindingRpc = Rpc.make(WS_METHODS.serverUpsertKeybinding, {
@@ -2545,6 +2554,23 @@ const WsSubscribeResourceMonitorRpc = Rpc.make(WS_METHODS.subscribeResourceMonit
   stream: true,
 });
 
+const WsPushDeviceRegisterRpc = Rpc.make(WS_METHODS.pushDeviceRegister, {
+  payload: PushDeviceRegisterInput,
+  success: PushDeviceRegistration,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
+});
+
+const WsPushDeviceUnregisterRpc = Rpc.make(WS_METHODS.pushDeviceUnregister, {
+  payload: Schema.Struct({}),
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
+});
+
+const WsPushDeviceListRpc = Rpc.make(WS_METHODS.pushDeviceList, {
+  payload: Schema.Struct({}),
+  success: PushDeviceListOutput,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
+});
+
 export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthorization>()(
   "t3/contracts/RpcScopeAuthorization",
   { error: EnvironmentAuthorizationError },
@@ -2819,4 +2845,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2SubscribeCommandOutputRpc,
   WsOrchestrationV2SubscribePromptSuggestionRpc,
   ...BoardRpcs,
+  WsPushDeviceRegisterRpc,
+  WsPushDeviceUnregisterRpc,
+  WsPushDeviceListRpc,
 ).middleware(RpcScopeAuthorization);
