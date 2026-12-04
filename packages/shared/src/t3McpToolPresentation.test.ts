@@ -80,6 +80,6 @@ describe("resolveT3McpSummaryAction", () => {
     expect(resolveT3McpToolPresentation("BD Code board_channels")?.displayName).toBe(
       "List board channels",
     );
-    expect(resolveT3McpSummaryAction("board_post")).toBe("board-post");
+    expect(resolveT3McpSummaryAction("board_post", {})).toBe("board-post");
   });
 });

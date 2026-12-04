@@ -20,7 +20,14 @@ describe("boardPaletteActions", () => {
     expect(navigate.mock.calls).toEqual([[{ to: "/services" }], [{ to: "/board" }]]);
   });
 
-  it("opens the Checklist tab of the active thread, and offers none without a thread", async () => {
+  it("offers no checklist action without an active thread, whether null or undefined", () => {
+    for (const activeThread of [null, undefined]) {
+      const actions = boardPaletteActions({ navigate: vi.fn(), activeThread, resolve: (l) => l });
+      expect(actions.map((action) => action.value)).toEqual(["action:services", "action:board"]);
+    }
+  });
+
+  it("opens the Checklist tab of the active thread", async () => {
     const ref = scopeThreadRef(thread.environmentId, thread.id);
     const actions = boardPaletteActions({
       navigate: vi.fn(),

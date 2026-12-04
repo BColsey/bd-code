@@ -18,13 +18,19 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
 
-import { AVAILABLE_CONNECTION_STATE, PrimaryConnectionTarget } from "../connection/model.ts";
+import {
+  AVAILABLE_CONNECTION_STATE,
+  type PreparedConnection,
+  PrimaryConnectionTarget,
+  type SupervisorConnectionState,
+} from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
-import type { RpcSession } from "../rpc/session.ts";
+import type * as RpcSession from "../rpc/session.ts";
 import {
   appendBoardHistory,
   applyBoardFeedEvent,
+  type BoardFeedView,
   type BoardLiveFeed,
   BOARD_HISTORY_MAX,
   BOARD_LIVE_FEED_MAX,
@@ -142,29 +148,34 @@ it.effect("folds the subscription and pages behind it through the RPC machinery"
       probe: Effect.void,
       closed: Effect.never,
     } as unknown as RpcSession.RpcSession;
+    const connectionState: SupervisorConnectionState = {
+      ...AVAILABLE_CONNECTION_STATE,
+      desired: true,
+      network: "online",
+      phase: "connected",
+      attempt: 1,
+      generation: 1,
+    };
     const supervisor = EnvironmentSupervisor.EnvironmentSupervisor.of({
       target: BOARD_ENVIRONMENT,
-      state: yield* SubscriptionRef.make({
-        ...AVAILABLE_CONNECTION_STATE,
-        desired: true,
-        network: "online",
-        phase: "connected",
-        attempt: 1,
-        generation: 1,
-      }),
+      state: yield* SubscriptionRef.make(connectionState),
       session: yield* SubscriptionRef.make(Option.some(rpcSession)),
-      prepared: yield* SubscriptionRef.make<Option.Option<never>>(Option.none()),
+      prepared: yield* SubscriptionRef.make<Option.Option<PreparedConnection>>(Option.none()),
       connect: Effect.void,
       disconnect: Effect.void,
       retryNow: Effect.void,
     } satisfies EnvironmentSupervisor.EnvironmentSupervisor["Service"]);
-    const provide = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-      Effect.provideService(effect, EnvironmentSupervisor.EnvironmentSupervisor, supervisor);
+    const run: EnvironmentRegistry.EnvironmentRegistry["Service"]["run"] = (
+      _environmentId,
+      effect,
+    ) => Effect.provideService(effect, EnvironmentSupervisor.EnvironmentSupervisor, supervisor);
+    const followStream: EnvironmentRegistry.EnvironmentRegistry["Service"]["followStream"] = (
+      _environmentId,
+      stream,
+    ) => Stream.provideService(stream, EnvironmentSupervisor.EnvironmentSupervisor, supervisor);
     const environmentRegistry = EnvironmentRegistry.EnvironmentRegistry.of({
-      run: (_environmentId: EnvironmentId, effect: Effect.Effect<unknown, unknown, never>) =>
-        provide(effect),
-      followStream: (_environmentId: EnvironmentId, stream: Stream.Stream<unknown>) =>
-        Stream.provideService(stream, EnvironmentSupervisor.EnvironmentSupervisor, supervisor),
+      run,
+      followStream,
     } as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"]);
     const runtime = Atom.runtime(
       // Atoms run their own fibers; share the test clock so their scheduled tasks run.
@@ -179,7 +190,7 @@ it.effect("folds the subscription and pages behind it through the RPC machinery"
     yield* Effect.addFinalizer(() => Effect.sync(() => registry.dispose()));
 
     // The latest settled live value, and a way to wait for one that holds given sequences.
-    let latest: BoardLiveFeed | null = null;
+    const held: { latest: BoardLiveFeed | null } = { latest: null };
     const waiters: Array<{
       readonly sequences: ReadonlyArray<number>;
       readonly deferred: Deferred.Deferred<void>;
@@ -189,7 +200,7 @@ it.effect("folds the subscription and pages behind it through the RPC machinery"
       (result) => {
         // An open stream keeps its result `waiting` after every value; the value is still settled.
         if (!AsyncResult.isSuccess(result)) return;
-        latest = result.value;
+        held.latest = result.value;
         for (const waiter of waiters.splice(0)) {
           if (same(sequences(result.value.messages), waiter.sequences)) {
             Deferred.doneUnsafe(waiter.deferred, Exit.void);
@@ -201,7 +212,7 @@ it.effect("folds the subscription and pages behind it through the RPC machinery"
     yield* Effect.addFinalizer(() => Effect.sync(unsubscribe));
     const holding = (expected: ReadonlyArray<number>) =>
       Effect.gen(function* () {
-        if (latest !== null && same(sequences(latest.messages), expected)) return;
+        if (held.latest !== null && same(sequences(held.latest.messages), expected)) return;
         const deferred = yield* Deferred.make<void>();
         waiters.push({ sequences: expected, deferred });
         yield* Deferred.await(deferred);
@@ -211,18 +222,18 @@ it.effect("folds the subscription and pages behind it through the RPC machinery"
     yield* holding([3, 2]);
     yield* Queue.offer(events, posted(4));
     yield* holding([4, 3, 2]);
-    expect(latest?.hasMore).toBe(true);
+    expect(held.latest?.hasMore).toBe(true);
 
     const feed = atoms.feed(target);
     const unmountFeed = registry.mount(feed);
     yield* Effect.addFinalizer(() => Effect.sync(unmountFeed));
-    const view = () => AsyncResult.getOrElse(registry.get(feed), () => null);
+    const view = (): BoardFeedView | null => AsyncResult.getOrElse(registry.get(feed), () => null);
     yield* Effect.yieldNow;
     expect(sequences(view()!.messages)).toEqual([4, 3, 2]);
     expect(view()!.hasMore).toBe(true);
 
     const page = yield* Effect.promise(() => atoms.loadOlder(registry, target));
-    expect(page._tag).toBe("Success");
+    expect(page?._tag).toBe("Success");
     expect(reads).toEqual([2]);
     yield* Effect.yieldNow;
     expect(sequences(view()!.messages)).toEqual([4, 3, 2, 1]);

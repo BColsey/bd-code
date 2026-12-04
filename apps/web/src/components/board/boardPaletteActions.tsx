@@ -25,7 +25,8 @@ export interface PaletteThread {
  */
 export function boardPaletteActions(input: {
   readonly navigate: AnyRouter["navigate"];
-  readonly activeThread: PaletteThread | null;
+  /** The thread the palette acts on, when one is active. */
+  readonly activeThread: PaletteThread | null | undefined;
   readonly resolve: (label: string) => string;
 }): ReadonlyArray<CommandPaletteActionItem> {
   const { navigate, activeThread, resolve } = input;
@@ -51,7 +52,7 @@ export function boardPaletteActions(input: {
       },
     },
   ];
-  if (activeThread !== null) {
+  if (activeThread != null) {
     const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
     actions.push({
       kind: "action",
