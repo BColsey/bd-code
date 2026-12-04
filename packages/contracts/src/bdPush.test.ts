@@ -5,7 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { PushDeviceListOutput, PushDeviceRegisterInput } from "./bdPush.ts";
 
 const isRegisterInput = Schema.is(PushDeviceRegisterInput);
-const encodeRegisterInput = Schema.encodeSync(PushDeviceRegisterInput);
+const encodeRegisterInput = Schema.encodeUnknownSync(PushDeviceRegisterInput);
 const encodeListOutput = Schema.encodeSync(PushDeviceListOutput);
 const IOS_TOKEN = "af0e1c2d3b4a5f6e7d8c9b0a1f2e3d4c5b6a7f8e9d0c1b2a3f4e5d6c7b8a9d0c";
 
