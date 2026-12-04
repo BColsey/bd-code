@@ -1,37 +1,18 @@
-const DEFAULT_MARKETING_SITE_URL = "https://t3.codes";
+// BD Code's legal documents are the repository's own: the rebrand tool writes the repository in.
+const REPOSITORY_URL = "https://github.com/BColsey/bd-code";
+const DOCUMENTS_URL = `${REPOSITORY_URL}/blob/main`;
 
-function resolveMarketingSiteUrl(override: string | undefined): URL {
-  try {
-    const url = new URL(override?.trim() || DEFAULT_MARKETING_SITE_URL);
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
-      return new URL(DEFAULT_MARKETING_SITE_URL);
-    }
-
-    url.search = "";
-    url.hash = "";
-    url.pathname = `${url.pathname.replace(/\/+$/, "")}/`;
-    return url;
-  } catch {
-    return new URL(DEFAULT_MARKETING_SITE_URL);
-  }
-}
-
-const MARKETING_SITE_URL = resolveMarketingSiteUrl(process.env.EXPO_PUBLIC_MARKETING_SITE_URL);
-
-function marketingSiteDocumentUrl(path: string): string {
-  return new URL(path, MARKETING_SITE_URL).toString();
-}
-
-const PRIVACY_POLICY_URL = marketingSiteDocumentUrl("privacy-policy");
-const SECURITY_POLICY_URL = marketingSiteDocumentUrl("security-policy");
-const TERMS_OF_SERVICE_URL = marketingSiteDocumentUrl("terms-of-service");
-export const LEGAL_URL = marketingSiteDocumentUrl("legal");
+/** The repository, where the privacy policy, the security policy and the licence are listed. */
+export const LEGAL_URL = REPOSITORY_URL;
+const PRIVACY_POLICY_URL = `${DOCUMENTS_URL}/PRIVACY.md`;
+const SECURITY_POLICY_URL = `${DOCUMENTS_URL}/SECURITY.md`;
+const LICENSE_URL = `${DOCUMENTS_URL}/LICENSE`;
 
 const ALLOWED_LEGAL_DOCUMENT_URLS = [
   LEGAL_URL,
   PRIVACY_POLICY_URL,
-  TERMS_OF_SERVICE_URL,
   SECURITY_POLICY_URL,
+  LICENSE_URL,
 ] as const;
 
 function webDocumentIdentity(value: string): string | null {

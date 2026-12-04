@@ -361,7 +361,9 @@ const ANCHORS: Anchor[] = [
     'export const DESKTOP_RENDERER_ORIGINS = ["bdcode://app", "bdcode-dev://app"] as const;',
   ),
 
-  // Mobile identity. Signing and associated domains stay T3's until milestone 7.
+  // Mobile identity. The schemes, bundle ids and slug above are upstream's lines rewritten; the
+  // block below is BD Code's own (J3, bd/specs/relay-and-mobile.md): no domain of T3's, no team
+  // of T3's, no EAS. Signing belongs to the owner at build time, with no default.
   // The adaptive icon sits on the brand kit's panel colour (bd/brand/colour/tokens.json).
   ...inFiles(
     ["apps/mobile/app.config.ts"],
@@ -387,6 +389,149 @@ const ANCHORS: Anchor[] = [
     file: "apps/mobile/app.config.ts",
     from: '  slug: "t3-code",',
     to: `  slug: "${id.mobileSlug}",`,
+  },
+  // The Apple team is read at build time from a variable named with the prefix of `homeEnv`, and
+  // nothing of T3's signs, links or verifies the app.
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      'import { loadRepoEnv } from "../../scripts/lib/public-config.ts";',
+      "",
+      "type AppVariant",
+    ),
+    to: lines(
+      'import { loadRepoEnv } from "../../scripts/lib/public-config.ts";',
+      `import { BD_BUILD_ENV_PREFIX } from "../../bd/rebrand/identity.ts";`,
+      "",
+      "type AppVariant",
+    ),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    // The message line above the anchor is upstream's own; the closing `);\n}` of our block would
+    // otherwise match `from` again once the formatter reflows our `throw`.
+    from: lines(
+      '    "T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.t3code when T3CODE_IOS_PERSONAL_TEAM=1.",',
+      "  );",
+      "}",
+      "",
+      "const DEVELOPMENT_ASSETS = {",
+    ),
+    to: lines(
+      '    "T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.t3code when T3CODE_IOS_PERSONAL_TEAM=1.",',
+      "  );",
+      "}",
+      "",
+      "// The Apple team is the owner's, given at build time and never defaulted. A device build without it",
+      "// fails in plugins/withIosSigningTeam.cjs; a simulator build needs none.",
+      `const APPLE_TEAM_ID_VARIABLE = \`\${BD_BUILD_ENV_PREFIX}IOS_APPLE_TEAM_ID\`;`,
+      `const GOOGLE_SERVICES_FILE_VARIABLE = \`\${BD_BUILD_ENV_PREFIX}ANDROID_GOOGLE_SERVICES_FILE\`;`,
+      "const appleTeamId = repoEnv[APPLE_TEAM_ID_VARIABLE]?.trim();",
+      "if (appleTeamId && !/^[A-Z0-9]{10}$/.test(appleTeamId)) {",
+      "  throw new Error(",
+      "    `${APPLE_TEAM_ID_VARIABLE} must be the ten-character Apple Developer team ID, or unset.`,",
+      "  );",
+      "}",
+      "",
+      "const DEVELOPMENT_ASSETS = {",
+    ),
+  },
+  ...inFiles(
+    ["apps/mobile/app.config.ts"],
+    lines('    relyingParty: "clerk.t3.codes",', "    assets: DEVELOPMENT_ASSETS,"),
+    "    assets: DEVELOPMENT_ASSETS,",
+  ),
+  ...inFiles(
+    ["apps/mobile/app.config.ts"],
+    lines('    relyingParty: "clerk.t3.codes",', "    assets: PREVIEW_ASSETS,"),
+    "    assets: PREVIEW_ASSETS,",
+  ),
+  ...inFiles(
+    ["apps/mobile/app.config.ts"],
+    lines('    relyingParty: "clerk.t3.codes",', "    assets: RELEASE_ASSETS,"),
+    "    assets: RELEASE_ASSETS,",
+  ),
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      "const variant = VARIANT_CONFIG[APP_VARIANT];",
+      "// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.",
+      'const HOSTED_APP_HOST = "app.t3.codes";',
+      "const iosBundleIdentifier = isIosPersonalTeamBuild",
+    ),
+    to: lines(
+      "const variant = VARIANT_CONFIG[APP_VARIANT];",
+      "const iosBundleIdentifier = isIosPersonalTeamBuild",
+    ),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      "    bundleIdentifier: iosBundleIdentifier,",
+      "    // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.",
+      '    appleTeamId: "ARK85ZXQ4Z",',
+      "    associatedDomains: [",
+      "      `applinks:${variant.relyingParty}`,",
+      "      `webcredentials:${variant.relyingParty}`,",
+      "      `applinks:${HOSTED_APP_HOST}`,",
+      "    ],",
+      "    entitlements: {",
+    ),
+    to: lines(
+      "    bundleIdentifier: iosBundleIdentifier,",
+      "    ...(appleTeamId ? { appleTeamId } : {}),",
+      "    entitlements: {",
+    ),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      "    ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE",
+      "      ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }",
+      "      : {}),",
+    ),
+    to: lines(
+      "    ...(repoEnv[GOOGLE_SERVICES_FILE_VARIABLE]",
+      "      ? { googleServicesFile: repoEnv[GOOGLE_SERVICES_FILE_VARIABLE] }",
+      "      : {}),",
+    ),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      '    blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],',
+      "    intentFilters: [",
+      "      {",
+      '        action: "VIEW",',
+      "        autoVerify: true,",
+      '        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],',
+      '        category: ["BROWSABLE", "DEFAULT"],',
+      "      },",
+      "    ],",
+      "  },",
+    ),
+    to: lines('    blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],', "  },"),
+  },
+  {
+    file: "apps/mobile/app.config.ts",
+    from: lines(
+      '    "./plugins/withAndroidTabletOrientation.cjs",',
+      '    ...(isIosPersonalTeamBuild ? ["./plugins/withoutIosPersonalTeamCapabilities.cjs"] : []),',
+      "  ],",
+    ),
+    to: lines(
+      '    "./plugins/withAndroidTabletOrientation.cjs",',
+      '    ...(isIosPersonalTeamBuild ? ["./plugins/withoutIosPersonalTeamCapabilities.cjs"] : []),',
+      '    ["./plugins/withIosSigningTeam.cjs", { teamSetting: APPLE_TEAM_ID_VARIABLE }],',
+      "  ],",
+    ),
+  },
+  // Legal documents are the repository's, where the privacy policy, the security policy and the
+  // licence live; there is no marketing site of BD Code's.
+  {
+    file: "apps/mobile/src/features/settings/lib/legal-document-url.ts",
+    from: 'const DEFAULT_MARKETING_SITE_URL = "https://t3.codes";',
+    to: `const REPOSITORY_URL = "https://github.com/${id.releasesRepository}";`,
   },
 
   // Links out of the app.
@@ -1287,11 +1432,7 @@ const SWEEPS: Sweep[] = [
     to: id.linuxDesktopStem,
   },
   {
-    scope: [
-      "apps/mobile/app.config.ts",
-      "apps/mobile/app.config.test.ts",
-      "apps/web/public/.well-known/",
-    ],
+    scope: ["apps/mobile/app.config.ts", "apps/mobile/app.config.test.ts"],
     from: "com.m3tools.m3code",
     to: id.appId,
   },
