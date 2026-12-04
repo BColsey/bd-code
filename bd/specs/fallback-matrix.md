@@ -72,7 +72,9 @@ differ, the difference is named and the owner's decision wins unless it cannot h
 10. **A failover releases usage-limit recovery.** v2 arms `limitRecovery` on a thread whose last run
     failed with `usage_limit` and later re-dispatches "Continue where you left off." at `resetAt`. A
     failover run supersedes that run: the arming is released when the failover dispatch is sent, and
-    recovery applies only to the thread's latest executed run.
+    recovery applies only to the thread's latest executed run. A usage limit whose reset is within
+    the retry budget is recovery's alone when the user's recovery settings would arm it, and no
+    failover is sent for it (rate-limit backoff, decision 4).
 
 ## Where it plugs in
 

@@ -45,9 +45,17 @@ retried, although a request-rate limit of this kind usually clears within second
    user waits about the same for any provider. Two settings hold them: `rateLimitRetries` (default
    5; 0 turns the retry off) and `rateLimitMaxWaitSeconds` (default 120), whichever comes first.
 4. **A known reset time changes the plan.** When the failure carries `resetAt` and the reset is
-   within the budget, one retry is scheduled for the reset instead of a backoff loop. Beyond the
-   budget the thread fails over, or fails, and the existing usage-limit recovery is armed as today,
-   since resuming at the reset is the user's setting to make.
+   within the budget, one retry is scheduled for the reset instead of a backoff loop. A known reset
+   comes only on a `usage_limit` (`makeProviderFailure` attaches `resetAt` to no other class), so
+   this rule and usage-limit recovery claim the same failure. Within the budget recovery owns it
+   when the user's settings would arm it (`autoResumeLimitedThreads`, or `snoozeLimitedThreads`
+   with the reset still ahead): the thread is armed as on the base fork, "Continue where you left
+   off." goes at the reset, and neither a retry nor a failover is sent, whatever the chain. Only with
+   recovery off is such a failure retried. Beyond the budget nothing waits: the thread fails over,
+   or fails, and recovery is armed as today, since resuming at the reset is the user's setting to
+   make; a failover releases that arming (fallback matrix, decision 10). The budget draws this line,
+   not the `rateLimitRetries` switch: with the retry off, recovery still acts within it and a
+   failover beyond it.
 5. **Re-run, don't resume.** A retry is a `message.dispatch` for the same message with a `retry`
    marker, a sibling of the failover marker, in-session on the same selection. The user row is
    reused. The timeline gets one notice per attempt: "{provider} rate-limited the request. Retrying
@@ -61,8 +69,10 @@ retried, although a request-rate limit of this kind usually clears within second
    a capacity failure, which the retry and the fallback matrix then handle after that one request.
    The table is in memory only: a restart forgets it, which costs one failed request.
 7. **One loop per thread.** A retried run that fails for another reason (auth, validation, Stop)
-   ends the loop. A retried run that is rate-limited again continues the schedule. The fallback
-   matrix is the exit from the schedule, never a second loop over the same failure.
+   ends the loop. A retried run that is rate-limited again continues the schedule. A retried run that
+   meets a usage limit recovery owns (decision 4) ends the schedule with a closing notice, and
+   recovery resumes the thread at the reset. The fallback matrix is the exit from the schedule,
+   never a second loop over the same failure.
 8. **Stop cancels.** A pending retry is a scheduled dispatch. Stop on the thread cancels it: the
    dispatch checks, as the failover does, that its source run is still the thread's latest and was
    not interrupted.
@@ -92,10 +102,12 @@ section says so in one sentence, so a reader can find both halves of the story.
   `ServerSettings` and its patch.
 - **Pure policy.** A new `apps/server/src/orchestration-v2/TurnRetryPolicy.ts`: `retryDelay(attempt)`
   with jitter, `retryPlan(failure, settings, now)` returning the schedule, one scheduled retry at a
-  reset, or nothing, and `isRateLimitFailure(terminal)` for ACP text. No Effect, no I/O.
+  reset, or nothing, `isRateLimitFailure(terminal)` for ACP text, and `isRecoveryOwnedUsageLimit`
+  deciding decision 4's ownership. No Effect, no I/O.
 - **The service.** The hook the fallback matrix already has, `TurnFailoverService.afterRootRun`,
-  tries a retry first and the fallback matrix second. A small in-memory `ProviderCooldown`
-  reference holds the cooling times per instance. Dispatch delays the durable outbox start until T,
+  stands down for a failure recovery owns (decision 4), then tries a retry and the fallback matrix
+  second. A small in-memory `ProviderCooldown` reference holds the cooling times per instance.
+  Dispatch delays the durable outbox start until T,
   never the thread's command lock: Stop must remain responsive. The provider-start worker rechecks
   the cooldown so extensions and queued starts respect it too, within the original wait budget.
 - **Adapters.** The ACP registry adapter's error mapping gains decision 10. The Codex adapter's
@@ -105,13 +117,16 @@ section says so in one sentence, so a reader can find both halves of the story.
 ## Tests
 
 - `TurnRetryPolicy.test.ts` under TestClock: the schedule and its cap, the budget, jitter staying
-  inside its bounds, a reset within and beyond the budget, the ACP classification, and "not a
-  capacity failure".
+  inside its bounds, a reset within and beyond the budget, the ACP classification, "not a capacity
+  failure", and which usage limits recovery owns (decision 4).
 - In the fallback matrix's integration harness, one case each: 429 then success gives one user row
-  and N notices; a reset within the budget gives one retry at the reset; the budget exceeded fails
-  over; with no chain the failure stands with the last error; work produced means no retry; Stop
-  during the wait means no retry; a second thread on the same instance is held, then runs once; a
-  retried run that fails for another reason ends the loop; `rateLimitRetries: 0` retries nothing.
+  and N notices; a reset within the budget gives one retry at the reset with recovery off, and with
+  recovery on the sweep alone acts, for a reset within the budget and one beyond it, with no retry
+  and no failover; a retried run that meets a usage limit recovery owns ends the schedule; the
+  budget exceeded fails over; with no chain the failure stands with the last error; work produced
+  means no retry; Stop during the wait means no retry; a second thread on the same instance is
+  held, then runs once; a retried run that fails for another reason ends the loop;
+  `rateLimitRetries: 0` retries nothing.
 - Text generation: two attempts, then a logged failure, with no retry on a non-rate-limit error.
 
 ## Stages

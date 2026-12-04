@@ -54,6 +54,10 @@ export function retryDelayMs(attempt: number, random: () => number): number {
   return Math.floor(delay / 2 + random() * (delay / 2));
 }
 
+const retryBudgetEndMs = (
+  input: Pick<RetryPlanInput, "firstFailureAt" | "rateLimitMaxWaitSeconds">,
+): number => DateTime.toEpochMillis(input.firstFailureAt) + input.rateLimitMaxWaitSeconds * 1_000;
+
 export function retryPlan(input: RetryPlanInput): TurnRetryPlan | undefined {
   if (!isRateLimitFailure(input.terminal) || input.rateLimitRetries === 0) return undefined;
 
@@ -62,8 +66,7 @@ export function retryPlan(input: RetryPlanInput): TurnRetryPlan | undefined {
   if (attempt > maxAttempts) return undefined;
 
   const nowMs = DateTime.toEpochMillis(input.now);
-  const budgetEndMs =
-    DateTime.toEpochMillis(input.firstFailureAt) + input.rateLimitMaxWaitSeconds * 1_000;
+  const budgetEndMs = retryBudgetEndMs(input);
   const resetMs = input.terminal.failure?.resetAt
     ? Date.parse(input.terminal.failure.resetAt)
     : NaN;
@@ -94,6 +97,24 @@ export function retryPlan(input: RetryPlanInput): TurnRetryPlan | undefined {
 
 export function isRateLimitFailure(terminal: ProviderTerminalEvent): boolean {
   return isCapacityFailure(terminal);
+}
+
+/**
+ * Whether usage-limit recovery owns a failed turn, so the retry and the fallback matrix both stand
+ * down (bd/specs/rate-limit-backoff.md, decision 4): a usage limit whose reset is still ahead and
+ * within the retry budget, when the user's recovery settings would arm it.
+ */
+export function isRecoveryOwnedUsageLimit(
+  input: Pick<RetryPlanInput, "terminal" | "firstFailureAt" | "now" | "rateLimitMaxWaitSeconds"> & {
+    readonly settings: Pick<ServerSettings, "autoResumeLimitedThreads" | "snoozeLimitedThreads">;
+  },
+): boolean {
+  const { terminal, settings } = input;
+  if (terminal.status !== "failed" || terminal.failure?.class !== "usage_limit") return false;
+  if (!settings.autoResumeLimitedThreads && !settings.snoozeLimitedThreads) return false;
+  if (terminal.failure.resetAt == null) return false;
+  const resetMs = Date.parse(terminal.failure.resetAt);
+  return resetMs > DateTime.toEpochMillis(input.now) && resetMs <= retryBudgetEndMs(input);
 }
 
 export { classifyRateLimitMessage } from "@t3tools/provider-core/server/failure";
