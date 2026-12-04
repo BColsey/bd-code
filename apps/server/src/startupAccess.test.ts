@@ -199,24 +199,24 @@ describe("closeNonPrivateNetworkConnections", () => {
 describe("issueHeadlessServeAccessInfo", () => {
   const layerServer = (e2eeMode: "off" | "prefer") =>
     Layer.mergeAll(
-      Layer.mock(ServerConfig.ServerConfig)({
-        host: "127.0.0.1",
-        port: 3773,
-        mtlsEnabled: false,
-        tlsCertPath: undefined,
-        tlsKeyPath: undefined,
-        tlsCaPath: undefined,
-      }),
+      Layer.succeed(
+        ServerConfig.ServerConfig,
+        // Only the listening fields are read; the rest of the config never is.
+        { host: "127.0.0.1", port: 3773 } as unknown as ServerConfig.ServerConfig["Service"],
+      ),
       Layer.succeed(HostProcess.Platform, "linux"),
-      Layer.mock(HttpServer.HttpServer)({
-        address: { address: "127.0.0.1", family: "IPv4", port: 3773 },
-      }),
+      Layer.succeed(
+        HttpServer.HttpServer,
+        HttpServer.HttpServer.of({
+          address: { address: "127.0.0.1", family: "IPv4", port: 3773 } as never,
+        } as unknown as HttpServer.HttpServer["Service"]),
+      ),
       Layer.mock(EnvironmentAuth.EnvironmentAuth)({
         issueStartupPairingCredential: () =>
           Effect.map(DateTime.now, (now) => ({
             id: "startup-link",
             credential: "STARTUPTOKEN0",
-            expiresAt: DateTime.add(now, "minutes"),
+            expiresAt: DateTime.add(now, { minutes: 5 }),
           })) as never,
       }),
       Layer.mock(ServerSettings.ServerSettingsService)({
