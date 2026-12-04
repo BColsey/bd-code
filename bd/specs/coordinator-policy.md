@@ -123,7 +123,7 @@ The exact wording is in `bd/coordinator-policy/messages.ts`. Two `mcp-tool-use` 
 
 ## Fit with the delegation queue (ADR 0008)
 
-This branch is rebased onto `feat/delegation-queues` (`6cbe328ae5`), so it merges after it.
+This branch is merged with `bd/release-1`, which carries the queue (`6cbe328ae5` and earlier).
 
 The queue is opt-in and only affects `delegate_task` from a thread. It queues a child past a concurrency limit, and it refuses a child past a lifetime budget per kind. This policy is always on, refuses rather than queues, covers every tool that starts a thread and every outside sign-in, and uses hourly and daily windows.
 
@@ -161,8 +161,8 @@ The queue is opt-in and only affects `delegate_task` from a thread. It queues a 
   - After a restart (the layers rebuilt on the same file), the active and hourly counters and the pending approval persist, and the approval given after the restart lets the merge run.
   - Only `ws.ts` imports `coordinatorApprovalRpc.ts`.
 - **The agent cannot approve** (`EnvironmentAuth.test.ts`, `RpcAuthorization.test.ts`): a full-access outside sign-in, which holds `source-control:write`, is refused by `authenticateHttpRequest`, so it can mint no WebSocket ticket; and `bd.coordinator.decideMerge` is declared to need `source-control:write`, `bd.coordinator.threadStatus` to read.
-- **Migrations**: `Sqlite.test.ts` now takes the second-highest migration id rather than the highest minus one, because 139 to 141 are not used yet.
+- **Migrations**: `Sqlite.test.ts` takes the second-highest migration id in the manifest rather than the highest minus one, because ids 139 and 141 are not in it.
 
 ## Migration id
 
-Migration 142 is self-contained and idempotent (`CREATE ... IF NOT EXISTS`). Ids 139 to 141 are left free, because the brief for this workstream set 142. The migrator refuses a database whose history skips a known id, so a workstream that adds 139, 140 or 141 must merge before this one reaches users.
+Migration 142 is self-contained and idempotent (`CREATE ... IF NOT EXISTS`). On `bd/release-1` the manifest reads 138, 140 (board), 142 (this) and 143 (push devices); 139 and 141 are not in it. The migrator refuses a database whose recorded history lacks a manifest id at or below its latest one, so a workstream that adds 139 or 141 must merge before this build reaches users.
