@@ -610,10 +610,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         const refused = yield* serverAuth
           .authenticateHttpRequest(makeBearerRequest(hermes.token))
           .pipe(Effect.flip);
-        expect(refused._tag).toBe("ServerAuthInvalidCredentialError");
-        expect(refused.diagnostic).toBe(
-          "MCP client sessions are only accepted by the MCP endpoint.",
-        );
+        expect(refused).toMatchObject({
+          _tag: "ServerAuthInvalidCredentialError",
+          diagnostic: "MCP client sessions are only accepted by the MCP endpoint.",
+        });
       }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
     );
 
