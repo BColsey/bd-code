@@ -471,5 +471,9 @@ Done:
 - `M3PluginHttpRequest.readBytes` is typed `Uint8Array<ArrayBuffer>` (one line in `m3/`), so the
   host type-checks under the web app's DOM types as well as Node's.
 
-Next, in order: `window.BDPlugin`; sample plugin and integration test; `docs/user/plugins.md`;
-translations; spec rewrite of what H2 settled.
+- `window.BDPlugin` is the version 1 SDK's second name (one line in `m3/plugin-host/sdk`, kept by
+  `scripts/check-fork-invariants.sh`, tested in `bd/plugin-host/sdk.test.ts`). The host does not put
+  the SDK into version 2 documents: a panel embeds its own client, as compiled panels do.
+
+Next, in order: sample plugin and integration test; `docs/user/plugins.md`; translations; spec
+rewrite of what H2 settled.
