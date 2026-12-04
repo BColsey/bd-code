@@ -102,14 +102,12 @@ The thread header shows a "Started by <name>" badge, and the sidebar shows the s
 
 ## Skill check
 
-The server compares two files when the app reads a thread's coordinator status:
+The server compares two texts when the app reads a thread's coordinator status:
 
 - the installed `<hermesProfilePath>/skills/bd-coordinator/SKILL.md`;
-- our copy, `bd/hermes/skills/bd-coordinator/SKILL.md`.
+- the reviewed copy, `bd/hermes/skills/bd-coordinator/SKILL.md`, bundled into the server build as `bd/hermes/skillSnapshot.json` (`node bd/hermes/snapshot.ts` writes it; `--check` is in the guard script and a test).
 
-It runs for a coordinator thread, and for threads an outside sign-in started, which is where seat B shows up in the app. The thread header warns when the installed copy is missing, differs, or cannot be compared.
-
-A packaged server does not ship `bd/`. It cannot find our copy, so it warns that it cannot compare. Comparing there needs the skill bundled into the server build, which is not done yet. The skill file belongs to workstream I2. Tests use temporary folders and never the real `~/.hermes`.
+It runs for a coordinator thread, and for threads an outside sign-in started, which is where seat B shows up in the app. The thread header warns when the installed copy is missing or differs. A packaged server does not ship `bd/`, so it reads the bundled copy; before I2 it had nothing to compare with and always warned. `unverifiable` stays in the contract for a server with no copy, which this build never reports. Tests use temporary folders and never the real `~/.hermes`. The skill, the kit that installs it and the Hermes facts behind both are in [hermes-coordinator.md](hermes-coordinator.md).
 
 ## Refusal error
 

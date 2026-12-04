@@ -15,6 +15,9 @@ required=(
   apps/server/src/cli/import.ts
   bd/specs/trace.md
   bd/trace/records.ts
+  bd/hermes/skills/bd-coordinator/SKILL.md
+  bd/hermes/skillSnapshot.json
+  bd/hermes/setup/main.ts
   packages/bd-otel/package.json
   packages/shared/src/appLinkSchemes.ts
   packages/provider-omp
@@ -37,6 +40,13 @@ fi
 # brings its own art back, or a hand edit, leaves a file the generator would not write; it names them.
 if ! node bd/brand/generate.mjs --check; then
   echo "Brand assets differ from bd/brand. Run: node bd/brand/generate.mjs"; bad=1
+fi
+
+# The server compares a coordinator's installed skill with the copy bundled into its build
+# (bd/specs/hermes-coordinator.md). That copy is generated from the reviewed file; a hand edit to
+# either leaves them out of step.
+if ! node bd/hermes/snapshot.ts --check > /dev/null 2>&1; then
+  echo "Skill snapshot out of date with bd/hermes/skills/bd-coordinator/SKILL.md. Run: node bd/hermes/snapshot.ts"; bad=1
 fi
 
 # Upstream's name is allowed in factual comments and attribution, never in copy a user reads.

@@ -25,7 +25,7 @@ import {
   mergeWaitMessage,
   refusalMessage,
 } from "@bdcode/kit/coordinator-policy/messages";
-import { checkSkill, ourSkillUrl } from "@bdcode/kit/hermes/skillCheck";
+import { checkSkill } from "@bdcode/kit/hermes/skillCheck";
 import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -426,7 +426,7 @@ const make = Effect.gen(function* () {
       const skill =
         profile === "" || !showsSkill
           ? null
-          : yield* checkSkill(profile, yield* path.fromFileUrl(ourSkillUrl)).pipe(
+          : yield* checkSkill(profile).pipe(
               Effect.provideService(FileSystem.FileSystem, fileSystem),
               Effect.provideService(Path.Path, path),
             );
