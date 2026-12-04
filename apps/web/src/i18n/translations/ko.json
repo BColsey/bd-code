@@ -786,6 +786,7 @@
   "4731d4616735186c": "{count, plural, other {서브에이전트 {count}개 시작함}}",
   "885110d4e416d2cd": "{count, plural, other {서브에이전트 {count}개 실행함}}",
   "6b785358f5d62f75": "{count}개 작업 중",
+  "5e729fc4c34f2821": "{count}개 대기열에 있음",
   "5af3bd99008c10b8": "{count}개 완료",
   "3098c20a7dc58f99": "{count}개 실패",
   "dfae80f38f7a8705": "{count}개 중지됨",

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { subagentCardDetail, subagentDetailPreview } from "./subagentDisplay.js";
+import {
+  subagentCardDetail,
+  subagentDetailPreview,
+  summarizeSubagentStatuses,
+} from "./subagentDisplay.js";
 
 describe("subagentDetailPreview", () => {
   it("prefers progress for live work and results for settled work", () => {
@@ -48,5 +52,14 @@ describe("subagentCardDetail", () => {
     ["[report](outputs/report\\(final.md)", "report"],
   ])("strips image and link markup from %s", (detail, expected) => {
     expect(subagentCardDetail(detail)).toBe(expected);
+  });
+});
+
+describe("summarizeSubagentStatuses", () => {
+  it("counts a pending agent as queued, not working", () => {
+    expect(
+      summarizeSubagentStatuses(["pending", "running", "waiting", "completed", "failed", "idle"]),
+    ).toBe("2 working · 1 queued · 1 done · 1 failed · 1 idle");
+    expect(summarizeSubagentStatuses(["pending", "pending"])).toBe("2 queued");
   });
 });

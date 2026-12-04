@@ -786,6 +786,7 @@
   "4731d4616735186c": "{count, plural, one {Startade {count} subagent} other {Startade {count} subagenter}}",
   "885110d4e416d2cd": "{count, plural, one {Körde {count} subagent} other {Körde {count} subagenter}}",
   "6b785358f5d62f75": "{count} arbetar",
+  "5e729fc4c34f2821": "{count} i kö",
   "5af3bd99008c10b8": "{count} klara",
   "3098c20a7dc58f99": "{count} misslyckades",
   "dfae80f38f7a8705": "{count} stoppade",

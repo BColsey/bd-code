@@ -786,6 +786,7 @@
   "4731d4616735186c": "{count, plural, one {{count} subagente iniciado} other {{count} subagentes iniciados}}",
   "885110d4e416d2cd": "{count, plural, one {{count} subagente executado} other {{count} subagentes executados}}",
   "6b785358f5d62f75": "{count} trabalhando",
+  "5e729fc4c34f2821": "{count} na fila",
   "5af3bd99008c10b8": "{count} concluídos",
   "3098c20a7dc58f99": "{count} com falha",
   "dfae80f38f7a8705": "{count} parados",

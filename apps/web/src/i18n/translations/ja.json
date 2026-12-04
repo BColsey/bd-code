@@ -786,6 +786,7 @@
   "4731d4616735186c": "{count, plural, other {{count} 個のサブエージェントを開始しました}}",
   "885110d4e416d2cd": "{count, plural, other {{count} 個のサブエージェントを実行しました}}",
   "6b785358f5d62f75": "{count} 件作業中",
+  "5e729fc4c34f2821": "{count} 件キュー内",
   "5af3bd99008c10b8": "{count} 件完了",
   "3098c20a7dc58f99": "{count} 件失敗",
   "dfae80f38f7a8705": "{count} 件停止",

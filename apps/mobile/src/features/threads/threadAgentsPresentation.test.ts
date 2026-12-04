@@ -87,7 +87,11 @@ describe("resolveSubagentRowPresentation", () => {
     const row = resolveSubagentRowPresentation({ ...base, status: "pending" });
 
     expect(row.detail).toBeNull();
-    expect(row.statusLabel).toBe("Working");
+    // A pending agent waits for its run or an admission slot; it has not started working.
+    expect(row.statusLabel).toBe("Queued");
+    expect(resolveSubagentRowPresentation({ ...base, status: "running" }).statusLabel).toBe(
+      "Working",
+    );
   });
 
   it("bounds long result previews without dropping the agent's status", () => {

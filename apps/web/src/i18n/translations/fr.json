@@ -786,6 +786,7 @@
   "4731d4616735186c": "{count, plural, one {{count} sous-agent lancé} other {{count} sous-agents lancés}}",
   "885110d4e416d2cd": "{count, plural, one {{count} sous-agent exécuté} other {{count} sous-agents exécutés}}",
   "6b785358f5d62f75": "{count} en cours",
+  "5e729fc4c34f2821": "{count} en file d’attente",
   "5af3bd99008c10b8": "{count} terminé(s)",
   "3098c20a7dc58f99": "{count} en échec",
   "dfae80f38f7a8705": "{count} arrêté(s)",

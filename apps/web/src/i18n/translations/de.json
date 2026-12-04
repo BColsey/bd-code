@@ -786,6 +786,7 @@
   "4731d4616735186c": "{count, plural, one {{count} Subagent gestartet} other {{count} Subagenten gestartet}}",
   "885110d4e416d2cd": "{count, plural, one {{count} Subagent ausgeführt} other {{count} Subagenten ausgeführt}}",
   "6b785358f5d62f75": "{count} arbeiten",
+  "5e729fc4c34f2821": "{count} eingereiht",
   "5af3bd99008c10b8": "{count} fertig",
   "3098c20a7dc58f99": "{count} fehlgeschlagen",
   "dfae80f38f7a8705": "{count} gestoppt",

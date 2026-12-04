@@ -786,6 +786,7 @@
   "4731d4616735186c": "{count, plural, one {Kicked off {count} subagent} other {Kicked off {count} subagents}}",
   "885110d4e416d2cd": "{count, plural, one {Ran {count} subagent} other {Ran {count} subagents}}",
   "6b785358f5d62f75": "{count} working",
+  "5e729fc4c34f2821": "{count} queued",
   "5af3bd99008c10b8": "{count} done",
   "3098c20a7dc58f99": "{count} failed",
   "dfae80f38f7a8705": "{count} stopped",
