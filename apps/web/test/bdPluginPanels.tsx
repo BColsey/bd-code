@@ -49,7 +49,7 @@ export async function startFixture(routedOrigins: ReadonlyArray<string> = []) {
 
 export type Fixture = Awaited<ReturnType<typeof startFixture>>;
 
-const stubOperations = (): BridgeOperations => ({
+export const stubOperations = (): BridgeOperations => ({
   context: vi.fn(() => ({ projectId: null, threadId: null })),
   theme: vi.fn(() => ({ mode: "light", variables: {} })),
   injectPrompt: vi.fn(async () => ({ placed: true })),

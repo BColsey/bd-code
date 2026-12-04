@@ -481,4 +481,8 @@ Done:
   clicks inside each panel through Playwright, and checks each command reached the bridge and that
   the sample shows `thread:selected`. Operations are stubs there; the running-app pass covers them.
 
+- Version 1 on the client, `fullTrust.browser.test.tsx`: the consent dialog shows the full-trust
+  warning for a version 1 package, and once installed its page loads from `/api/m3-plugins/static`
+  in the app's origin with M3's sandbox, not through the jail.
+
 Next, in order: `docs/user/plugins.md`; translations; spec rewrite of what H2 settled.

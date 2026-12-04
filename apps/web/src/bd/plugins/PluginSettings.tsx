@@ -416,7 +416,7 @@ function SourceLine({ plugin }: { readonly plugin: BdPluginRecord }) {
 }
 
 /** The consent screen: what the user agrees to, from `prepare`, sent back as its digest. */
-function ConsentDialog({
+export function ConsentDialog({
   prepared,
   onClose,
 }: {
