@@ -836,6 +836,7 @@ export function IssuesPage() {
             onAddFiles={() => undefined}
             onAddPullRequest={() => undefined}
             onAddPullRequests={() => undefined}
+            onAddChecklist={() => undefined}
             onAddDevice={() => undefined}
             browserAvailable={false}
             terminalAvailable={false}
@@ -843,6 +844,7 @@ export function IssuesPage() {
             filesAvailable={false}
             pullRequestAvailable={false}
             pullRequestsAvailable={false}
+            checklistAvailable={false}
             deviceAvailable={false}
           >
             <PullRequestMarkdownPanelContext value={rightPanelRef}>

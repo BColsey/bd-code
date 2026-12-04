@@ -800,6 +800,51 @@ export function summarizeT3ToolCalls(
       }
       break;
     }
+    case "board-post": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg(
+              "{count, plural, one {Posted {count} message to the board} other {Posted {count} messages to the board}}",
+              { count },
+            ),
+          )
+        : resolve(
+            msg(
+              "{count, plural, one {Tried to post {count} message to the board} other {Tried to post {count} messages to the board}}",
+              { count },
+            ),
+          );
+      break;
+    }
+    case "board-read": {
+      const count = selected.length;
+      label = done
+        ? count === 1
+          ? resolve(msg("Read the board"))
+          : resolve(
+              msg(
+                "{count, plural, one {Read the board {count} time} other {Read the board {count} times}}",
+                { count },
+              ),
+            )
+        : resolve(msg("Tried to read the board"));
+      break;
+    }
+    case "board-channels": {
+      const count = selected.length;
+      label = done
+        ? count === 1
+          ? resolve(msg("Listed board channels"))
+          : resolve(
+              msg(
+                "{count, plural, one {Listed board channels {count} time} other {Listed board channels {count} times}}",
+                { count },
+              ),
+            )
+        : resolve(msg("Tried to list board channels"));
+      break;
+    }
     case "html-preview": {
       const count = selected.length;
       label = done
