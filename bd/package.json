@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     "./rebrand/identity": "./rebrand/identity.ts",
+    "./push/alertPolicy": "./push/alertPolicy.ts",
     "./push/apns": "./push/apns.ts",
+    "./push/credentials": "./push/credentials.ts",
     "./push/devices": "./push/devices.ts",
     "./push/fcm": "./push/fcm.ts",
     "./push/payload": "./push/payload.ts",
