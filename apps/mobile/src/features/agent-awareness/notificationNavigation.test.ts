@@ -155,6 +155,34 @@ describe("routeAgentNotificationResponseOnce", () => {
     expect(handledResponseIds.has("notification-1")).toBe(true);
   });
 
+  it("opens nothing for an environment this phone does not know, and does not leave the response pending", () => {
+    const handledResponseIds = new Set<string>();
+    const navigate = vi.fn();
+    const response = responseWithData(
+      { deepLink: "/threads/env%201/thread" },
+      "notification-unknown",
+    );
+
+    routeAgentNotificationResponseOnce({
+      handledResponseIds,
+      response,
+      navigate,
+      isEnvironmentKnown: (environmentId) => environmentId !== "env 1",
+    });
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(handledResponseIds.has("notification-unknown")).toBe(true);
+
+    // A known environment opens its thread as before.
+    routeAgentNotificationResponseOnce({
+      handledResponseIds: new Set<string>(),
+      response: responseWithData({ deepLink: "/threads/env-2/thread" }, "notification-known"),
+      navigate,
+      isEnvironmentKnown: (environmentId) => environmentId === "env-2",
+    });
+    expect(navigate).toHaveBeenCalledWith("/threads/env-2/thread");
+  });
+
   it("does not navigate twice when the initial and listener responses refer to one notification", () => {
     const handledResponseIds = new Set<string>();
     const navigations: Array<string> = [];

@@ -103,16 +103,29 @@ export function routeAgentNotificationResponseOnce(input: {
   readonly handledResponseIds: Set<string>;
   readonly response: unknown;
   readonly navigate: (deepLink: string) => void;
+  /**
+   * Whether a notification naming this environment may open a thread here. One that names an
+   * environment this phone does not know opens nothing, whoever sent it.
+   */
+  readonly isEnvironmentKnown?: (environmentId: string) => boolean;
 }): void {
   const responseId = identifierFromNotificationResponse(input.response);
   if (responseId && input.handledResponseIds.has(responseId)) {
     return;
   }
   const deepLink = extractAgentNotificationDeepLink(input.response);
-  if (deepLink) {
+  if (
+    deepLink &&
+    (input.isEnvironmentKnown === undefined || input.isEnvironmentKnown(environmentIdOf(deepLink)))
+  ) {
     input.navigate(deepLink);
   }
   if (responseId) {
     input.handledResponseIds.add(responseId);
   }
+}
+
+/** The environment of a thread deep link this module produced, decoded. */
+function environmentIdOf(deepLink: string): string {
+  return decodeURIComponent(deepLink.split("/")[2] ?? "");
 }

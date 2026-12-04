@@ -705,8 +705,11 @@ describe("EnvironmentRegistry", () => {
         run: (environmentId) =>
           Effect.gen(function* () {
             // The session is still open here: a request would reach the server.
-            yield* currentSession();
-            yield* Ref.update(goodbyes, (ids) => [...ids, environmentId]);
+            const session = yield* Effect.exit(currentSession());
+            yield* Ref.update(goodbyes, (ids) => [
+              ...ids,
+              `${environmentId}:${Exit.isSuccess(session) ? "live" : "gone"}`,
+            ]);
           }),
       });
       yield* Effect.gen(function* () {
@@ -718,7 +721,7 @@ describe("EnvironmentRegistry", () => {
           (state) => state.phase === "connected",
         );
         yield* registry.remove(TARGET.environmentId);
-        expect(yield* Ref.get(goodbyes)).toEqual([TARGET.environmentId]);
+        expect(yield* Ref.get(goodbyes)).toEqual([`${TARGET.environmentId}:live`]);
         expect((yield* SubscriptionRef.get(registry.entries)).has(TARGET.environmentId)).toBe(
           false,
         );
