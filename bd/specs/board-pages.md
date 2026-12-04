@@ -94,8 +94,9 @@ oldest. When live posts have pushed it out, the history is dropped (never shown 
 ## Services page
 
 Four rows, each a link: Board (`/board`), Usage (`/usage`), Pull requests (`/pull-requests`,
-disabled with a reason when the server does not support them) and Scheduled tasks
-(`/settings/scheduled-tasks`). Each row: name, one sentence, the environment it opens on.
+shown without a link, with the reason, when the server does not support them) and Scheduled
+tasks (`/settings/scheduled-tasks`). Each row: name and one sentence. The sidebar's utility row
+gains a **Services** item beside Settings.
 
 ## Command palette
 
@@ -134,13 +135,14 @@ messages to the board", "Read the board", "Listed board channels", and the "Trie
   post newest-first through the real RPC subscription machinery; the live cap drops the oldest with
   `hasMore`; older pages append behind the live list, are dropped when no longer contiguous, and
   are bounded.
-- `apps/web/src/components/board/BoardPage.browser.test.tsx`: with data (statistics, bars,
-  tables, feed); empty; error with retry; no permission; a live post appearing; the channel
-  filter; paging; a worker row opening its thread; hostile text (markup, a link, an image tag)
-  rendered as literal characters with no element produced; a new post re-renders the feed only.
+- `apps/web/src/components/board/BoardPage.browser.test.tsx`: with data (statistics, fourteen
+  static bars, tables, feed); empty; error with retry; no permission; a live post appearing
+  without the statistics rendering again; the channel filter from the address and from a channel
+  row by keyboard; paging and a failed page; a worker row opening its thread; hostile text
+  (markup, a link, an image tag) rendered as one literal text node with no element produced.
 - `apps/web/src/components/services/ServicesPage.browser.test.tsx`: the four rows and their navigation.
-- `apps/web/src/components/board/boardPaletteActions.browser.test.tsx`: the actions navigate and
-  open the tab.
+- `apps/web/src/components/board/boardPaletteActions.test.tsx` (unit): the actions navigate and
+  open the tab, and none is offered without an active thread.
 - `apps/web/src/components/chat/ChecklistPanel.browser.test.tsx`: steps with their states, none,
   and a step completing live. `checklist.logic.test.ts`: the selection rule.
 - `packages/shared/src/t3McpToolPresentation.test.ts` and
