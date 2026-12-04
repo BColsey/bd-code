@@ -5,6 +5,7 @@ import {
   type ModelSelection,
   type NodeId,
   type OrchestrationV2AppThread,
+  type OrchestrationV2DomainEvent,
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadLaunchWorkspaceStrategy,
   type ThreadId,
@@ -12,7 +13,10 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
-import type { ProjectionRecordFilter } from "../orchestration-v2/ProjectionStore.ts";
+import type {
+  ProjectionRecordFilter,
+  ProjectionStoreV2Shape,
+} from "../orchestration-v2/ProjectionStore.ts";
 import type { RuntimePolicyV2Shape } from "../orchestration-v2/RuntimePolicy.ts";
 import { delegationBlocker } from "./delegationPolicy.ts";
 
@@ -149,4 +153,49 @@ export const nextAdmission = Effect.fn("bd.nextAdmission")(function* <E1, E2>(in
     delegation: { ...delegation, state: blocker === undefined ? "admitted" : "queued" },
     updatedAt: yield* DateTime.now,
   } satisfies OrchestrationV2Subagent;
+});
+
+// The task's node and turn item on its coordinator carry its status, as a child run's updates
+// keep them; an admission moves them with the task so a client reading the item sees the queue.
+export const admissionMirrors = Effect.fn("bd.admissionMirrors")(function* (
+  store: Pick<ProjectionStoreV2Shape, "getThreadRecords">,
+  task: OrchestrationV2Subagent,
+) {
+  const parent = yield* store.getThreadRecords(task.threadId, ["nodes", "turnItems"], {
+    nodeIds: [task.id],
+    turnItemNodeIds: [task.id],
+    turnItemTypes: ["subagent"],
+  });
+  const scope = {
+    threadId: parent.thread.id,
+    ...(task.runId === null ? {} : { runId: task.runId }),
+    nodeId: task.id,
+    driver: task.driver,
+    providerInstanceId: task.providerInstanceId,
+    occurredAt: task.updatedAt,
+  };
+  const node = parent.nodes.find((row) => row.id === task.id);
+  const item = parent.turnItems.find(
+    (row) => row.type === "subagent" && row.subagentId === task.id,
+  );
+  return [
+    ...(node === undefined
+      ? []
+      : [
+          {
+            ...scope,
+            type: "node.updated" as const,
+            payload: { ...node, status: task.status },
+          },
+        ]),
+    ...(item === undefined
+      ? []
+      : [
+          {
+            ...scope,
+            type: "turn-item.updated" as const,
+            payload: { ...item, status: task.status, updatedAt: task.updatedAt },
+          },
+        ]),
+  ] satisfies ReadonlyArray<Omit<OrchestrationV2DomainEvent, "id">>;
 });

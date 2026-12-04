@@ -4,6 +4,7 @@ import {
   CommandId,
   DEFAULT_SERVER_SETTINGS,
   MessageId,
+  NodeId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -193,6 +194,20 @@ const harness = Effect.fn("DelegationQueueTest.harness")(function* (
           ),
         ),
       );
+  // What the coordinator's conversation shows for a task: its node and turn item.
+  const taskItem = (taskId: NodeId) =>
+    engine
+      .getThreadRecords(owner, ["nodes", "turnItems"], {
+        nodeIds: [taskId],
+        turnItemNodeIds: [taskId],
+        turnItemTypes: ["subagent"],
+      })
+      .pipe(
+        Effect.map((parent) => ({
+          node: parent.nodes[0]!.status,
+          item: parent.turnItems[0]!.status,
+        })),
+      );
   return {
     cwd,
     engine,
@@ -204,6 +219,7 @@ const harness = Effect.fn("DelegationQueueTest.harness")(function* (
     makeQueue,
     makeRecovery,
     tasksNamed,
+    taskItem,
     admitted,
   };
 });
@@ -228,6 +244,8 @@ it.effect("admits within each coordinator's limits and prepares only admitted ta
     assert.equal(queued.length, 2);
     assert.isTrue(queued.every((task) => task.delegation?.state === "queued"));
     assert.isTrue(queued.every((task) => task.status === "pending"));
+    // The coordinator's own task card reads queued, not running, until admission.
+    assert.deepEqual(yield* h.taskItem(queued[0]!.id), { node: "pending", item: "pending" });
     const first = queued[0]!;
     const firstChild = yield* h.engine.getThreadProjection(first.childThreadId!);
     assert.equal(firstChild.runs[0]?.status, "preparing");
@@ -247,10 +265,12 @@ it.effect("admits within each coordinator's limits and prepares only admitted ta
     const admitted = yield* h.admitted("assessment");
     assert.equal(admitted.length, 1);
     assert.equal(admitted[0]!.status, "running");
+    assert.deepEqual(yield* h.taskItem(admitted[0]!.id), { node: "running", item: "running" });
     const waiting = (yield* h.store.listDelegationQueue()).find(
       (task) => task.delegation?.state === "queued",
     )!;
     assert.include(waiting.progress!, "1/1");
+    assert.deepEqual(yield* h.taskItem(waiting.id), { node: "pending", item: "pending" });
     assert.deepEqual([...new Set(h.prepared)], [admitted[0]!.childThreadId]);
     const waitingChild = yield* h.engine.getThreadProjection(waiting.childThreadId!);
     assert.equal(waitingChild.runs[0]?.status, "preparing");

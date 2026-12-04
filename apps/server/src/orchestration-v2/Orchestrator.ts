@@ -16,6 +16,7 @@ import {
 import { threadIssueKeysEqual } from "@t3tools/contracts";
 import { delegationRequestProblem, queuedWorkspaceStrategy } from "../bd/delegationPolicy.ts";
 import {
+  admissionMirrors,
   childDelegation,
   isDelegationSettled,
   nextAdmission,
@@ -10392,7 +10393,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         parentNodeId: command.parentNodeId,
         rootNodeId: parentRun.rootNodeId,
         kind: "subagent",
-        status: "running",
+        status: task.status,
         countsForRun: false,
         providerThreadId: null,
         providerTurnId: null,
@@ -10413,7 +10414,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         nativeItemRef: null,
         parentItemId: null,
         ordinal: yield* nextTurnItemOrdinal(parentProjection),
-        status: "running",
+        status: task.status,
         title: command.title ?? taskTitle,
         startedAt: now,
         completedAt: null,
@@ -16565,17 +16566,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           parentThreadId: command.parentThreadId,
           taskId: command.taskId,
         }).pipe(mapDispatchError(command));
-        if (admitted !== undefined)
-          yield* emit(
-            events,
-            command,
-          )({
+        if (admitted !== undefined) {
+          const emitEvent = emit(events, command);
+          yield* emitEvent({
             type: "subagent.updated",
             threadId: admitted.threadId,
             nodeId: admitted.id,
             occurredAt: admitted.updatedAt,
             payload: admitted,
           });
+          for (const event of yield* admissionMirrors(projectionStore, admitted).pipe(
+            mapDispatchError(command),
+          ))
+            yield* emitEvent(event);
+        }
         break;
       }
       case "delegated_task.request":
