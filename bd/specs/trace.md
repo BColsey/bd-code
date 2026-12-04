@@ -28,11 +28,15 @@ Nothing here sends anything off the machine unless the user typed a receiver add
   - `export --out FILE`: every record of every rotated file, oldest first, into one file the user
     can share. Default name `bdcode-trace-<timestamp>.ndjson` in the working directory.
     All three take `--base-dir` like the other commands.
-- **Export.** `packages/bd-otel` (`@bdcode/otel`): `parseReceiver`, `toOtlpTraces`, and
+- **Export.** `packages/bd-otel` (`@bdcode/otel`): `parseReceiver`, `toOtlpTraces`,
   `makeTraceExport`, which batches span records and posts OTLP/JSON through Effect's `HttpClient`
-  and `OtlpExporter` (five-second interval, flush on close). It has no endpoint, no header and no
-  environment variable of its own: the caller passes the receiver or builds nothing. The server
-  wires it in `apps/server/src/bd/trace.ts`, which follows the setting while the server runs.
+  and `OtlpExporter` (five-second interval, 256 spans a batch, flush on close), and
+  `followReceiver`, which builds an export exactly while the setting is an http(s) URL and
+  flushes and releases it when the setting is cleared or changed. It has no endpoint, no header
+  and no environment variable of its own: the caller passes the receiver or builds nothing. The
+  server wires it in `apps/server/src/bd/trace.ts`: `layerTrace()` is provided to the server's
+  layers by one line in `server.ts`, and follows `ServerSettingsService` while the server runs.
+  Log lines and lifecycle records stay local; only span records leave.
 - **Indicator.** While a receiver is set, the sidebar header of the web and desktop app shows a
   badge, **Trace export on**, with the receiver's host in its tooltip and a link to the setting.
 - **Setting UI.** Settings → Diagnostics, section **Trace export**: the local log's path, the
@@ -48,12 +52,12 @@ Nothing here sends anything off the machine unless the user typed a receiver add
 3. **Nothing leaves the machine except to the receiver the user typed.** No default endpoint, no
    telemetry vendor, no header, no resource attribute that names the user: the resource is
    `service.name=bdcode`, `service.version`, and the Node runtime name and version.
-4. **Records carry no credentials.** Before a record is written: URL userinfo and the values of
-   `token`, `access_token`, `api_key`, `apikey`, `key`, `secret`, `password`, `signature` and `sig`
-   query parameters become `<redacted>`; `Bearer` credentials become `Bearer <redacted>`; values
-   under keys matching authorization, token, secret, password, api key, cookie or session become
-   `<redacted>`; strings are cut at 1024 characters; attribute objects stop at depth 4, 64 keys
-   and 32 items.
+4. **Records carry no credentials.** Before a record is written: URL userinfo, `Bearer` and
+   `Basic` credentials, and the values of `token`, `access_token`, `api_key`, `apikey`, `key`,
+   `secret`, `password`, `signature` and `sig` assignments (in a query string or in free text)
+   become `<redacted>`; values under keys matching authorization, token, secret, password, api
+   key, cookie, session or credential become `<redacted>`; strings are cut at 1024 characters
+   (causes at 8192); attribute objects stop at depth 4, 64 keys and 32 items.
 5. **Bounded volume.** Fast successful spans and Info logs are not recorded. A failed write drops
    the batch and the server keeps running; the trace log never fails the server.
 6. **The trace log follows the server's paths.** `--base-dir`, `BDCODE_HOME` and the dev folder

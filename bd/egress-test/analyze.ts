@@ -31,8 +31,23 @@ export const AllowListEntry = Schema.Struct({
   source: Schema.String,
 });
 export type AllowListEntry = typeof AllowListEntry.Type;
-export const AllowList = Schema.Struct({ entries: Schema.Array(AllowListEntry) });
+/** A request whose host the user chooses, so the egress session never allows it. */
+export const UserConfiguredEntry = Schema.Struct({
+  setting: Schema.String,
+  purpose: Schema.String,
+  trigger: Schema.String,
+  source: Schema.String,
+});
+export type UserConfiguredEntry = typeof UserConfiguredEntry.Type;
+
+export const AllowList = Schema.Struct({
+  entries: Schema.Array(AllowListEntry),
+  userConfigured: Schema.optionalKey(Schema.Array(UserConfiguredEntry)),
+});
 export type AllowList = typeof AllowList.Type;
+/** The user-configured requests, as a list even when the file has none. */
+export const userConfiguredEntries = (allowList: AllowList): ReadonlyArray<UserConfiguredEntry> =>
+  allowList.userConfigured ?? [];
 
 /** The hosts a run allows besides loopback: every entry with the setting on, only the ungated ones off. */
 export const allowedHosts = (allowList: AllowList, setting: Setting): ReadonlySet<string> =>

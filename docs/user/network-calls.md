@@ -11,5 +11,8 @@ you or your tools explicitly initiate:
 - **Desktop app updates**: packaged builds from this fork embed no update feed; set
   `T3CODE_DISABLE_AUTO_UPDATE=1` to guarantee auto-update checks stay off even with a custom feed.
 
-Diagnostics such as process CPU and memory history, server logs, and local crash logs stay on your
-devices until you copy or share them yourself.
+Diagnostics such as process CPU and memory history, server logs, the local
+[trace log](./trace.md), and local crash logs stay on your devices until you copy or share them
+yourself. The one exception is the trace export: if you enter a receiver address under
+Settings → Diagnostics, BD Code sends that log's span records to that address and to nowhere
+else, and stops when you clear it.
