@@ -13,6 +13,9 @@ required=(
   bd/rebrand/rebrand.ts
   bd/specs/implementation-guide.md
   apps/server/src/cli/import.ts
+  bd/specs/trace.md
+  bd/trace/records.ts
+  packages/bd-otel/package.json
   packages/provider-omp
   packages/provider-noname
   apps/server/src/inference
@@ -54,15 +57,26 @@ if ! grep -qE '^  bd:$' pnpm-lock.yaml || ! grep -qE '^  - bd$' pnpm-workspace.y
   echo "bd is not registered: add it to pnpm-workspace.yaml and run vp i"; bad=1
 fi
 
-# Telemetry removed by this fork must not return. OpenTelemetry is allowed only in the package
-# that exports traces to an address the user typed.
-telemetry='@clerk/|@sentry/|posthog|@opentelemetry/|@effect/opentelemetry'
-manifests=$(git ls-files -- 'package.json' '**/package.json' 'pnpm-workspace.yaml' \
-  ':!.repos/**' ':!packages/bd-otel/package.json')
+# Telemetry removed by this fork must not return, in any package. OpenTelemetry SDK packages are
+# allowed only in the one package that exports traces to an address the user typed (bd/specs/trace.md).
+telemetry='@clerk/|@sentry/|posthog|@effect/opentelemetry'
+otel='@opentelemetry/'
+manifests=$(git ls-files -- 'package.json' '**/package.json' 'pnpm-workspace.yaml' ':!.repos/**')
 hits=$(printf '%s\n' "$manifests" | xargs grep -nE "\"?($telemetry)" 2>/dev/null)
 if [ -n "$hits" ]; then echo "Telemetry dependencies present:"; echo "$hits"; bad=1; fi
+elsewhere=$(printf '%s\n' "$manifests" | grep -vx 'packages/bd-otel/package.json' \
+  | xargs grep -nE "\"?$otel" 2>/dev/null)
+if [ -n "$elsewhere" ]; then
+  echo "OpenTelemetry dependencies outside packages/bd-otel/package.json:"; echo "$elsewhere"; bad=1
+fi
 files=$(git ls-files -- 'packages/shared/src/observability.ts' 'packages/shared/src/otelEnvironment.ts' 'packages/shared/src/telemetryId.ts')
 if [ -n "$files" ]; then echo "Telemetry modules present:"; echo "$files"; bad=1; fi
+
+# The exporter is a workspace package like bd/: without a lockfile entry, installs fail with
+# --frozen-lockfile and no tool sees the package.
+if ! grep -qE '^  packages/bd-otel:$' pnpm-lock.yaml; then
+  echo "packages/bd-otel is not registered: run vp i"; bad=1
+fi
 
 # Runtime downloads must not come from another project's releases: they share version numbers
 # with this fork, so `service install` would silently install that project's build.
