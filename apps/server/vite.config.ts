@@ -3,6 +3,7 @@ import "vite-plus/test/config";
 import * as NodePath from "node:path";
 import { defineConfig, mergeConfig } from "vite-plus";
 
+import { undiciSeaPlugin } from "../../bd/pack/undiciSea.ts";
 import baseConfig from "../../vite.config.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version.ts";
@@ -109,6 +110,7 @@ export default mergeConfig(
             };
           },
         },
+        ...(packExecutable ? [undiciSeaPlugin()] : []),
       ],
       // SEA embeds one entry; expose the workers as hidden subcommands.
       entry: packBootstrap
