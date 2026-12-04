@@ -155,9 +155,8 @@ function InstallRow({ onPrepared }: { readonly onPrepared: (result: PrepareResul
       setSource("");
     } catch (caught) {
       setError(errorText(caught));
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   return (
     <SettingsRow

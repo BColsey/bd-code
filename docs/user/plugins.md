@@ -33,13 +33,13 @@ Every plugin has one trust level, shown in Settings and next to its panel.
 | Panel           | A version 2 page with no web addresses          | Only what BD Code hands it through its permissions. It cannot read your sessions or make web requests. |
 | Connected panel | A version 2 page that lists web addresses       | The same, plus web requests to the addresses it lists and nothing else.                                |
 | Helper process  | A plugin that starts a program on this computer | Anything your user account can reach. The program runs with your user rights.                          |
-| Full trust      | A version 1 plugin made for M3 Code             | Anything you can do in BD Code, including reading your sessions and running commands.                  |
+| Full trust      | An older plugin, written for version 1          | Anything you can do in BD Code, including reading your sessions and running commands.                  |
 
 Panels and connected panels run in a sealed frame: they have no access to BD Code's page, cookies or sign-in, cannot submit forms or open windows, and their own browser storage is not available, so they save settings through the `storage` permission instead. One way out stays open: a sealed frame can still open a WebRTC connection to a server of its choice, and browsers give BD Code no way to block it. Treat anything a panel can see as something it could send out.
 
 **Helper processes** are off until you turn on **Helper processes** in Settings → Plugins. While it is off, no helper program runs, including those of version 1 plugins. A helper program starts with only `PATH`, `HOME`, `LANG`, the temp folder, its port and the variables its plugin declares, not BD Code's own environment.
 
-**Full trust** is for plugins written for M3 Code before version 2. They load the way M3 Code loaded them, inside BD Code itself, after a warning. Installing, updating or enabling a full-trust plugin or a helper process needs a connection that may run terminal commands. Install one only if you trust its author as much as BD Code.
+**Full trust** is for older plugins, written for version 1. They load the way they always have, inside BD Code itself, after a warning. Installing, updating or enabling a full-trust plugin or a helper process needs a connection that may run terminal commands. Install one only if you trust its author as much as BD Code.
 
 ## Write a plugin
 
@@ -101,7 +101,7 @@ The page runs with inline scripts and styles, images from `data:` and `blob:` UR
 
 ### Talking to BD Code
 
-A page talks to BD Code with `postMessage` to its parent window. Messages use the `m3:` names from M3 Code, so the same code works in both. The page never names itself: BD Code knows which plugin sent a message by the frame it came from.
+A page talks to BD Code with `postMessage` to its parent window. Messages keep the `m3:` names from version 1. The page never names itself: BD Code knows which plugin sent a message by the frame it came from.
 
 Send a command:
 
@@ -152,4 +152,4 @@ Events arrive as `{ version: 1, type: "m3:event", event, payload, timestamp }`. 
 
 ## Version 1 plugins
 
-Plugins written for M3 Code keep working. They have full trust, so BD Code warns you before installing one and again before every update. They use the same `m3:` messages and the commands M3 Code offered, and their page can still load the SDK from `/api/m3-plugins/sdk.js`, as `window.M3Plugin` or `window.BDPlugin`. To run with fewer rights, a plugin moves to `apiVersion: 2`, declares its permissions, and replaces SDK calls with the messages above.
+Plugins written for version 1 keep working. They have full trust, so BD Code warns you before installing one and again before every update. They use the same `m3:` messages and the commands version 1 offered, and their page can still load the SDK from `/api/m3-plugins/sdk.js`, as `window.M3Plugin` or `window.BDPlugin`. To run with fewer rights, a plugin moves to `apiVersion: 2`, declares its permissions, and replaces SDK calls with the messages above.

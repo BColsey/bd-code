@@ -1,4 +1,4 @@
-// Guide 5.10: a version 1 plugin from M3 Code still loads, behind the full-trust warning. The host
+// Guide 5.10: a version 1 plugin still loads, behind the full-trust warning. The host
 // side (full trust only after consent from a session that may run programs) is in
 // bd/plugin-host/BdPluginHost.test.ts; this is what the client does with the host's answer.
 import { describe, expect, it } from "vite-plus/test";

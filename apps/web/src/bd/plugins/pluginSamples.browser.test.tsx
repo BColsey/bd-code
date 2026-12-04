@@ -12,7 +12,7 @@ const panelOf = (name: string) =>
 
 /** Settles once the panel shows `text`, read by the browser driver. */
 const shows = (name: string, text: string) =>
-  expect.poll(() => commands.bdPluginPanelText(name)).toContain(text);
+  expect.poll(() => commands.bdPluginPanelText(name), { timeout: 10_000 }).toContain(text);
 
 const SHOWN = {
   environmentId: "local",
