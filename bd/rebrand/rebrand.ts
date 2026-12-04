@@ -45,6 +45,11 @@ interface Sweep {
   readonly to: string;
 }
 
+interface Generated {
+  readonly file: string;
+  readonly render: () => string;
+}
+
 const lines = (...parts: string[]) => parts.join("\n");
 const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
 const firstWord = (name: string) => slug(name).split("-")[0] ?? "";
@@ -299,6 +304,12 @@ const ANCHORS: Anchor[] = [
     from: '<developer id="com.t3tools">',
     to: '<developer id="io.github.bcolsey">',
   },
+  // The packaged app registers its link schemes with the OS (Info.plist and the desktop entry).
+  ...inFiles(
+    ["scripts/build-desktop-artifact.ts"],
+    'schemes: ["t3code", "t3code-dev"],',
+    `schemes: ["${id.urlScheme}", "${id.devUrlScheme}"],`,
+  ),
 
   // Link schemes, bundle ids and desktop entry names.
   ...inFiles(
@@ -1189,6 +1200,28 @@ const ANCHORS: Anchor[] = [
   ),
 ];
 
+/**
+ * Files written whole from identity. `--check` fails when one differs, and the run rewrites it, so
+ * a fork-only file keeps in step where an anchor (upstream's text to ours) could only report.
+ */
+const GENERATED: readonly Generated[] = [
+  {
+    file: "packages/shared/src/appLinkSchemes.ts",
+    render: () =>
+      lines(
+        "// Generated from bd/rebrand/identity.ts by bd/rebrand/rebrand.ts; run the tool instead of editing.",
+        "/**",
+        " * The schemes this app's channels answer links on: production, development and preview.",
+        " * Clients import them from here; no other file writes a scheme as a literal (ADR-0003).",
+        " */",
+        `export const APP_LINK_SCHEMES = ["${id.urlScheme}", "${id.devUrlScheme}", "${id.previewUrlScheme}"] as const;`,
+        "export const APP_LINK_SCHEME = APP_LINK_SCHEMES[0];",
+        "export const APP_LINK_DEV_SCHEME = APP_LINK_SCHEMES[1];",
+        "",
+      ),
+  },
+];
+
 /** Token replacements limited to files where every occurrence is identity. */
 const SWEEPS: Sweep[] = [
   // The desktop app's first-launch command setup names the launcher in its messages, logs and
@@ -1261,6 +1294,31 @@ const SWEEPS: Sweep[] = [
     ],
     from: "com.m3tools.m3code",
     to: id.appId,
+  },
+  // The dev client starts under its own channel's scheme (bd/specs/relay-and-mobile.md, J2).
+  ...(
+    [
+      ["--scheme t3code-dev", `--scheme ${id.devUrlScheme}`],
+      ["--scheme t3code-preview", `--scheme ${id.previewUrlScheme}`],
+      ['--scheme t3code"', `--scheme ${id.urlScheme}"`],
+      ['"t3code-dev",', `"${id.devUrlScheme}",`],
+    ] as const
+  ).map(([from, to]): Sweep => ({
+    scope: ["apps/mobile/package.json", "scripts/mobile-e2e.ts", "scripts/scenarios/start-app.ts"],
+    from,
+    to,
+  })),
+  // Device tooling launches the development build and opens its links.
+  {
+    scope: [
+      "scripts/mobile-behavior/device.ts",
+      "scripts/mobile-e2e/device.ts",
+      "scripts/mobile-e2e/journey.ts",
+      "scripts/mobile-native-client.ts",
+      "scripts/scenarios/t3-mobile.ts",
+    ],
+    from: "t3code-dev",
+    to: id.devUrlScheme,
   },
 ];
 
@@ -1505,6 +1563,14 @@ const rebrand = Effect.fn("rebrand")(function* (
     if (count > 0 && entry !== undefined) entry.text = before.split(from).join(to);
     return count;
   });
+
+  for (const generated of GENERATED) {
+    const disk = yield* read(generated.file);
+    const entry = contents.get(generated.file);
+    if (entry === undefined) continue;
+    entry.text = generated.render();
+    if (entry.text !== disk) changes.push({ file: generated.file, rule: "generated", count: 1 });
+  }
 
   for (const anchor of ANCHORS) {
     // An anchor whose search text survives its own replacement can never be recognised as

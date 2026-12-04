@@ -16,6 +16,7 @@ required=(
   bd/specs/trace.md
   bd/trace/records.ts
   packages/bd-otel/package.json
+  packages/shared/src/appLinkSchemes.ts
   packages/provider-omp
   packages/provider-noname
   apps/server/src/inference
@@ -105,14 +106,22 @@ fi
 # BD Code has no hosted app (bd/specs/relay-and-mobile.md, J1). Links name the environment's own
 # address or no host, so upstream's must not come back where links are built, and the constant that
 # carried its default must not come back anywhere.
-if git grep -qF 'app.t3.codes' -- apps/server/src packages/shared/src; then
+if git grep -qF 'app.t3.codes' -- apps/server/src packages/shared/src apps/web/src; then
   echo "Upstream's hosted app address is back where links are built:"
-  git grep -nF 'app.t3.codes' -- apps/server/src packages/shared/src; bad=1
+  git grep -nF 'app.t3.codes' -- apps/server/src packages/shared/src apps/web/src; bad=1
 fi
 hosted_default=$(git grep -n 'DEFAULT_HOSTED_APP_URL' -- '*.ts' '*.tsx' ':!.repos' 2>/dev/null)
 if [ -n "$hosted_default" ]; then
   echo "A default hosted app address is back; a link names its address or is left out:"
   echo "$hosted_default"; bad=1
+fi
+
+# Client links use BD Code's schemes (relay-and-mobile.md, J2). The schemes come from
+# bd/rebrand/identity.ts through packages/shared/src/appLinkSchemes.ts, which the rename tool
+# generates; upstream's scheme must not come back where a client builds or accepts a link.
+if git grep -qF 't3code://' -- apps/mobile/src packages/shared/src apps/web/src; then
+  echo "Upstream's link scheme is back in client code:"
+  git grep -nF 't3code://' -- apps/mobile/src packages/shared/src apps/web/src; bad=1
 fi
 
 # No address is baked in: the relay and hosted app are configured at run time or build time, never
