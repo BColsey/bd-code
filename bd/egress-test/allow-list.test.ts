@@ -65,7 +65,6 @@ const userConfiguredRows = (): ReadonlyArray<{
     });
 };
 
-const SETTING_LABEL = "traceExportReceiver";
 /** Every state a session can run in: every setting off, or one of them on. */
 const EVERY_STATE: ReadonlyArray<Setting> = ["off", ...SETTING_NAMES];
 const isAllowList = Schema.is(AllowList);
@@ -124,7 +123,7 @@ describe("allow-list and PRIVACY.md", () => {
     const rows = userConfiguredRows();
     assert.strictEqual(rows.length, entries.length);
     for (const entry of entries) {
-      const row = rows.find((candidate) => candidate.setting.includes(SETTING_LABEL));
+      const row = rows.find((candidate) => candidate.setting.includes(entry.setting));
       assert.isDefined(
         row,
         `PRIVACY.md has no row for ${entry.setting} under "Hosts you configure"`,
