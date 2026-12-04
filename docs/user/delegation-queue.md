@@ -20,7 +20,7 @@ Expand the subagent group in the coordinator's conversation to see queued tasks,
 
 Implementation tasks sharing a checkout run one at a time, even across coordinators. Give writers separate worktrees for parallel execution. The coordinator itself must not edit a checkout while its worker owns it. Native tools and outside-agent top-level thread launches are not managed by this queue.
 
-Queued tasks survive a restart. Admission reserves a slot before workspace setup or provider startup, and is reconciled from durable task/run records rather than a timer. Turning the queue off leaves already accepted queued tasks under their recorded admission rules; it only changes new delegations.
+Queued tasks survive a restart. Admission reserves a slot before workspace setup or provider startup, and is reconciled from durable task/run records rather than a timer. A restart that interrupts an admitted task during its workspace setup cancels that task; it is not resumed, and its slot goes to the next queued task. Turning the queue off leaves already accepted queued tasks under their recorded admission rules; it only changes new delegations.
 
 Managed child tasks are leaves. Ask their coordinator to submit additional work. After a managed child settles, submit a fresh `delegate_task` request instead of sending another turn into that child's thread. This rechecks budgets and checkout ownership. The initial version admits local tasks only; a coordinator using the queue must delegate remote work from the target environment.
 

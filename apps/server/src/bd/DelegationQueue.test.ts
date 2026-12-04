@@ -452,3 +452,44 @@ it.effect(
       assert.include((yield* h.tasksNamed("assessment-two")).progress!, "1/1");
     }).pipe(Effect.scoped),
 );
+
+it.effect("a restart cancels an admitted task whose workspace was still being prepared", () =>
+  Effect.gen(function* () {
+    const h = yield* harness(
+      "bd-delegation-restart-preparing",
+      queuePolicy({ assessmentConcurrency: 1 }),
+    );
+    yield* h.createParent(owner);
+    yield* h.submit("assessment-one", "assessment", owner);
+    yield* h.submit("assessment-two", "assessment", owner);
+    const queue = yield* h.makeQueue();
+    yield* queue.pump();
+    const preparing = yield* h.tasksNamed("assessment-one");
+    assert.equal(preparing.delegation?.state, "admitted");
+    assert.deepEqual(h.prepared, [preparing.childThreadId]);
+
+    // The restart lands after admission and before the child's run leaves preparation.
+    const recovery = yield* h.makeRecovery;
+    yield* queue.pause();
+    yield* recovery.reconcile("shutdown");
+    yield* recovery.reconcile("startup");
+    const child = yield* h.engine.getThreadProjection(preparing.childThreadId!);
+    assert.deepEqual(
+      child.runs.map((run) => run.status),
+      ["cancelled"],
+    );
+    yield* h.engine.recoverDelegatedTasks;
+    const ended = (yield* h.engine.getThreadProjection(owner)).subagents.find(
+      (task) => task.id === preparing.id,
+    )!;
+    assert.equal(ended.status, "cancelled");
+    assert.isFalse((yield* h.store.listDelegationQueue()).some((task) => task.id === preparing.id));
+
+    // Its slot goes to the next queued task; the cancelled one is not resumed.
+    h.prepared.length = 0;
+    yield* (yield* h.makeQueue()).pump();
+    assert.equal((yield* h.tasksNamed("assessment-two")).delegation?.state, "admitted");
+    const two = yield* h.tasksNamed("assessment-two");
+    assert.deepEqual(h.prepared, [two.childThreadId]);
+  }).pipe(Effect.scoped),
+);
