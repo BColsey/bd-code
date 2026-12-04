@@ -37,3 +37,10 @@ export const BD_IDENTITY = {
     email: "bdcode@users.noreply.github.com",
   },
 } as const;
+
+/**
+ * Phone build variables (`BDCODE_IOS_APPLE_TEAM_ID`, `BDCODE_ANDROID_GOOGLE_SERVICES_FILE`, the
+ * Android signing ones) take the prefix of `homeEnv`. They hold the owner's values and have no
+ * default: a build without one fails rather than use another team's or key's.
+ */
+export const BD_BUILD_ENV_PREFIX: string = BD_IDENTITY.homeEnv.replace(/_HOME$/, "_");

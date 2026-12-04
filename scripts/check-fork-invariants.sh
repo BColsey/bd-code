@@ -102,4 +102,31 @@ if git grep -qF 'security@t3.codes' -- SECURITY.md .github/SECURITY.md; then
   echo "SECURITY.md sends reports to T3 Code's team; BD Code's policy is .github/SECURITY.md"; bad=1
 fi
 
+# The phone app carries nothing of T3 Code's (bd/specs/relay-and-mobile.md, J3). Its Apple team is
+# the owner's at build time and has no default; no domain of theirs is associated, verified as an
+# app link or served from apps/web/public; and there is no EAS build. Tests name what they forbid.
+if git ls-files -- 'apps/web/public/.well-known/*' | grep -q .; then
+  echo "apps/web/public/.well-known: the app has no associated domain or verified link to vouch for"; bad=1
+fi
+if git ls-files -- apps/mobile/eas.json | grep -q .; then
+  echo "apps/mobile/eas.json: builds are local; there is no EAS build"; bad=1
+fi
+if git grep -qE 'associatedDomains|autoVerify|relyingParty' -- apps/mobile/app.config.ts; then
+  echo "apps/mobile/app.config.ts: no associated domain, verified link or Clerk relying party"; bad=1
+fi
+if ! git grep -qF './plugins/withIosSigningTeam.cjs' -- apps/mobile/app.config.ts; then
+  echo "apps/mobile/app.config.ts: must register plugins/withIosSigningTeam.cjs (the team check)"; bad=1
+fi
+if git grep -qF 'ARK85ZXQ4Z' -- . ':!bd' ':!.repos' ':!*.test.*' ':!scripts/check-fork-invariants.sh'; then
+  echo "T3 Code's Apple team ID is in the repository:"; git grep -F 'ARK85ZXQ4Z' -- . ':!bd' ':!.repos' ':!*.test.*' ':!scripts/check-fork-invariants.sh'; bad=1
+fi
+# Links under BD Code's schemes (J2) still name app.t3.codes in these files. When J2 fixes them the
+# exclusion is stale and this check says so.
+composer='apps/mobile/modules/t3-composer-editor'
+t3_hosts=$(git grep -lE 't3\.codes' -- apps/mobile ':!*.test.*' ":!$composer/*")
+for f in $t3_hosts; do echo "$f names a t3.codes host"; bad=1; done
+if ! git grep -qE 't3\.codes' -- "$composer" ':!*.test.*'; then
+  echo "scripts/check-fork-invariants.sh: $composer no longer names t3.codes; drop its exclusion above"; bad=1
+fi
+
 exit $bad
