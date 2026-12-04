@@ -35,6 +35,24 @@ const decodeServerSettingsPatch = Schema.decodeUnknownSync(ServerSettingsPatch);
 
 const FOLDED_SERVER_SETTINGS = { ...DEFAULT_SERVER_SETTINGS, projectSettingsFolded: true };
 
+it("merges independent delegation limits without resetting the other budget", () => {
+  const first = applyServerSettingsPatch(
+    DEFAULT_SERVER_SETTINGS,
+    decodeServerSettingsPatch({ delegation: { enabled: true, assessmentConcurrency: 3 } }),
+  );
+  const second = applyServerSettingsPatch(
+    first,
+    decodeServerSettingsPatch({ delegation: { implementationTaskBudget: 0 } }),
+  );
+  expect(second.delegation).toEqual({
+    ...DEFAULT_SERVER_SETTINGS.delegation,
+    enabled: true,
+    assessmentConcurrency: 3,
+    implementationTaskBudget: 0,
+  });
+  expect(() => decodeServerSettingsPatch({ delegation: { assessmentConcurrency: 33 } })).toThrow();
+});
+
 describe("fallbackTextGenerationModelSelection", () => {
   it("uses Big Pickle when only OpenCode is enabled", () => {
     expect(
