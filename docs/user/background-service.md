@@ -44,14 +44,13 @@ under T3 home. Pass `--yes` from a script.
 
 ## Local network access
 
-A new service answers only on this machine. Other devices reach it through
-T3 Connect, or directly once you choose the local network in `bdcode up` (or run
-`bdcode up --lan`, which sets `T3CODE_LAN=true` in `service.env`). It then listens on
-your local network and Tailscale addresses, so the desktop and mobile apps on
-the same network connect directly instead of through T3 Connect. It still does
-not answer on public addresses. Anyone on the same network can reach the port,
-so a pairing code is all that keeps them out. The hosted web app at app.t3.codes
-stays on T3 Connect, because browsers block plain HTTP from an HTTPS page.
+A new service answers only on this machine. To let other devices reach it, choose the
+local network in `bdcode up`, or run `bdcode up --lan`, which sets `T3CODE_LAN=true` in
+`service.env`. It then listens on your local network and Tailscale addresses, so the desktop
+and mobile apps on the same network connect directly. It still does not answer on public
+addresses: for that, put a [reverse proxy or relay of your own](./remote-access.md#public-address-or-relay)
+in front of it. Anyone on the same network can reach the port, so a pairing code is all that
+keeps them out.
 
 A service installed before `T3CODE_LAN` existed keeps listening on the local
 network. `bdcode status` says so, and `bdcode up --no-lan` turns it off. Any
@@ -104,8 +103,9 @@ of signing out, and keep the PC awake, for unattended remote access. Installing
 over SSH while nobody is signed in at the PC can fail at the final start step;
 the service is still installed and will start at the next sign-in.
 
-`bdcode up` installs the service when you set up T3 Connect, but the two are managed
-separately. Signing out of T3 Connect does not stop or uninstall the service.
+`bdcode up` installs the service when you choose the local network. The service and the
+access setting are managed separately: turning access off later does not stop or uninstall
+the service.
 
 ## Keep the server responsive when agents use all memory
 
@@ -162,8 +162,8 @@ Downloads, it may need Full Disk Access for the `bdcode` executable listed in
 `ProgramArguments` in
 `~/Library/LaunchAgents/io.github.bcolsey.bdcode.service.plist`.
 
-For failures after signing in to T3 Connect, see
-[connection troubleshooting](./t3-connect-troubleshooting.md).
+If a device cannot reach the machine once the service is running, see
+[Remote access](./remote-access.md#reach-one-machine-several-ways).
 
 ## Reclaim database space
 

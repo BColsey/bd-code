@@ -24,8 +24,6 @@
 - [Fallback models](./user/fallback-models.md)
 - [Secrets](./user/secrets.md)
 - [Remote access](./user/remote-access.md)
-- [Guest links](./user/guest-links.md)
-- [T3 Connect troubleshooting](./user/t3-connect-troubleshooting.md)
 - [Outside agents (MCP)](./user/outside-agents.md)
 - [Worker board](./user/board.md)
 - [Running in the background](./user/background-service.md)

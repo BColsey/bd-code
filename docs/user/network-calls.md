@@ -1,6 +1,6 @@
 # Network calls BD Code makes
 
-BD Code sends no product analytics, crash reports, traces, Clerk auth beacons, Expo OTA pings, or
+BD Code sends no product analytics, crash reports, traces, Expo OTA pings, or
 background upstream catalog/price fetches anywhere. Nothing leaves your machine except the traffic
 you or your tools explicitly initiate:
 
