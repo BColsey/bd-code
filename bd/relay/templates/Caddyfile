@@ -2,7 +2,8 @@
 # Rendered by bd/relay/render.ts from relay.json; change the answers and render again.
 #
 # This Caddy listens on loopback only, where the SSH tunnel delivers connections with a PROXY
-# protocol header in front. It terminates TLS and forwards to the BD Code server over HTTP.
+# protocol header in front, and requires that header on every connection. It terminates TLS and
+# forwards to the BD Code server over HTTP.
 {
 	# Nothing listens on port 80 and no redirect is set up: the certificate is proven over the
 	# tunnel on 443 (TLS-ALPN-01), never over plain HTTP.
@@ -20,9 +21,9 @@
 		listener_wrappers {
 			proxy_protocol {
 				timeout 5s
-				# Only the tunnel (the ssh client on this machine) may send a PROXY header.
-				allow 127.0.0.1/32
-				fallback_policy reject
+				# Every connection must start with the PROXY header nginx sends. The listener is bound
+				# to 127.0.0.1, where only the tunnel connects, and a connection without the header is refused.
+				fallback_policy require
 			}
 		}
 	}

@@ -78,11 +78,11 @@ const SSH_USER = /^[a-z_][a-z0-9_-]{0,31}$/;
 const PATH = /^(%h\/|\/)[A-Za-z0-9._/-]*$/;
 /**
  * Every `ssh-ed25519` public key blob is 51 bytes: the length-prefixed type, then the
- * length-prefixed 32-byte key. That is 68 base64 characters with one fixed prefix. A comment
- * made of letters, digits and `@._+-` may follow.
+ * length-prefixed 32-byte key. That is 68 base64 characters with one 25-character prefix. A
+ * comment of letters, digits, spaces and `@._+-` may follow; sshd ignores it after the key.
  */
 const ED25519_PUBLIC_KEY =
-  /^ssh-ed25519 (AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{44})(?: ([A-Za-z0-9@._+-]{1,64}))?$/;
+  /^ssh-ed25519 (AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43})(?: ([A-Za-z0-9@._+ -]{1,64}))?$/;
 
 export const isDnsLabel = (value: string): boolean => DNS_LABEL.test(value);
 export const isIpv4 = (value: string): boolean => IPV4.test(value);
@@ -93,7 +93,8 @@ export const isPort = (value: number): boolean =>
 export const isSshUser = (value: string): boolean => SSH_USER.test(value) && value !== "root";
 export const isPath = (value: string): boolean =>
   PATH.test(value) && !value.includes("/../") && !value.endsWith("/..") && !value.includes("//");
-const isSshPort = (value: number): boolean => Number.isInteger(value) && value > 0 && value <= 65535;
+const isSshPort = (value: number): boolean =>
+  Number.isInteger(value) && value > 0 && value <= 65535;
 
 const portProblem = (field: string, value: number): string =>
   `${field} must be a whole number from ${MIN_PORT} to ${MAX_PORT}, not ${String(value)}`;
@@ -109,8 +110,11 @@ export const problems = (input: RelayKitConfig): ReadonlyArray<string> => {
   if (!isHostName(relay.domain))
     found.push(`relay.domain must be a lower-case host name, not ${JSON.stringify(relay.domain)}`);
   if (relay.sshPort !== undefined && !isSshPort(relay.sshPort))
-    found.push(`relay.sshPort must be a whole number from 1 to 65535, not ${String(relay.sshPort)}`);
-  if (input.environments.length === 0) found.push("environments must name at least one environment");
+    found.push(
+      `relay.sshPort must be a whole number from 1 to 65535, not ${String(relay.sshPort)}`,
+    );
+  if (input.environments.length === 0)
+    found.push("environments must name at least one environment");
 
   const seen = {
     name: new Set<string>(),
@@ -180,8 +184,7 @@ export const resolve = (input: RelayKitConfig): ResolvedConfig => ({
   },
   ipv6: input.relay.ipv6 ?? false,
   environments: input.environments.map((environment) => {
-    const identityFile =
-      environment.identityFile ?? `%h/.ssh/bdcode-relay-${environment.name}`;
+    const identityFile = environment.identityFile ?? `%h/.ssh/bdcode-relay-${environment.name}`;
     return {
       name: environment.name,
       hostname: `${environment.name}.${input.relay.domain}`,
