@@ -1036,6 +1036,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("logs processes resource history failures cpu memory")],
   },
   {
+    id: "trace-export",
+    title: msg("Trace export"),
+    to: "/settings/diagnostics",
+    targetId: "trace-export",
+    searchTerms: [msg("opentelemetry otel receiver traces diagnostics span export privacy")],
+  },
+  {
     id: "open-source-licenses",
     title: msg("Open source licenses"),
     to: "/settings/about",
