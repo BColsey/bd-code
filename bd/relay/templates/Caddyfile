@@ -1,0 +1,59 @@
+# BD Code relay front for {{HOSTNAME}}: TLS termination on the environment host.
+# Rendered by bd/relay/render.ts from relay.json; change the answers and render again.
+#
+# This Caddy listens on loopback only, where the SSH tunnel delivers connections with a PROXY
+# protocol header in front. It terminates TLS and forwards to the BD Code server over HTTP.
+{
+	# Nothing listens on port 80 and no redirect is set up: the certificate is proven over the
+	# tunnel on 443 (TLS-ALPN-01), never over plain HTTP.
+	auto_https disable_redirects
+	# No admin API: restart this Caddy to load a changed Caddyfile.
+	admin off
+
+	servers {
+		timeouts {
+			read_header 1m
+			read_body_idle 1m
+			write_idle 1m
+			idle 5m
+		}
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				# Only the tunnel (the ssh client on this machine) may send a PROXY header.
+				allow 127.0.0.1/32
+				fallback_policy reject
+			}
+		}
+	}
+}
+
+https://{{HOSTNAME}}:{{CADDY_PORT}} {
+	bind 127.0.0.1
+
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			# Port 443 on the relay reaches this listener, so the TLS-ALPN-01 challenge is answered
+			# here. The HTTP-01 challenge is never tried.
+			disable_http_challenge
+			alt_tlsalpn_port {{CADDY_PORT}}
+		}
+	}
+
+	request_body {
+		# The server enforces smaller limits of its own; this only bounds what the tunnel carries.
+		max_size 64MiB
+	}
+
+	reverse_proxy 127.0.0.1:{{SERVER_PORT}} {
+		# Streaming replies and WebSockets pass through as they arrive.
+		flush_interval -1
+
+		# No trusted_proxies: the client's own X-Forwarded-For and X-Forwarded-Proto are replaced,
+		# never appended to, by the address the relay reported and `https`. The tunnel headers are
+		# a proxy's to set, and this proxy sets none.
+		header_up -CF-Connecting-IP
+		header_up -CF-Ray
+	}
+}
