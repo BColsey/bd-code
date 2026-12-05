@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- The fixtures live in temporary folders the test creates and removes.
-import { rehearseCommand } from "@bdcode/kit/cutover/rehearse";
+import { migrationTimings, rehearseCommand } from "@bdcode/kit/cutover/rehearse";
 import { CutoverRefusedError, removeScratchHome, SCRATCH_MARKER } from "@bdcode/kit/cutover/common";
 import { assert, describe, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
@@ -79,6 +79,41 @@ const scratchArgs = (
 ) => ["--bdcode", stubs.bdcode, "--from", install.home, "--scratch", scratch, ...extra];
 
 describe("bdcode cutover rehearse", () => {
+  it.effect("reads each migration's time from the server log's own timestamps", () =>
+    Effect.gen(function* () {
+      const log = [
+        "[23:59:58.000] INFO (#24): Running database migrations",
+        "[23:59:58.005] INFO (#24): Re-running migrations 61-69 skipped by a preview build's 61_PeerLinks",
+        "[23:59:58.010] INFO (#24): Upgrading database { migration: '61_PullRequestReviewGuides', progress: '1 of 4' }",
+        "[23:59:59.210] INFO (#24): Upgrading database {",
+        "  migration: '64_CanonicalizeThreadPullRequestLinks',",
+        "  progress: '2 of 4'",
+        "}",
+        "[23:59:59.405] WARN (#24): something else { migration: 'not-a-start' }",
+        "[23:59:59.310] INFO (#24): Upgrading database { migration: '65_CodexUsageNativeTurnIndex', progress: '3 of 4' }",
+        "[23:59:59.900] INFO (#24): Upgrading database { migration: '66_RepairClientSettlementTimestamps', progress: '4 of 4' }",
+        "[00:00:00.100] INFO (#24): Migrations ran successfully {",
+        "  migrations: []",
+        "}",
+      ].join("\n");
+      const timings = migrationTimings(log);
+      // 61 runs until 64 starts; 64 until 65; 65 until 66; 66 over midnight until the finished line.
+      assert.deepStrictEqual(timings.migrations, [
+        { name: "61_PullRequestReviewGuides", millis: 1200 },
+        { name: "64_CanonicalizeThreadPullRequestLinks", millis: 100 },
+        { name: "65_CodexUsageNativeTurnIndex", millis: 590 },
+        { name: "66_RepairClientSettlementTimestamps", millis: 200 },
+      ]);
+      assert.strictEqual(timings.totalMillis, 2100);
+      assert.include(timings.summary, "Migrations' time: 2s 100ms for 4 migrations");
+      assert.include(
+        timings.summary,
+        "slowest: 61_PullRequestReviewGuides 1s 200ms, 65_CodexUsageNativeTurnIndex 590ms, 66_RepairClientSettlementTimestamps 200ms",
+      );
+      assert.strictEqual(migrationTimings("no lines here").totalMillis, null);
+    }),
+  );
+
   it.live(
     "copies with secrets, disables the copy's tasks, starts and stops its own server, and leaves the source byte for byte",
     () =>
@@ -147,6 +182,11 @@ describe("bdcode cutover rehearse", () => {
             "After the first start, against the snapshot the copy was taken as:",
           );
           assert.include(printed, "Attachment files: 2 in the copy; the source holds 2 now");
+          assert.include(
+            printed,
+            "Copy: 0.0 GB in 0; the live -wal 0 B before, 0 B at its peak during the copy, 0 B after.",
+          );
+          assert.include(printed, "Migrations' time: the server logged no migration lines");
           assert.include(printed, "the snapshot held 3 total, 2 enabled");
           assert.include(printed, "2 provider instances");
           assert.include(printed, "signing key present");

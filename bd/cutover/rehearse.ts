@@ -177,6 +177,93 @@ const formatBytes = (bytes: bigint): string => {
   return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
 };
 
+/**
+ * Samples the size of a database's -wal every `interval` while the caller's scope lasts, keeping
+ * the peak: the copy holds a read snapshot on the source, and the log grows at the server's write
+ * rate until the copy ends and a checkpoint runs.
+ */
+export const sampleLogSize = Effect.fn("rehearse.sampleLogSize")(function* (
+  database: string,
+  interval: Duration.Input,
+) {
+  let peak = 0n;
+  yield* Effect.gen(function* () {
+    while (true) {
+      const size = yield* logSize(database);
+      if (size > peak) peak = size;
+      yield* Effect.sleep(interval);
+    }
+  }).pipe(Effect.ignore, Effect.forkScoped);
+  return { peak: () => peak };
+});
+
+const LOG_STAMP = /^\[(\d{2}):(\d{2}):(\d{2})\.(\d{3})\] \w+ \(#\d+\): /;
+const STARTED = "Running database migrations";
+const UPGRADING = "Upgrading database";
+const FINISHED = "Migrations ran successfully";
+
+export interface MigrationTimings {
+  /** The migrations the server logged, in order, with how long each took. */
+  readonly migrations: ReadonlyArray<{ readonly name: string; readonly millis: number }>;
+  readonly totalMillis: number | null;
+  readonly summary: string;
+}
+
+const stampMillis = (line: string): number | null => {
+  const match = LOG_STAMP.exec(line);
+  if (match === null) return null;
+  const [, h = "0", m = "0", s = "0", ms = "0"] = match;
+  return (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000 + Number(ms);
+};
+
+/** Midnight is a day boundary, not a negative duration. */
+const elapsed = (from: number, to: number) => (to < from ? to + 86_400_000 : to) - from;
+
+/**
+ * How long the migrations took, from the server's own log: each "Upgrading database" line is
+ * written as its migration starts, so a migration took until the next such line, or until the
+ * finished line. Zero when the log has no such lines (a current schema, or a server that logs
+ * nothing).
+ */
+export const migrationTimings = (log: string): MigrationTimings => {
+  const lines = log.split("\n");
+  let startedAt: number | null = null;
+  let finishedAt: number | null = null;
+  const starts: Array<{ name: string; at: number }> = [];
+  for (const [index, line] of lines.entries()) {
+    const at = stampMillis(line);
+    if (at === null) continue;
+    if (line.includes(STARTED)) startedAt = at;
+    else if (line.includes(FINISHED)) finishedAt = at;
+    else if (line.includes(UPGRADING)) {
+      const name =
+        /migration: '([^']+)'/.exec(line)?.[1] ??
+        /migration: '([^']+)'/.exec(lines[index + 1] ?? "")?.[1] ??
+        "?";
+      starts.push({ name, at });
+    }
+  }
+  const migrations = starts.map((start, index) => {
+    const next = starts[index + 1]?.at ?? finishedAt;
+    return {
+      name: start.name,
+      millis: next === undefined || next === null ? 0 : elapsed(start.at, next),
+    };
+  });
+  const total = startedAt === null || finishedAt === null ? null : elapsed(startedAt, finishedAt);
+  const totalMillis = total;
+  const slowest = [...migrations].toSorted((a, b) => b.millis - a.millis).slice(0, 3);
+  const format = (millis: number) => Duration.format(Duration.millis(millis));
+  return {
+    migrations,
+    totalMillis,
+    summary:
+      totalMillis === null
+        ? "Migrations' time: the server logged no migration lines (a current schema, or a server that logs none)."
+        : `Migrations' time: ${format(totalMillis)} for ${migrations.length} migrations; slowest: ${slowest.map((migration) => `${migration.name} ${format(migration.millis)}`).join(", ")}.`,
+  };
+};
+
 /** What the copy will do to the source's log and disk, with the numbers {@link checkSourceLog} took. */
 const describeSourceLog = (log: SourceLog, database: string, databaseBytes: bigint): string =>
   log.walBytes === 0n
@@ -296,22 +383,24 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
         input.keep ? Effect.void : Effect.ignore(removeScratchHome(scratch)),
       );
 
-      const imported = yield* runProcess({
-        command: bdcode,
-        args: [
-          "import",
-          "--from",
-          source,
-          "--base-dir",
-          scratch,
-          ...(input.withSecrets ? ["--with-secrets"] : []),
-        ],
-      });
-      for (const line of imported.stdout.trim().split("\n")) yield* Console.log(`  ${line}`);
-      const walAfter = yield* logSize(sourceDatabase);
-      yield* Console.log(
-        `  The source's -wal after the import: ${formatBytes(walAfter)}${walAfter === log.walBytes ? "" : ` (was ${formatBytes(log.walBytes)})`}; the copy never wrote to it.`,
+      const { imported, walPeak } = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const wal = yield* sampleLogSize(sourceDatabase, "500 millis");
+          const imported = yield* runProcess({
+            command: bdcode,
+            args: [
+              "import",
+              "--from",
+              source,
+              "--base-dir",
+              scratch,
+              ...(input.withSecrets ? ["--with-secrets"] : []),
+            ],
+          });
+          return { imported, walPeak: wal.peak() };
+        }),
       );
+      for (const line of imported.stdout.trim().split("\n")) yield* Console.log(`  ${line}`);
       if (imported.code !== 0) {
         return yield* new CutoverRefusedError({
           reason: `${BD_IDENTITY.cliBinary} import exited with ${imported.code}: ${tail(imported.stderr, 10)}`,
@@ -324,6 +413,10 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
           reason: `The import left no database in ${copyUserdata}.`,
         });
       }
+      const walAfter = yield* logSize(sourceDatabase);
+      yield* Console.log(
+        `  The source's -wal after the import: ${formatBytes(walAfter)}${walAfter === log.walBytes ? "" : ` (was ${formatBytes(log.walBytes)})`}; the copy never wrote to it.`,
+      );
       // Copy fidelity, before anything touches the copy: the import counted the source inside the
       // read transaction whose snapshot it copied, so the copy must hold exactly those rows. A
       // difference here is the copy's, not the live server's.
@@ -429,6 +522,11 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
       const ran = Snapshot.migrationsBetween(snapshot.value, after);
       yield* Console.log(
         `  Migrations: ${snapshot.value.migrations.applied.length} applied, latest ${Snapshot.migrationLabel(Snapshot.latestMigration(snapshot.value))} -> ${after.migrations.applied.length} applied, latest ${Snapshot.migrationLabel(Snapshot.latestMigration(after))}; ${ran.length} run by this start.`,
+      );
+      const timings = migrationTimings(yield* readLog(logPath));
+      yield* Console.log(`  ${timings.summary} (time to ready above includes them).`);
+      yield* Console.log(
+        `  Copy: ${formatGB(snapshot.value.copied.bytes)} in ${Duration.format(Duration.millis(snapshot.value.copied.millis))}; the live -wal ${formatBytes(log.walBytes)} before, ${formatBytes(walPeak)} at its peak during the copy, ${formatBytes(walAfter)} after.`,
       );
       yield* Console.log(
         `  Server pid ${state.pid} (${state.pid === Number(child.pid) ? "the process this script spawned" : "NOT the process this script spawned"}), ${state.origin}; ${stopped}.`,

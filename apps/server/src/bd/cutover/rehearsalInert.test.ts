@@ -267,6 +267,18 @@ describe("the cutover rehearsal against the real server", () => {
               // probes with `ssh -G` while the device service is built; "nothing" proves that gate.
               assert.include(printed, "Inert: yes.");
               assert.include(printed, "Refused while the server ran: nothing.");
+              // The real import's record and the real server's log: fidelity before the start, each
+              // migration's time from the log's own timestamps, nothing changed after the start.
+              assert.include(printed, "Copy fidelity: exact.");
+              assert.match(
+                printed,
+                /Copy: [\d.]+ [KMG]?B in [\dms]+; the live -wal [\d.]+ [KMG]?B before, [\d.]+ [KMG]?B at its peak during the copy, [\d.]+ [KMG]?B after\./,
+              );
+              assert.match(
+                printed,
+                /Migrations' time: [\dms]+ for 60 migrations; slowest: \w+ [\dms]+, \w+ [\dms]+, \w+ [\dms]+\./,
+              );
+              assert.include(printed, "every counted table as it was.");
               assert.match(printed, /Inert mode: guards proven at start by \d+ refusals/);
               assert.include(printed, "Sentinel outside the scratch home:");
               assert.include(printed, "3 disabled (task-briefing, task-digest, task-webhook)");
