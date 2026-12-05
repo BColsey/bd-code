@@ -16,9 +16,12 @@ that closes milestone 1 on `bd/release-1`.
 - [x] 4. SSH runner installs under `~/.bdcode` (commit `7afae82d93`, rename-tool anchors on
       every `$HOME/.t3` in the remote scripts); a T3 Code install under `~/.t3` on the host is
       neither adopted, stopped nor touched (test in `packages/ssh/src/tunnel.test.ts`).
-- [ ] 5. `X-Forwarded-Host` honoured regardless of proxy trust: fix, with attack tests.
+- [x] 5. `X-Forwarded-Host` is a configured proxy's word only (`EnvironmentAuth.ts`, through
+      `peerView`): a stranger's header no longer vouches for its origin on a cookie-authenticated
+      HTTP request or socket upgrade. Attack tests in `EnvironmentAuth.test.ts` fail on the old
+      code (a full-scope session was returned) and pass now; guard rules added.
 - [ ] 6. Plugin sample browser test times out under load: find the cause.
 - [ ] 7. Done-when evidence: egress session, PRIVACY.md, guard coverage, boxes ticked.
 - [ ] 8. Provider update checks: confirm the code and PRIVACY.md agree.
 
-Next: item 5, `X-Forwarded-Host`.
+Next: item 6, the plugin sample browser test timeout.

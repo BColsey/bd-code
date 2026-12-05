@@ -358,11 +358,21 @@ forwarded_readers=$(git grep -ln '"x-forwarded-for"' -- 'apps/server/src/*.ts' '
 if [ -n "$forwarded_readers" ]; then
   echo "X-Forwarded-For is read outside auth/trustedProxy.ts:"; echo "$forwarded_readers"; bad=1
 fi
-for f in apps/server/src/auth/transportSecurity.ts apps/server/src/requestUrl.ts; do
+for f in apps/server/src/auth/transportSecurity.ts apps/server/src/requestUrl.ts apps/server/src/auth/EnvironmentAuth.ts; do
   if ! git grep -qE 'from "\./(auth/)?trustedProxy\.ts"' -- "$f"; then
     echo "$f no longer consults auth/trustedProxy.ts before trusting a forwarded header"; bad=1
   fi
 done
+# X-Forwarded-Host, which lets a cookie request or socket upgrade pass as the app's own origin,
+# is read only where the peer is first judged (bd/specs/privacy-closeout.md, item 5).
+forwarded_host_readers=$(git grep -ln '"x-forwarded-host"' -- 'apps/server/src/*.ts' ':!*.test.ts' \
+  ':!apps/server/src/auth/EnvironmentAuth.ts' 2>/dev/null)
+if [ -n "$forwarded_host_readers" ]; then
+  echo "X-Forwarded-Host is read outside auth/EnvironmentAuth.ts:"; echo "$forwarded_host_readers"; bad=1
+fi
+if ! git grep -qF 'forwardedHostTrusted && originHost === firstHeaderValue(request.headers["x-forwarded-host"])' -- apps/server/src/auth/EnvironmentAuth.ts; then
+  echo "apps/server/src/auth/EnvironmentAuth.ts: X-Forwarded-Host must count from a trusted proxy only"; bad=1
+fi
 # A pairing link from the CLI carries the host key, and can name an address the host does not find
 # for itself, as a relay in front of it (relay-and-mobile.md, J12).
 if ! git grep -qF 'public-url' -- apps/server/src/cli/pair.ts || \
