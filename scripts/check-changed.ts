@@ -16,7 +16,7 @@
 // The steps run side by side within a budget derived from the machine's cores
 // and available memory, and each prints its output when it finishes. The test
 // steps' vitest workers come from the same measures, two GiB each, and browser
-// test files run after the Node ones. A step
+// test files run first, in a step of their own. A step
 // running past the timeout is killed with its process group and reported as
 // TIMEOUT. A rerun on exactly the files of the last passing run prints that
 // run's summary.
@@ -233,8 +233,9 @@ export const comparisonBase = Effect.fn("checkChanged.comparisonBase")(function*
 const CODE = /\.(?:[cm]?[jt]sx?|astro)$/;
 const TEST = /\.test\.[cm]?[jt]sx?$/;
 // Browser files open pages whose every round trip shares vitest's main thread with the Node
-// workers' traffic. Run beside them, the pages starve: 17 browser tests timed out in one
-// 972 s run at machine load 3 to 10, and none failed alone or in CI's separate web job.
+// workers' traffic, and from the repo root the browser project spends 48% of its step
+// importing against 7% to 13% from apps/web; either way its 1 s polls failed (7 to 17 tests
+// in five runs) while the same files pass alone and in CI's separate web job.
 const BROWSER_TEST = /\.browser\.test\.[cm]?[jt]sx?$/;
 // CI runs the .github/scripts tests with `node --test`; vitest passes a failing node:test file.
 const NODE_TEST = /^\.github[/\\]scripts[/\\]/;
@@ -379,6 +380,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   // It reads files other than the ones beside it, so no changed file selects it.
   if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
   const { vitestTests, browserTests, nodeTests } = splitTests(tests);
+  // Browser tests live under apps/<app>/src, and run from that app's own config.
+  const browserByPackage = new Map<string, Array<string>>();
+  for (const file of browserTests) {
+    const dir = file.split(/[\\/]/).slice(0, 2).join("/");
+    browserByPackage.set(dir, [...(browserByPackage.get(dir) ?? []), file]);
+  }
 
   // React Compiler coverage compiles every client source file, so run only the
   // changed files' cases, in one extra step: a -t filter in the main test step
@@ -516,7 +523,10 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   ].filter((dir) => files.some((file) => file.startsWith(`${dir}/`)));
   const filters = (names: ReadonlyArray<string>) => names.flatMap((name) => ["--filter", name]);
   const typecheckWorkers = Math.min(concurrency, affected.length);
-  const command = (name: string, args: ReadonlyArray<string>) => ({ name, run: vp(args) });
+  const command = (name: string, args: ReadonlyArray<string>, cwd = root) => ({
+    name,
+    run: vp(args, cwd),
+  });
   const compilerFiles = compilerApps.reduce((count, app) => count + app.names.length, 0);
 
   const steps: Array<Step<never>> = [
@@ -552,6 +562,24 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
         ]
       : []),
     // From the repo root, the root vite.config.ts hands each file to its package's config.
+    // Browser files first, from their package and never beside the Node ones: see BROWSER_TEST.
+    ...[...browserByPackage.entries()].flatMap(([dir, files]) => [
+      {
+        ...command(
+          `test (${files.length} browser files in ${dir})`,
+          [
+            "test",
+            "run",
+            "--passWithNoTests",
+            "--maxWorkers",
+            String(workers),
+            ...files.map((file) => path.relative(dir, file)),
+          ],
+          inRoot(dir),
+        ),
+        serial: true,
+      },
+    ]),
     ...(vitestTests.length > 0
       ? [
           {
@@ -562,22 +590,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
               "--maxWorkers",
               String(workers),
               ...vitestTests,
-            ]),
-            serial: true,
-          },
-        ]
-      : []),
-    // After the Node files, never beside them: see BROWSER_TEST.
-    ...(browserTests.length > 0
-      ? [
-          {
-            ...command(`test (${browserTests.length} browser files)`, [
-              "test",
-              "run",
-              "--passWithNoTests",
-              "--maxWorkers",
-              String(workers),
-              ...browserTests,
             ]),
             serial: true,
           },
