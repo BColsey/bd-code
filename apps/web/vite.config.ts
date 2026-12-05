@@ -135,11 +135,11 @@ const browserTestProject = {
     hookTimeout: 15_000,
     testTimeout: 15_000,
     setupFiles: ["./test/browserSetup.ts"],
-    // Vitest opens a page per worker, up to 12, whatever else the machine is doing, and every
-    // page's round trips share one Vite server and one main thread. On a 40-core machine with
-    // other work on it, the full project took 408 s with 6 pages and no failure, and 455 s with
-    // 12 pages and a load failure. A 4-vCPU runner keeps the three it had.
-    maxWorkers: Math.min(6, Math.max(1, NodeOS.availableParallelism() - 1)),
+    // Every page's round trips share one Vite server and one main thread, so more pages than
+    // this only add contention: on a loaded 40-core machine the full project took 433 s with 4
+    // pages, 408 s with 6 and 455 s with 12, and 1 s polls failed only at 6 or more. A 4-vCPU
+    // runner keeps its three.
+    maxWorkers: Math.min(4, Math.max(1, NodeOS.availableParallelism() - 1)),
     api: { port: browserTestApiPort, strictPort: false },
     browser: {
       enabled: true,
