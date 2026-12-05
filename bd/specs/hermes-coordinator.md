@@ -12,7 +12,7 @@ Done and committed:
 - Three `mcp-tool-use` eval cases that give the model the skill from the checkout (built and dry-run; the paid run is the owner's).
 - The kit, `bd/hermes/setup/`: a dry run by default, `--apply` performs, it refuses a profile it did not create and a plain `http` address for the MCP seat unless `--allow-plain-http`. Tested against a fake `hermes` and a temporary home.
 - The user doc, `docs/user/hermes-coordinator.md`, linked from `docs/README.md` and `outside-agents.md`.
-- Merged with `bd/release-1`. On the merged tree: `vp i`, the kit, skill-check and policy tests, `CoordinatorPolicy.test.ts`, the eval grader's test and the `bd` typecheck pass.
+- Merged with `bd/release-1`. On the merged tree: `vp i`, the kit, skill-check and policy tests, `CoordinatorPolicy.test.ts`, the eval grader's test, the `bd` typecheck, `vp run check:changed bd/release-1` and `scripts/check-fork-invariants.sh` pass. The server bundle (`vp pack`) was not built here; `@bdcode/kit` is bundled, not external, and the build config imports JSON the same way `skillCheck.ts` does.
 
 Next, and the owner's: the acceptance script at the end. Nothing in it was run. **Open** items are marked where they occur: the plugin toolsets a fresh profile enables, the live OAuth pair, events under the multiplexed gateway, and `PRIVACY.md`.
 
