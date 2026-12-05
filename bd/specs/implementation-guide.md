@@ -236,9 +236,10 @@ What is true on release 1, and what the guard script holds:
 5. **SSH runner.** It installs only the archive the desktop app uploads, under `~/.bdcode` on the
    host, and fails with the reason otherwise.
 6. **Phone.** Over-the-air updates stay off, and the release check reaches no host.
-7. **The one download left is a person's own install step:** the npm launcher (`npx t3`) and the
-   install scripts, which install exactly the version they name from BD Code's own releases,
-   checked against the release's `SHA256SUMS`. Nothing in the app calls them.
+7. **The one download left is a person's own install step:** the install scripts in a release,
+   which fetch that release's archive, checked against its `SHA256SUMS`. Nothing in the app calls
+   them. BD Code publishes no npm package; `npx t3` names another product, and nothing here
+   points at it.
 
 Each of these is a rule in `scripts/check-fork-invariants.sh`, so an upstream merge cannot bring a
 dependency, a feed, an address helper, a network import in the runtime installer, a fetch in the
@@ -288,8 +289,8 @@ For reference, the modules Mia removed can be read from T3 Code: `git show t3/ma
       `bd/release-1` with this milestone's changes, 2026-12-05: every setting off, Provider update
       checks on and Push notifications on each PASS with 0 attempts off loopback.
 - [x] Nothing in BD Code downloads BD Code or a replacement for it on a timer, at start-up,
-      remotely or through an agent tool; the npm launcher and the install scripts are a person's
-      own install step (ADR-0009). Evidence: the tests beside each stub (`pinnedRuntime`,
+      remotely or through an agent tool; the install scripts are a person's own install step
+      (ADR-0009). Evidence: the tests beside each stub (`pinnedRuntime`,
       `selfUpdate`, `npmRelease`, `cli/update`, `DesktopUpdates`, `DesktopRemoteUpdates`,
       `ssh/tunnel`) and the guard script's "No self-update" rules, 2026-12-04.
 - [x] `PRIVACY.md` matches the egress allow-list. Evidence: `bd/egress-test/allow-list.test.ts`

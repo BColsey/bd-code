@@ -99,8 +99,8 @@ fi
 # No self-update (bd/adr/0009; implementation guide 4.2, 4.7, 13 item 7). Nothing in BD Code
 # downloads BD Code or a replacement for it: not on a timer, at start-up, remotely or through an
 # agent tool. The update code is stubbed (guide 13 item 7: stub now, delete later), so each rule
-# pins the stub. The one download left is the npm launcher a person runs by hand (`npx t3`),
-# which installs exactly the version its package names from BD Code's own releases.
+# pins the stub. The one download left is the install scripts a person runs by hand, which fetch
+# that release's archive from BD Code's own releases; BD Code publishes no npm package.
 # - No desktop updater dependency, patch or wrapper; the packaged app carries no update feed.
 updater='electron-updater'
 manifests=$(git ls-files -- 'package.json' '**/package.json' 'pnpm-workspace.yaml' ':!.repos/**')

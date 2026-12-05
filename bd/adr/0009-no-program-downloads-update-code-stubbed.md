@@ -34,11 +34,12 @@ weekly merge conflict.
      from; when neither exists it fails and names what to do.
    - SSH runner: installs only the archive the desktop app uploads, and fails otherwise.
    - Phone: over-the-air updates stay off; the release check reaches no host.
-2. **One download remains, and a person starts it:** the npm launcher (`npx t3`, `npm i -g t3`),
-   which installs exactly the version its package names from BD Code's own releases, checked against
-   the release's `SHA256SUMS`. It is how the npm distribution installs at all, it runs only when
-   invoked, and nothing in the app, an RPC or an agent tool calls it. The install scripts
-   (`scripts/install.sh`, `install.ps1`) are the same kind of thing: a person runs them.
+2. **One download remains, and a person starts it:** the install scripts (`scripts/install.sh`,
+   `install.ps1`) in a release fetch that release's archive, checked against its `SHA256SUMS`,
+   when a person runs them. Nothing in the app, an RPC or an agent tool calls them. The
+   repository's npm launcher (`scripts/npm-launcher`) would do the same if BD Code published the
+   `t3` package; BD Code publishes none, the `t3` on npm is another product's, and nothing in BD
+   Code points a user at `npx t3` (bd/specs/privacy-closeout.md, item 3).
 3. **The guard script pins all of it** (`scripts/check-fork-invariants.sh`, "No self-update"): the
    dependency, the feed, the address helpers, the network imports, the remote fetch and the phone's
    over-the-air switch cannot come back through a merge without failing the check.
@@ -46,16 +47,16 @@ weekly merge conflict.
 ## Consequences
 
 - Guide 4.7's line "No code path can download BD Code or a replacement for it" is rewritten to
-  say exactly what is true: nothing unprompted, remotely or by tool; the npm launcher and the
-  install scripts are a person's own install step.
+  say exactly what is true: nothing unprompted, remotely or by tool; the install scripts are a
+  person's own install step.
 - Updating means installing the new build (guide 11.4): the desktop app from its download, a
   server by `scripts/install.sh` with `T3CODE_VERSION`, then `bdcode service install` and
   `bdcode service restart`. `docs/user/updating.md` says so.
 - The stubbed modules (`apps/desktop/src/updates/`, `apps/server/src/desktopUpdate/`, the update
   track in contracts and Settings) are dead weight until "delete later". Deleting them is a
   separate task once upstream's churn in those files is known.
-- `T3CODE_RELEASE_BASE_URL` still selects a mirror for the install scripts and the npm launcher,
-  which a person runs. Nothing in the app reads it.
+- `T3CODE_RELEASE_BASE_URL` still selects a mirror for the install scripts, which a person runs.
+  Nothing in the app reads it.
 - The cutover plan (bd/specs/release-1-cutover.md) is unaffected: it installs under `~/.bdcode`
   so `bdcode service install` finds the runtime on disk; if a runtime lives under another home,
   the service now copies it instead of fetching it.
