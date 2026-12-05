@@ -3333,11 +3333,14 @@
     },
     "."
   ],
-  "888a9990c559c7a6": "BD Code a fermé {plugin}",
-  "43230926335f43c5": "Son panneau a tenté de quitter la page que BD Code lui a donnée, ce qui permettrait à un plugin d’envoyer des données à l’extérieur. Il reste fermé jusqu’à ce que vous le rouvriez depuis les Paramètres.",
-  "7d86229f9191af07": "Fermer {plugin}",
   "77eaa7c1bacb845e": "L’adresse du panneau ne peut pas être restreinte.",
   "a56dcbb68f00f948": "Le panneau de ce plugin ne s’est pas chargé.",
+  "888a9990c559c7a6": "BD Code a fermé {plugin}",
+  "ec45c38e332d03db": "Activer {plugin}",
+  "6424e3ddf542cd54": "Fermé : a tenté de quitter sa page",
+  "f6a98cf9250f8ec6": "Ce plugin est désactivé.",
+  "b5db0e9ef0beac19": "Ce plugin n’est plus installé.",
+  "582e155f909e9bc4": "Chargement des plugins…",
   "0ff04ce9de511fbf": "Cette action nécessite une session autorisée à exécuter des programmes sur cet ordinateur. Les processus auxiliaires et les plugins en confiance totale exécutent du code avec vos droits d’utilisateur. ({reason})",
   "398c7461c706e5e8": "BD Code n’a pas pu lire le plugin",
   "53f67df2816275f4": "Installer un plugin",
@@ -3349,7 +3352,6 @@
   "1ea7eaae97dd8731": "Processus auxiliaires",
   "404c561fdb38b6de": "Certains plugins lancent un programme sur cet ordinateur, avec vos droits d’utilisateur. Tant que cette option est désactivée, aucun ne s’exécute. Désactivée par défaut.",
   "4cb61f2a64ccc1c8": "Autoriser les processus auxiliaires",
-  "ec45c38e332d03db": "Activer {plugin}",
   "08f54865b364957d": "Mettre à jour",
   "77bc7873d636e9b6": "Autoriser",
   "17876e1b158a7a86": [
@@ -3360,7 +3362,6 @@
       "v": "v"
     }
   ],
-  "582e155f909e9bc4": "Chargement des plugins…",
   "62e81fa586256fc5": "Aucun plugin pour l’instant. Installez-en un ci-dessus.",
   "cb09a310db4aea6b": [
     "Aucun plugin pour l’instant. Installez-en un ci-dessus. Les plugins sont conservés dans ",
@@ -3377,7 +3378,6 @@
   ],
   "7ac4455553fe632a": "Continuer",
   "407c1149e9dee6f9": "Associer un dossier local au lieu de le copier (pour le développement de plugins ; ses fichiers ne sont pas vérifiés)",
-  "6424e3ddf542cd54": "Fermé : a tenté de quitter sa page",
   "adf80a5162623cff": [
     "Adresses web : ",
     {
@@ -3548,6 +3548,7 @@
   "5dee45520fe6bd0b": "S’exécute dans un cadre isolé. Il ne peut pas lire vos sessions et ne peut envoyer des requêtes web qu’aux adresses indiquées ici.",
   "464b3e72a4c1c504": "Ce plugin exécute un programme sur cette machine avec vos droits d’utilisateur.",
   "fd9007c78a274188": "Un ancien plugin qui s’exécute dans BD Code lui-même. Il peut faire tout ce que vous pouvez faire dans BD Code, y compris lire vos sessions et exécuter des commandes. Installez-le uniquement si vous faites autant confiance à son auteur qu’à BD Code.",
+  "43230926335f43c5": "Son panneau a tenté de quitter la page que BD Code lui a donnée, ce qui permettrait à un plugin d’envoyer des données à l’extérieur. Il reste fermé jusqu’à ce que vous le rouvriez depuis les Paramètres.",
   "0740cb82d1d30741": "Dans l’app de bureau, ainsi que dans Chrome, Edge et les autres navigateurs Chromium à partir de la version 152, BD Code bloque WebRTC depuis les cadres isolés. Dans Firefox, Safari et les navigateurs plus anciens, un panneau pourrait encore ouvrir une connexion WebRTC vers un serveur de son choix. Considérez que tout ce qu’un panneau peut voir, il pourrait l’envoyer à l’extérieur.",
   "74a3f7d8ad2e923e": "Il demande à lire vos messages mais n’a aucune adresse web : BD Code lui signale donc quand vous envoyez un message, sans jamais lui dire ce que dit le message.",
   "db6de06fefa9575f": "Un panneau qui reçoit le texte de vos messages pourrait l’envoyer à l’extérieur.",

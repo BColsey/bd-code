@@ -13,6 +13,7 @@ import type {
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
 import { ChecklistPanel } from "./ChecklistPanel";
+import { PluginPanel } from "../../bd/plugins/PluginPanel";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
@@ -235,6 +236,8 @@ export function RightPanelSurfaceContent(props: {
       return <ThreadPullRequestsPanel threadRef={threadRef} />;
     case "checklist":
       return <ChecklistPanel key={surface.id} threadRef={threadRef} />;
+    case "plugin":
+      return <PluginPanel key={surface.id} pluginId={surface.pluginId} />;
     case "thread":
       // Not lazy: revealing a suspended tiptap editor tears down its view and crashes the composer.
       return (

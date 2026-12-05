@@ -3333,11 +3333,14 @@
     },
     "."
   ],
-  "888a9990c559c7a6": "BD Code closed {plugin}",
-  "43230926335f43c5": "Its panel tried to leave the page BD Code gave it, which is how a plugin could send data out. It stays closed until you open it again from Settings.",
-  "7d86229f9191af07": "Close {plugin}",
   "77eaa7c1bacb845e": "The panel's address cannot be confined.",
   "a56dcbb68f00f948": "This plugin's panel did not load.",
+  "888a9990c559c7a6": "BD Code closed {plugin}",
+  "ec45c38e332d03db": "Enable {plugin}",
+  "6424e3ddf542cd54": "Closed: tried to leave its page",
+  "f6a98cf9250f8ec6": "This plugin is turned off.",
+  "b5db0e9ef0beac19": "This plugin is no longer installed.",
+  "582e155f909e9bc4": "Loading plugins…",
   "0ff04ce9de511fbf": "This needs a session that may run programs on this computer. Helper processes and full-trust plugins run code with your user rights. ({reason})",
   "398c7461c706e5e8": "BD Code could not read the plugin",
   "53f67df2816275f4": "Install a plugin",
@@ -3349,7 +3352,6 @@
   "1ea7eaae97dd8731": "Helper processes",
   "404c561fdb38b6de": "Some plugins start a program on this computer, with your user rights. While this is off, none of them run. Off by default.",
   "4cb61f2a64ccc1c8": "Allow helper processes",
-  "ec45c38e332d03db": "Enable {plugin}",
   "08f54865b364957d": "Update",
   "77bc7873d636e9b6": "Allow",
   "17876e1b158a7a86": [
@@ -3360,7 +3362,6 @@
       "v": "v"
     }
   ],
-  "582e155f909e9bc4": "Loading plugins…",
   "62e81fa586256fc5": "No plugins yet. Install one above.",
   "cb09a310db4aea6b": [
     "No plugins yet. Install one above. Plugins are kept in",
@@ -3378,7 +3379,6 @@
   ],
   "7ac4455553fe632a": "Continue",
   "407c1149e9dee6f9": "Link a local folder instead of copying it (for plugin development; its files are not checked)",
-  "6424e3ddf542cd54": "Closed: tried to leave its page",
   "adf80a5162623cff": [
     "Web addresses: ",
     {
@@ -3551,6 +3551,7 @@
   "5dee45520fe6bd0b": "Runs in a sealed frame. It cannot read your sessions, and it can make web requests only to the addresses listed here.",
   "464b3e72a4c1c504": "This plugin runs a program on this machine with your user rights.",
   "fd9007c78a274188": "An older plugin that runs inside BD Code itself. It can do anything you can do in BD Code, including reading your sessions and running commands. Install it only if you trust its author as much as BD Code.",
+  "43230926335f43c5": "Its panel tried to leave the page BD Code gave it, which is how a plugin could send data out. It stays closed until you open it again from Settings.",
   "0740cb82d1d30741": "In the desktop app, and in Chrome, Edge and other Chromium browsers from version 152, BD Code blocks WebRTC from sealed frames. In Firefox, Safari and older browsers a panel could still open a WebRTC connection to a server of its choice. Treat anything a panel can see as something it could send out.",
   "74a3f7d8ad2e923e": "It asks to read your messages but has no web addresses, so BD Code tells it when you send a message and never what the message says.",
   "db6de06fefa9575f": "A panel that receives your message text could send it out.",

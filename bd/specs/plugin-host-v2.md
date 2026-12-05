@@ -340,6 +340,17 @@ interface BdPluginInfo {
   `sandbox="allow-scripts allow-forms allow-same-origin"`, as M3 Code loaded them, after the
   full-trust warning at install. A bearer-only connection cannot load them, since a frame request
   carries no bearer header; that was already so in M3 Code.
+- **Panels take layout space.** A side panel is a surface of the thread's right panel,
+  `{ id: "plugin:<id>", kind: "plugin", pluginId, name }` (one more `RightPanelKind`, beside
+  `checklist`), opened by `openPluginPanel.ts` from the palette and from Settings and rendered by
+  `PluginPanel.tsx` through `RightPanelSurfaceContent`: a tab beside Checklist at desktop widths,
+  the panel's sheet on a phone, closed with its tab. It never covers the composer, which the
+  fixed overlay M3 Code used for `right-panel` did. A plugin asking only for `modal`, or one
+  opened with no thread on screen, loads in the slot host's dialog instead. The slot host
+  (`BdPluginSlotHost.tsx`) keeps the bridge, published to the plugin store for the panel, the
+  toolbar frames and that dialog. `pluginPanel.browser.test.tsx` drives the real app with the
+  sample: at 1280 px the composer's submit button is hit at its centre with the panel open and a
+  message is sent; at 390 px the sheet opens, closes and the composer sends after.
 - **Sender.** The bridge's frame map is keyed by each jail's window; the jail relays only its own
   panel's messages, and a message's `pluginId` is never read. Every command goes through
   `decideCommand`, every event through `decideEvent`.

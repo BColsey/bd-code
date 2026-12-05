@@ -18,7 +18,7 @@ To work on a plugin of your own, tick **Link a local folder instead of copying i
 
 ## Use a plugin
 
-Each plugin with a panel adds **Open _plugin name_** to the command palette. A panel opens on the right, or as a dialog if the plugin asks only for the `modal` slot. Plugins with the `thread-toolbar` slot show their small frame at the top of the window. Commands a plugin contributes appear in the palette as **_Plugin name_: _command_**.
+Each plugin with a panel adds **Open _plugin name_** to the command palette, and Settings → Plugins has an **Open** button. A panel opens as a tab of the thread's right panel, beside Checklist and Files, so the message box stays usable; on a phone it is the panel's sheet, closed the same way. It opens as a dialog instead when the plugin asks only for the `modal` slot or no thread is on screen. Plugins with the `thread-toolbar` slot show their small frame at the top of the window. Commands a plugin contributes appear in the palette as **_Plugin name_: _command_**.
 
 A prompt a plugin puts in the message box or in a new thread waits for you to read and send it. If the thread already has a draft, BD Code asks before replacing it. Hidden characters are removed from such a prompt, and BD Code warns you when it does. Only a plugin with the `threads:send` permission can send a message itself, and only to the thread on screen; BD Code refuses a message with hidden characters.
 

@@ -22,6 +22,11 @@ export const TRUST_DESCRIPTIONS: Readonly<Record<TrustLevel, string>> = {
   ),
 };
 
+/** Why a panel that left its page stays closed, in the toast and in its tab. */
+export const NAVIGATED_AWAY_NOTE = msg(
+  "Its panel tried to leave the page BD Code gave it, which is how a plugin could send data out. It stays closed until you open it again from Settings.",
+);
+
 /** Shown for every sealed frame: BD Code can block WebRTC only in Chromium 152 and later. */
 export const SEALED_FRAME_NOTE = msg(
   "In the desktop app, and in Chrome, Edge and other Chromium browsers from version 152, BD Code blocks WebRTC from sealed frames. In Firefox, Safari and older browsers a panel could still open a WebRTC connection to a server of its choice. Treat anything a panel can see as something it could send out.",

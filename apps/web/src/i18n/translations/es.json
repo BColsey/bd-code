@@ -3333,11 +3333,14 @@
     },
     "."
   ],
-  "888a9990c559c7a6": "BD Code cerró {plugin}",
-  "43230926335f43c5": "Su panel intentó salir de la página que le dio BD Code, que es la forma en que un plugin podría enviar datos al exterior. Seguirá cerrado hasta que lo vuelvas a abrir desde Ajustes.",
-  "7d86229f9191af07": "Cerrar {plugin}",
   "77eaa7c1bacb845e": "No se puede restringir la dirección del panel.",
   "a56dcbb68f00f948": "El panel de este plugin no se cargó.",
+  "888a9990c559c7a6": "BD Code cerró {plugin}",
+  "ec45c38e332d03db": "Activar {plugin}",
+  "6424e3ddf542cd54": "Cerrado: intentó salir de su página",
+  "f6a98cf9250f8ec6": "Este plugin está desactivado.",
+  "b5db0e9ef0beac19": "Este plugin ya no está instalado.",
+  "582e155f909e9bc4": "Cargando plugins…",
   "0ff04ce9de511fbf": "Esto requiere una sesión que pueda ejecutar programas en este equipo. Los procesos auxiliares y los plugins de confianza total ejecutan código con tus permisos de usuario. ({reason})",
   "398c7461c706e5e8": "BD Code no pudo leer el plugin",
   "53f67df2816275f4": "Instalar un plugin",
@@ -3349,7 +3352,6 @@
   "1ea7eaae97dd8731": "Procesos auxiliares",
   "404c561fdb38b6de": "Algunos plugins inician un programa en este equipo, con tus permisos de usuario. Mientras esto esté desactivado, no se ejecuta ninguno. Desactivado de forma predeterminada.",
   "4cb61f2a64ccc1c8": "Permitir procesos auxiliares",
-  "ec45c38e332d03db": "Activar {plugin}",
   "08f54865b364957d": "Actualizar",
   "77bc7873d636e9b6": "Permitir",
   "17876e1b158a7a86": [
@@ -3360,7 +3362,6 @@
       "v": "v"
     }
   ],
-  "582e155f909e9bc4": "Cargando plugins…",
   "62e81fa586256fc5": "Aún no hay plugins. Instala uno arriba.",
   "cb09a310db4aea6b": [
     "Aún no hay plugins. Instala uno arriba. Los plugins se guardan en ",
@@ -3377,7 +3378,6 @@
   ],
   "7ac4455553fe632a": "Continuar",
   "407c1149e9dee6f9": "Vincular una carpeta local en lugar de copiarla (para desarrollar plugins; sus archivos no se comprueban)",
-  "6424e3ddf542cd54": "Cerrado: intentó salir de su página",
   "adf80a5162623cff": [
     "Direcciones web: ",
     {
@@ -3548,6 +3548,7 @@
   "5dee45520fe6bd0b": "Se ejecuta en un marco aislado. No puede leer tus sesiones y solo puede hacer solicitudes web a las direcciones indicadas aquí.",
   "464b3e72a4c1c504": "Este plugin ejecuta un programa en esta máquina con tus permisos de usuario.",
   "fd9007c78a274188": "Un plugin antiguo que se ejecuta dentro del propio BD Code. Puede hacer todo lo que tú puedes hacer en BD Code, incluido leer tus sesiones y ejecutar comandos. Instálalo solo si confías en su autor tanto como en BD Code.",
+  "43230926335f43c5": "Su panel intentó salir de la página que le dio BD Code, que es la forma en que un plugin podría enviar datos al exterior. Seguirá cerrado hasta que lo vuelvas a abrir desde Ajustes.",
   "0740cb82d1d30741": "En la app de escritorio, y en Chrome, Edge y otros navegadores Chromium a partir de la versión 152, BD Code bloquea WebRTC desde los marcos aislados. En Firefox, Safari y navegadores más antiguos, un panel aún podría abrir una conexión WebRTC con un servidor de su elección. Trata todo lo que un panel pueda ver como algo que podría enviar al exterior.",
   "74a3f7d8ad2e923e": "Pide leer tus mensajes, pero no tiene direcciones web, así que BD Code le avisa cuando envías un mensaje y nunca le dice qué dice el mensaje.",
   "db6de06fefa9575f": "Un panel que recibe el texto de tus mensajes podría enviarlo al exterior.",

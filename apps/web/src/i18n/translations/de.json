@@ -3334,11 +3334,14 @@
     },
     "."
   ],
-  "888a9990c559c7a6": "BD Code hat {plugin} geschlossen",
-  "43230926335f43c5": "Sein Panel hat versucht, die Seite zu verlassen, die BD Code ihm gegeben hat. Auf diesem Weg könnte ein Plugin Daten nach außen senden. Es bleibt geschlossen, bis du es in den Einstellungen wieder öffnest.",
-  "7d86229f9191af07": "{plugin} schließen",
   "77eaa7c1bacb845e": "Die Adresse des Panels lässt sich nicht eingrenzen.",
   "a56dcbb68f00f948": "Das Panel dieses Plugins wurde nicht geladen.",
+  "888a9990c559c7a6": "BD Code hat {plugin} geschlossen",
+  "ec45c38e332d03db": "{plugin} aktivieren",
+  "6424e3ddf542cd54": "Geschlossen: hat versucht, seine Seite zu verlassen",
+  "f6a98cf9250f8ec6": "Dieses Plugin ist ausgeschaltet.",
+  "b5db0e9ef0beac19": "Dieses Plugin ist nicht mehr installiert.",
+  "582e155f909e9bc4": "Plugins werden geladen…",
   "0ff04ce9de511fbf": "Dafür ist eine Sitzung nötig, die Programme auf diesem Computer ausführen darf. Hilfsprozesse und Plugins mit vollem Vertrauen führen Code mit deinen Benutzerrechten aus. ({reason})",
   "398c7461c706e5e8": "BD Code konnte das Plugin nicht lesen",
   "53f67df2816275f4": "Plugin installieren",
@@ -3350,7 +3353,6 @@
   "1ea7eaae97dd8731": "Hilfsprozesse",
   "404c561fdb38b6de": "Manche Plugins starten ein Programm auf diesem Computer, mit deinen Benutzerrechten. Solange dies ausgeschaltet ist, läuft keines davon. Standardmäßig aus.",
   "4cb61f2a64ccc1c8": "Hilfsprozesse erlauben",
-  "ec45c38e332d03db": "{plugin} aktivieren",
   "08f54865b364957d": "Aktualisieren",
   "77bc7873d636e9b6": "Erlauben",
   "17876e1b158a7a86": [
@@ -3361,7 +3363,6 @@
       "v": "v"
     }
   ],
-  "582e155f909e9bc4": "Plugins werden geladen…",
   "62e81fa586256fc5": "Noch keine Plugins. Installiere oben eines.",
   "cb09a310db4aea6b": [
     "Noch keine Plugins. Installiere oben eines. Plugins werden in ",
@@ -3378,7 +3379,6 @@
   ],
   "7ac4455553fe632a": "Weiter",
   "407c1149e9dee6f9": "Einen lokalen Ordner verknüpfen, statt ihn zu kopieren (für die Plugin-Entwicklung; seine Dateien werden nicht geprüft)",
-  "6424e3ddf542cd54": "Geschlossen: hat versucht, seine Seite zu verlassen",
   "adf80a5162623cff": [
     "Webadressen: ",
     {
@@ -3545,6 +3545,7 @@
   "5dee45520fe6bd0b": "Läuft in einem abgeschotteten Frame. Es kann deine Sitzungen nicht lesen und Webanfragen nur an die hier aufgeführten Adressen senden.",
   "464b3e72a4c1c504": "Dieses Plugin führt ein Programm auf diesem Rechner mit deinen Benutzerrechten aus.",
   "fd9007c78a274188": "Ein älteres Plugin, das direkt in BD Code läuft. Es kann alles tun, was du in BD Code tun kannst, auch deine Sitzungen lesen und Befehle ausführen. Installiere es nur, wenn du seinem Autor so sehr vertraust wie BD Code.",
+  "43230926335f43c5": "Sein Panel hat versucht, die Seite zu verlassen, die BD Code ihm gegeben hat. Auf diesem Weg könnte ein Plugin Daten nach außen senden. Es bleibt geschlossen, bis du es in den Einstellungen wieder öffnest.",
   "0740cb82d1d30741": "In der Desktop-App sowie in Chrome, Edge und anderen Chromium-Browsern ab Version 152 blockiert BD Code WebRTC aus abgeschotteten Frames. In Firefox, Safari und älteren Browsern könnte ein Panel weiterhin eine WebRTC-Verbindung zu einem Server seiner Wahl öffnen. Geh davon aus, dass ein Panel alles, was es sehen kann, auch nach außen senden könnte.",
   "74a3f7d8ad2e923e": "Es möchte deine Nachrichten lesen, hat aber keine Webadressen. Deshalb teilt BD Code ihm mit, wann du eine Nachricht sendest, aber nie, was darin steht.",
   "db6de06fefa9575f": "Ein Panel, das den Text deiner Nachrichten erhält, könnte ihn nach außen senden.",
