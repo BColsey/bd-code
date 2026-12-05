@@ -15,6 +15,7 @@ import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import { listAdmissionCandidates } from "./delegationAdmission.ts";
 import { delegationBlocker } from "./delegationPolicy.ts";
 import { forkParked } from "../serverActivation.ts";
+import * as InertMode from "./inert/InertMode.ts";
 
 export class DelegationQueue extends Context.Service<
   DelegationQueue,
@@ -110,6 +111,8 @@ const make = Effect.gen(function* () {
     yield* permits.withPermits(1)(Effect.void);
   });
   const start = Effect.fn("DelegationQueue.start")(function* () {
+    // The inert server mode admits nothing (bd/inert/InertMode.ts).
+    if ((yield* InertMode.InertMode).enabled) return;
     yield* forkParked(
       Effect.gen(function* () {
         yield* engine.streamDomainEvents.pipe(

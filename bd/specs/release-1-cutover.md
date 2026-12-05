@@ -148,8 +148,11 @@ name the relay and hosted app answer on.
 
 1. Build and install from the release commit into `~/.local/share/bdcode`. No service yet.
 2. `bdcode import --from ~/.t3 --with-secrets` into a scratch `BDCODE_HOME`.
-3. Before starting the scratch server, set `enabled = 0` on every scheduled task in the copy.
-   Otherwise the rehearsal fires all 12 crons beside the live ones.
+3. `node bd/cutover/rehearse.ts` does this whole step: the copy is neutralised (every cron
+   disabled, recoveries disarmed, watches and peer links removed), started only in the inert
+   mode, under a minimal environment, and the report proves nothing left the copy
+   (bd/specs/rehearsal-isolation.md). By hand instead: set `enabled = 0` on every scheduled task
+   in the copy before starting it, or the rehearsal fires all 12 crons beside the live ones.
 4. Start it on a spare port. Check: thread and project counts against the source, three long
    transcripts, attachments, settings and provider instances, 29 tasks present, the time the 57
    pending migrations take, whether the copied sessions still sign in, and the unit name

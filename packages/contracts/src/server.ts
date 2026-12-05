@@ -860,6 +860,8 @@ export const ServerLifecycleWelcomePayload = Schema.Struct({
   bootstrapThreadId: Schema.optional(ThreadId),
   bootstrapProjectCreated: Schema.optional(Schema.Boolean),
   bootstrapThreadCreated: Schema.optional(Schema.Boolean),
+  /** BD Code: present while the server runs in the inert mode; the text a client shows as a banner. */
+  inert: Schema.optionalKey(TrimmedNonEmptyString),
 });
 export type ServerLifecycleWelcomePayload = typeof ServerLifecycleWelcomePayload.Type;
 

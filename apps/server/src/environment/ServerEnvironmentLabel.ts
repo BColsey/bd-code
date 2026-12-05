@@ -5,6 +5,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import * as InertMode from "../bd/inert/InertMode.ts";
 import * as ProcessRunner from "../processRunner.ts";
 
 interface ResolveServerEnvironmentLabelInput {
@@ -112,6 +113,8 @@ const runFriendlyLabelCommand = Effect.fn("runFriendlyLabelCommand")(function* (
   readonly command: string;
   readonly args: readonly string[];
 }) {
+  // BD Code: the inert mode probes no host for a label; the override or the hostname names it (bd/inert/InertMode.ts).
+  if ((yield* InertMode.InertMode).enabled) return null;
   const processRunner = yield* ProcessRunner.ProcessRunner;
   const result = yield* processRunner
     .run({

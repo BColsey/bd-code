@@ -13,6 +13,7 @@ import * as DatabaseMaintenance from "../persistence/DatabaseMaintenance.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as AutomaticPort from "./automaticPort.ts";
 import { type CliServerFlags, resolveServerConfig, sharedServerCommandFlags } from "./config.ts";
+import * as InertMode from "../bd/inert/InertMode.ts";
 
 const encodeCommand = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
@@ -29,6 +30,11 @@ const runServerCommand = Effect.fn("server.runServerCommand")(function* (
   const logLevel = yield* GlobalFlag.LogLevel;
   const selectAutomaticPort = yield* AutomaticPort.make.pipe(Effect.provide(ProcessRunner.layer));
   const config = yield* resolveServerConfig(flags, logLevel, { ...options, selectAutomaticPort });
+  // BD Code: the inert mode installs its guards before anything can start, and the layers read it from context.
+  const inert =
+    config.inert === undefined
+      ? InertMode.disabledMode
+      : yield* InertMode.prepare(config, config.inert);
   const run = Effect.raceFirst(
     runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
     awaitServiceLauncherStop().pipe(Effect.andThen(Effect.interrupt)),
@@ -39,6 +45,7 @@ const runServerCommand = Effect.fn("server.runServerCommand")(function* (
         Effect.provide(DatabaseMaintenance.layer),
       ),
     ),
+    Effect.provideService(InertMode.InertMode, inert),
   );
   if (config.mode !== "desktop" || config.desktopBootstrapToken === undefined) return yield* run;
   return yield* stopOnLauncherLoss(run);

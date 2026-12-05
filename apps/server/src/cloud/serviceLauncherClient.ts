@@ -1,5 +1,6 @@
 import type { ServerSelfUpdateOutcome } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as InertMode from "../bd/inert/InertMode.ts";
 import * as Context from "effect/Context";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -270,8 +271,9 @@ export const make = Effect.fn("cloud.service_launcher_client.make")(function* (o
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   // The launcher that commits a remote update is the old one; its reload after commit
   // keeps oomd's watch only if the policy is mirrored before it.
+  // BD Code: nothing is committed from the inert mode, so no policy is mirrored and no shell starts (bd/inert/InertMode.ts).
   const keepOomdWatch =
-    platform === "linux"
+    platform === "linux" && !(yield* InertMode.InertMode).enabled
       ? spawner
           .exitCode(
             ChildProcess.make("/bin/sh", ["-c", RESTORE_OOMD_WATCH_SCRIPT], {

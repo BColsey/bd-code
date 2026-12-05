@@ -107,6 +107,8 @@ export interface RunInput {
   readonly args: ReadonlyArray<string>;
   readonly cwd?: string | undefined;
   readonly timeout?: Duration.Duration | undefined;
+  /** The child's whole environment when given; otherwise this process's, with the PATH the host context names. */
+  readonly env?: Readonly<Record<string, string>> | undefined;
 }
 
 /**
@@ -121,12 +123,13 @@ const spawnChild = Effect.fn("cutover.spawnChild")(function* (
   input: RunInput & { readonly logPath?: string | undefined },
 ) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const env = yield* childEnvironment;
+  const inherited = yield* childEnvironment;
+  const env = input.env ?? inherited;
   const child = yield* spawner.spawn(
     ChildProcess.make(input.command, [...input.args], {
       ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
       env,
-      extendEnv: true,
+      extendEnv: input.env === undefined,
     }),
   );
   if (input.logPath !== undefined) {
@@ -396,74 +399,6 @@ export const directoryBytes = Effect.fn("cutover.directoryBytes")(function* (dir
   return total;
 });
 
-export interface DisabledTasks {
-  /** The tasks that were enabled in the copy, in id order. */
-  readonly disabled: ReadonlyArray<string>;
-  readonly remaining: number;
-}
-
-/**
- * Sets `enabled = 0` on every scheduled task of a copy this script made, and verifies it: a copy
- * started with tasks enabled would fire every one of them beside the live service.
- */
-export const disableScheduledTasks = Effect.fn("cutover.disableScheduledTasks")(function* (input: {
-  readonly databasePath: string;
-  /** The folder holding {@link SCRATCH_MARKER}; the copy must be inside it. */
-  readonly scratchHome: string;
-}) {
-  const fs = yield* FileSystem.FileSystem;
-  const scratch = yield* canonicalPath(input.scratchHome);
-  const database = yield* canonicalPath(input.databasePath);
-  if (!isInside(scratch, database) || database === scratch) {
-    return yield* new CutoverRefusedError({
-      reason: `${input.databasePath} is not inside the scratch home ${input.scratchHome}; only a copy there is opened read-write.`,
-    });
-  }
-  const marker = yield* fs
-    .readFileString(scratchMarker(scratch))
-    .pipe(Effect.orElseSucceed(() => ""));
-  if (marker === "") {
-    return yield* new CutoverRefusedError({
-      reason: `${input.scratchHome} has no ${SCRATCH_MARKER}; only a copy this script made is opened read-write.`,
-    });
-  }
-  const result = yield* withDatabase(database, false, (copy) =>
-    Effect.try({
-      try: () => {
-        copy.exec("BEGIN IMMEDIATE");
-        try {
-          const enabled = copy
-            .prepare("SELECT task_id FROM scheduled_tasks WHERE enabled = 1 ORDER BY task_id")
-            .all()
-            .map((row) => String(row.task_id));
-          copy.exec("UPDATE scheduled_tasks SET enabled = 0 WHERE enabled = 1");
-          const remaining = Number(
-            copy.prepare("SELECT COUNT(*) AS count FROM scheduled_tasks WHERE enabled = 1").get()
-              ?.count,
-          );
-          copy.exec(remaining === 0 ? "COMMIT" : "ROLLBACK");
-          return { disabled: enabled, remaining } satisfies DisabledTasks;
-        } catch (cause) {
-          copy.exec("ROLLBACK");
-          throw cause;
-        }
-      },
-      catch: (cause) =>
-        new CutoverStepFailedError({
-          step: "disabling the copy's scheduled tasks",
-          detail: String(cause),
-        }),
-    }),
-  );
-  if (result.remaining !== 0) {
-    return yield* new CutoverStepFailedError({
-      step: "disabling the copy's scheduled tasks",
-      detail: `${result.remaining} are still enabled; the copy is not started`,
-    });
-  }
-  return result;
-});
-
 export const SCRATCH_MARKER = ".bd-cutover-scratch";
 
 export const scratchMarker = (home: string) => `${home.replace(/\/+$/, "")}/${SCRATCH_MARKER}`;
@@ -704,6 +639,7 @@ export const spawnServer = Effect.fn("cutover.spawnServer")(function* (input: {
   readonly args: ReadonlyArray<string>;
   readonly cwd: string;
   readonly logPath: string;
+  readonly env?: Readonly<Record<string, string>> | undefined;
 }) {
   const child = yield* spawnChild(input);
   yield* Effect.addFinalizer(() => Effect.ignore(stopServer(child)));

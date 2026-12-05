@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Phase 2 of the release-1 cutover (bd/specs/release-1-cutover.md): copy a live install into a
- * scratch home with the installed `bdcode`, start BD Code there on a loopback port, report, and
- * stop the server it started. Nothing under the source is changed.
- * See docs/operations/04_cutover-from-t3-code.md.
+ * scratch home with the installed `bdcode`, start BD Code there in the inert mode, report, prove
+ * nothing left the copy, stop the server it started. Nothing under the source is changed.
+ * See docs/operations/04_cutover-from-t3-code.md and bd/specs/rehearsal-isolation.md.
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -18,7 +18,22 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+// @effect-diagnostics nodeBuiltinImport:off -- The copy's project folders are read with node:sqlite, as `bdcode import` reads the source.
+import * as NodeSqlite from "node:sqlite";
 import { Command, Flag } from "effect/cli";
+
+import { INERT_FLAG, INERT_MARKER, LEDGER_FILE } from "@bdcode/kit/inert/shared";
+import {
+  containmentArgv,
+  containmentEnvironment,
+  describeCommand,
+  describeContainment,
+  detectNetworkNamespace,
+  makeContainment,
+} from "@bdcode/kit/inert/containment";
+import { neutraliseCopy } from "@bdcode/kit/inert/neutralise";
+import { assessInertness } from "@bdcode/kit/inert/report";
+import { describeSentinel, diffSentinel, takeSentinel } from "@bdcode/kit/inert/sentinel";
 
 import { BD_IDENTITY } from "../rebrand/identity.ts";
 import {
@@ -29,8 +44,8 @@ import {
   createScratchHome,
   databaseCounts,
   CutoverRefusedError,
+  CutoverStepFailedError,
   DEFAULT_GROWTH_FRACTION,
-  disableScheduledTasks,
   expandHome,
   formatCommand,
   formatGB,
@@ -140,6 +155,30 @@ const countOrZero = (directory: string) =>
     ),
   );
 
+/** What copying the secrets folder risks, printed before anything is copied. */
+const SECRETS_RISK =
+  "Secrets are copied (--with-secrets): the copy holds the live server's provider keys, its signing key and its peer-link secrets. The inert mode refuses their use (no process, no connection off loopback, no write outside the scratch home), but the files are there until the scratch home is deleted.";
+
+/** The workspace roots the copy's database names, for the sentinel; read-only. */
+const projectFolders = Effect.fn("rehearse.projectFolders")(function* (databasePath: string) {
+  return yield* Effect.try({
+    try: () => {
+      const copy = new NodeSqlite.DatabaseSync(databasePath, { readOnly: true });
+      try {
+        return copy
+          .prepare(
+            "SELECT DISTINCT workspace_root AS root FROM projection_projects WHERE workspace_root IS NOT NULL ORDER BY root",
+          )
+          .all()
+          .map((row) => String(row.root));
+      } finally {
+        copy.close();
+      }
+    },
+    catch: () => [] as ReadonlyArray<string>,
+  });
+});
+
 export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseInput) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -161,6 +200,8 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
       reason: `${formatCommand(bdcode, ["--version"])} exited with ${version.code}: ${tail(version.stderr, 10)}`,
     });
   }
+  if (input.withSecrets) yield* Console.log(SECRETS_RISK);
+  const network = yield* detectNetworkNamespace();
   const { source, userdata, database: sourceDatabase } = yield* resolveSource(input.from);
   const scratch = yield* resolveNewHome({
     home: input.scratch,
@@ -218,23 +259,60 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
           reason: `The import left no database in ${copyUserdata}.`,
         });
       }
-      const disabled = yield* disableScheduledTasks({
+      const neutralised = yield* neutraliseCopy({
         databasePath: copyDatabase.value,
         scratchHome: scratch,
       });
       yield* Console.log(
-        `Scheduled tasks in the copy: ${before.scheduledTasks.total ?? "n/a"} found, ${disabled.disabled.length} disabled (${disabled.disabled.join(", ")}); none enabled.`,
+        `Scheduled tasks in the copy: ${before.scheduledTasks.total ?? "n/a"} found, ${neutralised.scheduledTasksDisabled.length} disabled (${neutralised.scheduledTasksDisabled.join(", ")}); none enabled.`,
+      );
+      yield* Console.log(
+        `Also neutralised in the copy: ${neutralised.limitRecoveriesDisarmed.length} armed usage-limit recoveries disarmed (${neutralised.limitRecoveriesDisarmed.join(", ")}); ${neutralised.pullRequestWatchesCleared.length} threads' pull request watches cleared (${neutralised.pullRequestWatchesCleared.join(", ")}); ${neutralised.peerLinksRemoved.length} peer links removed (${neutralised.peerLinksRemoved.join(", ")}).`,
+      );
+      yield* Console.log(
+        `Left as they are: ${neutralised.runsInFlight.running} runs in flight and ${neutralised.runsInFlight.queued} queued, as the live server had them; the inert mode recovers none, and the marker keeps this home inert however it is started.`,
+      );
+      // The marker: a later start on a kept copy is inert even without the flag.
+      yield* fs.writeFileString(
+        path.join(scratch, INERT_MARKER),
+        `${BD_IDENTITY.productName} cutover rehearsal left this copy here; it is inert however it is started.\n`,
+      );
+      const containment = yield* makeContainment({
+        scratchHome: scratch,
+        nodeExecPath: process.execPath,
+        network,
+      });
+      yield* Console.log(describeContainment(containment));
+      yield* Console.log(
+        `The server starts with --${INERT_FLAG}, the ${INERT_MARKER} marker in its home, and BDCODE_INERT=1 in its environment: three ways on, so a mistake in one cannot leave it live.`,
       );
 
+      const folders = yield* projectFolders(copyDatabase.value);
+      const sentinelBefore = yield* takeSentinel({ sourceHome: source, projectFolders: folders });
+
       const port = Option.isSome(input.port) ? input.port.value : yield* net.reserveLoopbackPort();
-      yield* Console.log(`Starting ${formatCommand(bdcode, ["serve"])} on 127.0.0.1:${port}...`);
+      const serveArgs = [
+        "serve",
+        "--base-dir",
+        scratch,
+        "--host",
+        "127.0.0.1",
+        "--port",
+        String(port),
+        `--${INERT_FLAG}`,
+      ];
+      const argv = containmentArgv(containment, bdcode, serveArgs);
+      yield* Console.log(
+        `Starting ${describeCommand(argv.command, argv.args)} on 127.0.0.1:${port}...`,
+      );
       const logPath = path.join(scratch, "rehearse-server.log");
       const startedAt = yield* Clock.currentTimeMillis;
       const child = yield* spawnServer({
-        command: bdcode,
-        args: ["serve", "--base-dir", scratch, "--host", "127.0.0.1", "--port", String(port)],
+        command: argv.command,
+        args: argv.args,
         cwd: scratch,
         logPath,
+        env: containmentEnvironment(containment),
       });
       const state = yield* awaitServerReady({
         child,
@@ -245,6 +323,13 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
       });
       const readyAfter = Duration.millis((yield* Clock.currentTimeMillis) - startedAt);
       const stopped = yield* stopServer(child);
+
+      const sentinelAfter = yield* takeSentinel({ sourceHome: source, projectFolders: folders });
+      const sentinel = diffSentinel(sentinelBefore, sentinelAfter);
+      const inertness = yield* assessInertness({
+        ledgerPath: path.join(copyUserdata, "logs", LEDGER_FILE),
+        serverLogPath: logPath,
+      });
 
       const after = yield* databaseCounts({
         databasePath: copyDatabase.value,
@@ -279,13 +364,21 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
       yield* Console.log(
         `  Scheduled tasks: source ${before.scheduledTasks.total ?? "n/a"} total, ${before.scheduledTasks.enabled ?? "n/a"} enabled; copy ${after.scheduledTasks.total ?? "n/a"} total, ${after.scheduledTasks.enabled ?? "n/a"} enabled (all disabled before the start).`,
       );
+      for (const line of inertness.lines) yield* Console.log(`  ${line}`);
+      yield* Console.log(
+        `  ${describeSentinel(sentinel)}${
+          sentinel.changed.length === 0
+            ? ""
+            : " WARNING: the live server and its agents write to the source home and to project folders while the rehearsal runs, so a change there is not by itself the copy's doing; the ledger above is the proof that the copy's server wrote nothing outside its home."
+        }`,
+      );
       const serverLog = yield* readLog(logPath);
       const settingsRejected = serverLog.includes("failed to parse settings.json");
       yield* Console.log(
         `  Settings: ${yield* describeSettings(copyUserdata)}${settingsRejected ? `; WARNING: the server rejected settings.json, so its provider instances did not load (see ${logPath})` : ""}`,
       );
       yield* Console.log(
-        `  Secrets: ${input.withSecrets ? `${yield* countOrZero(path.join(userdata, "secrets"))} files in the source; the copy holds ${yield* countOrZero(path.join(copyUserdata, "secrets"))} after the start, the server's own keys included` : "not copied (no --with-secrets)"}`,
+        `  Secrets: ${input.withSecrets ? `${yield* countOrZero(path.join(userdata, "secrets"))} files in the source; the copy holds ${yield* countOrZero(path.join(copyUserdata, "secrets"))} after the start, the server's own keys included; their use was refused by the mode` : "not copied (no --with-secrets); the copy signed no request and reached no linked machine with the live server's credentials"}`,
       );
       yield* Console.log(
         `  Sessions: ${before.tables.sessions ?? "n/a"} -> ${after.tables.sessions ?? "n/a"} rows; signing key ${input.withSecrets && (yield* signingKeyPresent(copyUserdata)) ? "present" : "not in the copy"} in the copy.`,
@@ -301,6 +394,16 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
           "  WARNING: a row count differs between the source and the copy; see above.",
         );
       }
+      if (inertness.failures.length > 0) {
+        for (const failure of inertness.failures) yield* Console.log(`  FAILED: ${failure}`);
+        return yield* new CutoverStepFailedError({
+          step: "proving the rehearsal inert",
+          detail: inertness.failures.join(" "),
+        });
+      }
+      yield* Console.log(
+        `  Inert: ${inertness.verdict === "inert" ? "yes" : "yes, with refusals (see above)"}.`,
+      );
       if (input.keep) {
         yield* Console.log(`Kept ${scratch} (--keep). Server log: ${logPath}`);
       } else {
@@ -358,7 +461,7 @@ export const rehearseCommand = Command.make(
   runRehearse,
 ).pipe(
   Command.withDescription(
-    `Rehearse the cutover: copy an install into a scratch home with the installed ${BD_IDENTITY.cliBinary}, start it on a loopback port with its scheduled tasks disabled, report, and stop it.`,
+    `Rehearse the cutover: copy an install into a scratch home with the installed ${BD_IDENTITY.cliBinary}, neutralise the copy, start it on a loopback port in the inert mode under a minimal environment, report, prove nothing left the copy, and stop it.`,
   ),
 );
 

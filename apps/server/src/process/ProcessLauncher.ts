@@ -17,6 +17,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as NonBlockingSpawner from "./NonBlockingSpawner.ts";
 import type { LauncherEvent, LauncherSpawnRequest } from "./processLauncherWorker.ts";
+import * as InertMode from "../bd/inert/InertMode.ts";
 
 // A launcher that misses either is treated as hung; neither happens to a healthy one.
 const READY_TIMEOUT = "10 seconds";
@@ -162,6 +163,12 @@ export const make = Effect.fn("ProcessLauncher.make")(function* (
   replyTimeout: Duration.Input = SPAWN_REPLY_TIMEOUT,
 ) {
   const fallback = yield* ChildProcessSpawner.ChildProcessSpawner;
+  // BD Code: the inert mode starts no launcher and refuses every spawn (bd/inert/InertMode.ts).
+  if ((yield* InertMode.InertMode).enabled) {
+    return Context.make(ChildProcessSpawner.ChildProcessSpawner, InertMode.refusingSpawner).pipe(
+      Context.add(ProcessLauncher, { currentPid: Effect.undefined }),
+    );
+  }
   if ((yield* HostProcess.Platform) !== "linux") {
     return Context.make(ChildProcessSpawner.ChildProcessSpawner, fallback).pipe(
       Context.add(ProcessLauncher, { currentPid: Effect.undefined }),

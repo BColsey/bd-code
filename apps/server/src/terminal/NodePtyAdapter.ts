@@ -11,6 +11,9 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
 
+import * as InertMode from "../bd/inert/InertMode.ts";
+import { ledger } from "../bd/inert/ledger.ts";
+
 export class NodePtyModuleLoadError extends Schema.TaggedError<NodePtyModuleLoadError>()(
   "NodePtyModuleLoadError",
   {
@@ -254,8 +257,8 @@ const make = Effect.fn("NodePtyAdapter.make")(function* () {
     ),
   );
 
-  return PtyAdapter.PtyAdapter.of({
-    spawn: Effect.fn("NodePtyAdapter.spawn")(function* (input) {
+  const spawn: PtyAdapter.PtyAdapter["Service"]["spawn"] = Effect.fn("NodePtyAdapter.spawn")(
+    function* (input) {
       yield* ensureNodePtySpawnHelperExecutableCached;
       // ConPTY ignores node-pty's name option for TERM; set it explicitly to avoid missing/16-color values.
       const env =
@@ -290,8 +293,22 @@ const make = Effect.fn("NodePtyAdapter.make")(function* () {
         );
       }
       return ptyProcess.process;
-    }),
-  });
+    },
+  );
+  // BD Code: node-pty forks natively, so the inert mode refuses it here (bd/inert/InertMode.ts).
+  if ((yield* InertMode.InertMode).enabled) {
+    return PtyAdapter.PtyAdapter.of({
+      spawn: Effect.fn("PtyAdapter.PtyAdapter.spawn")(function* (input) {
+        ledger().record("process", `${input.shell} (pty)`, []);
+        return yield* new PtyAdapter.PtySpawnError({
+          adapter: "node-pty",
+          shell: input.shell,
+          cause: new Error("The server is in the inert mode and starts no terminal."),
+        });
+      }),
+    });
+  }
+  return PtyAdapter.PtyAdapter.of({ spawn });
 });
 
 export const layer = Layer.effect(PtyAdapter.PtyAdapter, make());

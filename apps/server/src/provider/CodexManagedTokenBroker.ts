@@ -7,6 +7,7 @@ import * as NodeCrypto from "node:crypto";
 import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
+import * as InertMode from "../bd/inert/InertMode.ts";
 import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
 import * as Layer from "effect/Layer";
@@ -208,6 +209,13 @@ const acquireListener = Effect.gen(function* () {
   return { endpoint: owned.endpoint, awaitIdle: FiberSet.awaitEmpty(jobs) };
 });
 const make = Effect.gen(function* () {
+  // BD Code: the inert mode starts no CLI to reach the broker, so it listens on nothing (bd/inert/InertMode.ts).
+  if ((yield* InertMode.InertMode).enabled) {
+    return CodexManagedTokenBroker.of({
+      endpoint: Effect.fail(new BrokerStartError({ cause: new Error("The server is inert.") })),
+      awaitIdle: Effect.void,
+    });
+  }
   const scope = yield* Scope.fork(yield* Effect.scope);
   const acquired = yield* acquireListener.pipe(Scope.provide(scope), Effect.result);
   if (acquired._tag === "Failure") {

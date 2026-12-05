@@ -31,6 +31,14 @@ export function parseAllowed(value: string | undefined): Set<string>;
 
 /** Wraps `net.Socket.prototype.connect`, `dns.lookup` and `dns.promises.lookup`. */
 export function install(options: {
-  readonly log: string;
+  /** The JSON-lines log file; omitted when a caller records through `onRefusal` instead. */
+  readonly log?: string | undefined;
   readonly allowed: ReadonlySet<string>;
+  /** Receives every record in addition to the log. */
+  readonly onRefusal?: ((record: Record<string, unknown>) => void) | undefined;
+  /** Unix sockets this run may connect to; every pipe when omitted. */
+  readonly allowPipe?: ((path: string) => boolean) | undefined;
 }): void;
+
+/** Whether {@link install} already wrapped this process. */
+export function isInstalled(): boolean;

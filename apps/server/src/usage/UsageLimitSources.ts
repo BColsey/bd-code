@@ -33,6 +33,7 @@ import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";
 import * as Settings from "../serverSettings.ts";
 import { windowLimitsModel } from "../provider/claudeUsageLimits.ts";
+import * as InertMode from "../bd/inert/InertMode.ts";
 import { makeCliproxyApi } from "./cliproxyApi.ts";
 
 const decodeHttpQuotaJson = Schema.decodeUnknownEffect(Schema.fromJsonString(HttpQuotaResponse));
@@ -260,34 +261,38 @@ export const make = Effect.gen(function* () {
     return result;
   }, refreshLock.withPermits(1));
 
-  yield* settingsService.streamChanges.pipe(
-    Stream.map((settings) => settings.usageLimitSources),
-    Stream.changes,
-    Stream.runForEach(() => refresh),
-    Effect.forkScoped,
-  );
+  // BD Code: the inert mode reads no quota source, at start or on a timer (bd/inert/InertMode.ts).
+  if (!(yield* InertMode.InertMode).enabled) {
+    yield* settingsService.streamChanges.pipe(
+      Stream.map((settings) => settings.usageLimitSources),
+      Stream.changes,
+      Stream.runForEach(() => refresh),
+      Effect.forkScoped,
+    );
 
-  const interval = settingsService.getSettings.pipe(
-    Effect.map(
-      (settings) => resolveServerBackgroundActivitySettings(settings).providerHealthRefreshInterval,
-    ),
-    Effect.orElseSucceed(() => DEFAULT_PROVIDER_HEALTH_REFRESH_INTERVAL),
-  );
-  yield* Effect.forever(
-    interval.pipe(
-      Effect.flatMap((wait) => Effect.sleep(Duration.isPositive(wait) ? wait : "60 seconds")),
-      Effect.andThen(interval),
-      Effect.flatMap((current) =>
-        Duration.isPositive(current)
-          ? backgroundPolicy.shouldRunScopeWork({ type: "provider-status" })
-          : Effect.succeed(false),
+    const interval = settingsService.getSettings.pipe(
+      Effect.map(
+        (settings) =>
+          resolveServerBackgroundActivitySettings(settings).providerHealthRefreshInterval,
       ),
-      Effect.flatMap((shouldRun) => (shouldRun ? refresh : Effect.void)),
-      Effect.ignoreCause({ log: true }),
-    ),
-  ).pipe(Effect.forkScoped);
+      Effect.orElseSucceed(() => DEFAULT_PROVIDER_HEALTH_REFRESH_INTERVAL),
+    );
+    yield* Effect.forever(
+      interval.pipe(
+        Effect.flatMap((wait) => Effect.sleep(Duration.isPositive(wait) ? wait : "60 seconds")),
+        Effect.andThen(interval),
+        Effect.flatMap((current) =>
+          Duration.isPositive(current)
+            ? backgroundPolicy.shouldRunScopeWork({ type: "provider-status" })
+            : Effect.succeed(false),
+        ),
+        Effect.flatMap((shouldRun) => (shouldRun ? refresh : Effect.void)),
+        Effect.ignoreCause({ log: true }),
+      ),
+    ).pipe(Effect.forkScoped);
 
-  yield* refresh.pipe(Effect.forkScoped);
+    yield* refresh.pipe(Effect.forkScoped);
+  }
 
   return {
     current: Ref.get(stateRef),

@@ -20,6 +20,7 @@ import * as Scope from "effect/Scope";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
+import * as InertMode from "./inert/InertMode.ts";
 import * as ServerSettings from "../serverSettings.ts";
 
 /** The running server's trace log, for the export follower and anything else that records into it. */
@@ -70,6 +71,8 @@ const layerExport = (
         Stream.fromEffect(settings.getSettings.pipe(Effect.orDie)),
         changes,
       ).pipe(Stream.map((current) => current.traceExportReceiver));
+      // The inert server mode exports nothing, whatever the copy's settings say (bd/inert/InertMode.ts).
+      if ((yield* InertMode.InertMode).enabled) return;
       yield* Effect.forkScoped(
         followReceiver({
           receivers,
