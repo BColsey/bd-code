@@ -8,6 +8,7 @@
     "./cutover/cutover": "./cutover/cutover.ts",
     "./cutover/rehearse": "./cutover/rehearse.ts",
     "./cutover/rollback": "./cutover/rollback.ts",
+    "./cutover/snapshot": "./cutover/snapshot.ts",
     "./coordinator-policy/policy": "./coordinator-policy/policy.ts",
     "./coordinator-policy/messages": "./coordinator-policy/messages.ts",
     "./egress-test/hook": "./egress-test/hook.mjs",

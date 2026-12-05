@@ -181,11 +181,17 @@ export const BD_UNIT = "bdcode.service";
  * BDCODE_INERT=1) it logs the mode's lines and writes a self-test ledger like the real server,
  * unless a `serve-not-inert` marker beside it makes it ignore the mode.
  */
+/** The checkout's snapshot module, which the stub's import reads its record with, as the real one does. */
+const SNAPSHOT_MODULE = NodePath.resolve(
+  NodePath.join(import.meta.dirname, "..", "..", "..", "..", "..", "bd", "cutover", "snapshot.ts"),
+);
+
 const BDCODE_STUB = `#!${process.execPath}
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 const here = dirname(fileURLToPath(import.meta.url));
 const [command, ...rest] = process.argv.slice(2);
@@ -201,6 +207,18 @@ if (command === "import") {
   mkdirSync(dest, { recursive: true });
   cpSync(join(source, "statev2.sqlite"), join(dest, "statev2.sqlite"));
   writeFileSync(join(dest, "bd-preserve-imported"), "stub\\n");
+  // The record the real import leaves, made the same way (a file copy counts the copy); a marker
+  // then makes the copy lose a row, for the rehearsal's fidelity check to catch.
+  const { countSnapshot } = await import(pathToFileURL(${JSON.stringify(SNAPSHOT_MODULE)}).href);
+  const copied = new DatabaseSync(join(dest, "statev2.sqlite"), { readOnly: true });
+  const counts = countSnapshot(copied);
+  copied.close();
+  if (existsSync(file("import-lose-rows"))) {
+    const lost = new DatabaseSync(join(dest, "statev2.sqlite"));
+    lost.exec("DELETE FROM orchestration_v2_projection_threads WHERE thread_id = 'thread-3'");
+    lost.close();
+  }
+  writeFileSync(join(dest, "bd-import-snapshot.json"), JSON.stringify({ version: 1, method: "file-copy", source: join(source, "statev2.sqlite"), asOf: new Date().toISOString(), copied: { bytes: statSync(join(dest, "statev2.sqlite")).size, millis: 0 }, ...counts }, null, 2));
   for (const name of ["attachments", "themes", "settings.json", "keybindings.json"]) {
     if (existsSync(join(source, name))) cpSync(join(source, name), join(dest, name), { recursive: true });
   }

@@ -14,6 +14,12 @@ import * as NodeSqlite from "node:sqlite";
 
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
+import {
+  countSnapshot,
+  encodeImportSnapshot,
+  IMPORT_SNAPSHOT_FILE,
+  type ImportSnapshot,
+} from "@bdcode/kit/cutover/snapshot";
 import { IMPORT_HOLD_FILE, writeImportHold } from "../bd/checkpointProtection.ts";
 import { expandHomePath, resolveBaseDir } from "../os-jank.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
@@ -166,30 +172,52 @@ const backupDatabase = Effect.fn("cli.import.backupDatabase")(function* (
   yield* Console.log(
     `Copying ${path.basename(source)}: ${pages} pages (${formatBytes(totalBytes)}) as of ${DateTime.formatIso(asOf)}, in one step; the source's -wal is ${formatBytes(walBefore)}.`,
   );
-  const copy = Effect.gen(function* () {
-    // The copy runs on the thread pool; this reports the destination's growth while it does.
-    yield* Effect.gen(function* () {
-      yield* Effect.sleep(PROGRESS_INTERVAL);
-      const copied = yield* sizeOf(destination);
-      yield* Console.log(
-        `  ${formatBytes(copied)} of ${formatBytes(totalBytes)} copied (${Math.floor((100 * copied) / totalBytes)}%).`,
+  const copy = Effect.scoped(
+    Effect.gen(function* () {
+      // The copy runs on the thread pool; this reports the destination's growth while it does.
+      yield* Effect.gen(function* () {
+        yield* Effect.sleep(PROGRESS_INTERVAL);
+        const copied = yield* sizeOf(destination);
+        yield* Console.log(
+          `  ${formatBytes(copied)} of ${formatBytes(totalBytes)} copied (${Math.floor((100 * copied) / totalBytes)}%).`,
+        );
+      }).pipe(Effect.forever, Effect.ignore, Effect.forkScoped);
+      const failed = (step: string) => (cause: unknown) => new ImportFailedError({ step, cause });
+      // One read transaction for the counts and the copy. The first read takes the snapshot, and the
+      // backup below copies that same snapshot (measured: with a writer committing in another process,
+      // the copy held the transaction's rows and none written after it), so the record left beside the
+      // copy is exactly what the copy holds, whatever the server writes meanwhile.
+      const database = yield* Effect.acquireRelease(
+        Effect.try({
+          try: () => {
+            const opened = new NodeSqlite.DatabaseSync(source, { readOnly: true });
+            opened.exec("BEGIN");
+            return opened;
+          },
+          catch: failed(`open ${source} read-only`),
+        }),
+        (opened) => Effect.sync(() => opened.close()),
       );
-    }).pipe(Effect.forever, Effect.ignore, Effect.forkScoped);
-    yield* Effect.tryPromise({
-      try: async () => {
-        const database = new NodeSqlite.DatabaseSync(source, { readOnly: true });
-        try {
-          // One step of every page. Stepped, SQLite restarts the copy from page 1 whenever another
-          // connection writes to the source between steps, and a server writing many times a second
-          // never lets it finish; one step holds one read snapshot for the whole copy instead.
-          await NodeSqlite.backup(database, destination, { rate: ALL_PAGES });
-        } finally {
-          database.close();
-        }
-      },
-      catch: (cause) => new ImportFailedError({ step: `copy the database from ${source}`, cause }),
-    });
-  });
+      const countedFrom = DateTime.toEpochMillis(yield* DateTime.now);
+      const counts = yield* Effect.try({
+        try: () => countSnapshot(database),
+        catch: failed(`count the rows of ${source}`),
+      });
+      const countedMs = DateTime.toEpochMillis(yield* DateTime.now) - countedFrom;
+      // One step of every page. Stepped, SQLite restarts the copy from page 1 whenever another
+      // connection writes to the source between steps, and a server writing many times a second
+      // never lets it finish; one step holds one read snapshot for the whole copy instead.
+      yield* Effect.tryPromise({
+        try: () => NodeSqlite.backup(database, destination, { rate: ALL_PAGES }),
+        catch: failed(`copy the database from ${source}`),
+      });
+      yield* Effect.try({
+        try: () => database.exec("COMMIT"),
+        catch: failed(`end the read transaction on ${source}`),
+      });
+      return { counts, countedMs };
+    }),
+  );
   // Abandoned: the step in progress runs to its end on the thread pool, writing into the removed file.
   const deadline = Effect.sleep(timeout).pipe(
     Effect.andThen(sizeOf(destination)),
@@ -205,12 +233,45 @@ const backupDatabase = Effect.fn("cli.import.backupDatabase")(function* (
     ),
     Effect.tapError(() => fs.remove(destination, { force: true }).pipe(Effect.ignore)),
   );
-  yield* Effect.raceFirst(copy, deadline);
+  const { counts, countedMs } = yield* Effect.raceFirst(copy, deadline);
   const elapsed = Duration.millis(DateTime.toEpochMillis(yield* DateTime.now) - started);
   const walAfter = yield* sizeOf(`${source}-wal`);
   yield* Console.log(
     `Copied ${formatBytes(totalBytes)} in ${Duration.format(elapsed)}. The copy held one read snapshot on the source, so the server's checkpoints could not recycle its -wal meanwhile: ${formatBytes(walBefore)} to ${formatBytes(walAfter)}. Its next checkpoint recycles the log and its next log reset truncates it to the server's journal_size_limit.`,
   );
+  yield* writeSnapshot(path.dirname(destination), {
+    version: 1,
+    method: "backup",
+    source,
+    asOf: DateTime.formatIso(asOf),
+    copied: { bytes: totalBytes, millis: Duration.toMillis(elapsed) },
+    ...counts,
+  });
+  yield* Console.log(
+    `Counted the copy's rows inside the same snapshot in ${countedMs} ms; recorded in ${IMPORT_SNAPSHOT_FILE} beside the database, for the cutover to compare the copy against.`,
+  );
+});
+
+/** Leaves the record the cutover compares the copy against, beside the database. */
+const writeSnapshot = Effect.fn("cli.import.writeSnapshot")(function* (
+  userdata: string,
+  snapshot: ImportSnapshot,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const contents = yield* encodeImportSnapshot(snapshot).pipe(
+    Effect.mapError(
+      (cause) => new ImportFailedError({ step: `encode ${IMPORT_SNAPSHOT_FILE}`, cause }),
+    ),
+  );
+  yield* fs
+    .writeFileString(path.join(userdata, IMPORT_SNAPSHOT_FILE), contents)
+    .pipe(
+      Effect.mapError(
+        (cause) =>
+          new ImportFailedError({ step: `write ${IMPORT_SNAPSHOT_FILE} in ${userdata}`, cause }),
+      ),
+    );
 });
 
 /**
@@ -224,8 +285,42 @@ const copyDatabase = Effect.fn("cli.import.copyDatabase")(function* (
   destination: string,
   timeout: Duration.Duration,
 ) {
-  if ((yield* sizeOf(`${source}-wal`)) === 0) return yield* copyFile(source, destination);
+  if ((yield* sizeOf(`${source}-wal`)) === 0) return yield* copyClosedDatabase(source, destination);
   yield* backupDatabase(source, destination, timeout);
+});
+
+/**
+ * A closed database is a byte copy, so the copy's own rows are the source's; the source is not
+ * opened, which would put its -wal and -shm back beside it.
+ */
+const copyClosedDatabase = Effect.fn("cli.import.copyClosedDatabase")(function* (
+  source: string,
+  destination: string,
+) {
+  const asOf = yield* DateTime.now;
+  const started = DateTime.toEpochMillis(asOf);
+  if (!(yield* copyFile(source, destination))) return;
+  const path = yield* Path.Path;
+  const bytes = yield* sizeOf(destination);
+  const counts = yield* Effect.try({
+    try: () => {
+      const database = new NodeSqlite.DatabaseSync(destination, { readOnly: true });
+      try {
+        return countSnapshot(database);
+      } finally {
+        database.close();
+      }
+    },
+    catch: (cause) => new ImportFailedError({ step: `count the copy of ${source}`, cause }),
+  });
+  yield* writeSnapshot(path.dirname(destination), {
+    version: 1,
+    method: "file-copy",
+    source,
+    asOf: DateTime.formatIso(asOf),
+    copied: { bytes, millis: DateTime.toEpochMillis(yield* DateTime.now) - started },
+    ...counts,
+  });
 });
 
 const copyFile = Effect.fn("cli.import.copyFile")(function* (source: string, destination: string) {
@@ -329,6 +424,9 @@ const runImport = Effect.fn("cli.import.run")(function* (input: ImportInput) {
   }
 
   yield* Console.log(`Copied ${sourceDir} into ${destinationDir}:`);
+  yield* Console.log(
+    `  userdata/${IMPORT_SNAPSHOT_FILE} (the copy's row counts, for the cutover to compare)`,
+  );
   for (const entry of copied) yield* Console.log(`  ${entry}`);
   yield* Console.log(
     `Storage cleanup here keeps the imported threads' checkpoint refs and worktrees until ${hold} is deleted. Delete it once ${sourceDir} is retired.`,

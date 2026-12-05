@@ -19,6 +19,8 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 // @effect-diagnostics nodeBuiltinImport:off -- The copy's project folders are read with node:sqlite, as `bdcode import` reads the source.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 import { Command, Flag } from "effect/cli";
 
@@ -42,6 +44,7 @@ import {
   checkDiskSpace,
   checkSourceLog,
   COPY_BYTES_PER_SECOND_FLOOR,
+  countDatabase,
   countFiles,
   createScratchHome,
   databaseCounts,
@@ -53,6 +56,7 @@ import {
   formatGB,
   logSize,
   protectedHomes,
+  readImportSnapshot,
   removeScratchHome,
   resolveNewHome,
   runProcess,
@@ -62,9 +66,9 @@ import {
   stopServer,
   tail,
   WAL_GROWTH_BYTES_PER_SECOND_WORST_CASE,
-  type DatabaseCounts,
   type SourceLog,
 } from "./common.ts";
+import * as Snapshot from "./snapshot.ts";
 
 export interface RehearseInput {
   readonly bdcode: string;
@@ -183,6 +187,33 @@ const describeSourceLog = (log: SourceLog, database: string, databaseBytes: bigi
 const SECRETS_RISK =
   "Secrets are copied (--with-secrets): the copy holds the live server's provider keys, its signing key and its peer-link secrets. The inert mode refuses their use (no process, no connection off loopback, no write outside the scratch home), but the files are there until the scratch home is deleted.";
 
+/** The checkout this script runs from: its migration sources explain what the first start changed. */
+const REPO_ROOT = NodePath.resolve(import.meta.dirname, "..", "..");
+const MIGRATIONS_DIR = NodePath.join(
+  REPO_ROOT,
+  "apps",
+  "server",
+  "src",
+  "persistence",
+  "Migrations",
+);
+
+/** The counted tables a migration's source names; none when this checkout has no such source. */
+const migrationSource = (migration: {
+  id: number;
+  name: string;
+}): ReadonlyArray<Snapshot.CountedTable> => {
+  const candidates = [
+    NodePath.join(MIGRATIONS_DIR, `${String(migration.id).padStart(3, "0")}_${migration.name}.ts`),
+    NodePath.join(MIGRATIONS_DIR, "OrchestrationV2", `${migration.name}.ts`),
+  ];
+  for (const candidate of candidates) {
+    if (!NodeFS.existsSync(candidate)) continue;
+    return Snapshot.mentionedTables(NodeFS.readFileSync(candidate, "utf8"));
+  }
+  return [];
+};
+
 /** The workspace roots the copy's database names, for the sentinel; read-only. */
 const projectFolders = Effect.fn("rehearse.projectFolders")(function* (databasePath: string) {
   return yield* Effect.try({
@@ -249,11 +280,6 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
       () => WAL_GROWTH_BYTES_PER_SECOND_WORST_CASE,
     ),
   });
-  const before = yield* databaseCounts({
-    databasePath: sourceDatabase,
-    attachmentsDir: path.join(userdata, "attachments"),
-  });
-
   yield* Console.log(`bdcode: ${version.stdout.trim()} (${bdcode})`);
   yield* Console.log(`Source: ${source} (database ${sourceDatabase})`);
   yield* Console.log(`Scratch home: ${scratch}`);
@@ -298,12 +324,32 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
           reason: `The import left no database in ${copyUserdata}.`,
         });
       }
+      // Copy fidelity, before anything touches the copy: the import counted the source inside the
+      // read transaction whose snapshot it copied, so the copy must hold exactly those rows. A
+      // difference here is the copy's, not the live server's.
+      const snapshot = yield* readImportSnapshot(copyUserdata);
+      if (Option.isNone(snapshot)) {
+        return yield* new CutoverRefusedError({
+          reason: `The import left no ${Snapshot.IMPORT_SNAPSHOT_FILE} in ${copyUserdata}: it is not this release's import (the record is what the copy is compared against), or it failed to write it.`,
+        });
+      }
+      const copied = yield* countDatabase(copyDatabase.value);
+      const fidelity = Snapshot.differences(snapshot.value, copied);
+      if (fidelity.length > 0) {
+        return yield* new CutoverStepFailedError({
+          step: "comparing the copy with the rows its snapshot counted",
+          detail: fidelity.join("; "),
+        });
+      }
+      yield* Console.log(
+        `Copy fidelity: exact. The import counted the source inside the read transaction whose snapshot it copied (as of ${snapshot.value.asOf}); the copy holds exactly those rows: ${Snapshot.describeCounts(copied)}.`,
+      );
       const neutralised = yield* neutraliseCopy({
         databasePath: copyDatabase.value,
         scratchHome: scratch,
       });
       yield* Console.log(
-        `Scheduled tasks in the copy: ${before.scheduledTasks.total ?? "n/a"} found, ${neutralised.scheduledTasksDisabled.length} disabled (${neutralised.scheduledTasksDisabled.join(", ")}); none enabled.`,
+        `Scheduled tasks in the copy: ${snapshot.value.scheduledTasks.total ?? "n/a"} found, ${neutralised.scheduledTasksDisabled.length} disabled (${neutralised.scheduledTasksDisabled.join(", ")}); none enabled.`,
       );
       yield* Console.log(
         `Also neutralised in the copy: ${neutralised.limitRecoveriesDisarmed.length} armed usage-limit recoveries disarmed (${neutralised.limitRecoveriesDisarmed.join(", ")}); ${neutralised.pullRequestWatchesCleared.length} threads' pull request watches cleared (${neutralised.pullRequestWatchesCleared.join(", ")}); ${neutralised.peerLinksRemoved.length} peer links removed (${neutralised.peerLinksRemoved.join(", ")}).`,
@@ -380,28 +426,43 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
       yield* Console.log(
         `  Time from start to ready, the migrations included: ${Duration.format(readyAfter)}`,
       );
+      const ran = Snapshot.migrationsBetween(snapshot.value, after);
       yield* Console.log(
-        `  Migrations: ${before.migrations.applied} applied, latest ${before.migrations.latestId}_${before.migrations.latestName} -> ${after.migrations.applied} applied, latest ${after.migrations.latestId}_${after.migrations.latestName}`,
+        `  Migrations: ${snapshot.value.migrations.applied.length} applied, latest ${Snapshot.migrationLabel(Snapshot.latestMigration(snapshot.value))} -> ${after.migrations.applied.length} applied, latest ${Snapshot.migrationLabel(Snapshot.latestMigration(after))}; ${ran.length} run by this start.`,
       );
       yield* Console.log(
         `  Server pid ${state.pid} (${state.pid === Number(child.pid) ? "the process this script spawned" : "NOT the process this script spawned"}), ${state.origin}; ${stopped}.`,
       );
-      yield* Console.log("  Row counts, source (read-only) -> copy:");
-      let mismatched = false;
-      for (const table of Object.keys(before.tables) as Array<keyof DatabaseCounts["tables"]>) {
-        const from = before.tables[table];
-        const to = after.tables[table];
-        const same = from === to;
-        mismatched ||= !same;
-        yield* Console.log(
-          `    ${table}: ${from ?? "n/a"} -> ${to ?? "n/a"}${same ? "" : "  <- differs"}`,
-        );
-      }
+      const afterStart = Snapshot.differences(snapshot.value, after);
       yield* Console.log(
-        `  Attachments: messages with attachments ${before.attachments.messagesWithAttachments ?? "n/a"} -> ${after.attachments.messagesWithAttachments ?? "n/a"}; files ${before.attachments.files} -> ${after.attachments.files}`,
+        `  After the first start, against the snapshot the copy was taken as: ${afterStart.length === 0 ? "every counted table as it was." : ""}`,
+      );
+      for (const difference of afterStart) {
+        yield* Console.log(`    ${difference}`);
+      }
+      const ranSources = ran.map((migration) => ({
+        migration,
+        tables: migrationSource(migration),
+      }));
+      const explain = (table: string) =>
+        ranSources
+          .filter((source) => source.tables.includes(table as Snapshot.CountedTable))
+          .map((source) => Snapshot.migrationLabel(source.migration));
+      let unexplained = false;
+      for (const difference of afterStart) {
+        const table = difference.split(":")[0] ?? "";
+        const migrations = explain(table);
+        yield* Console.log(
+          `      ${table}: ${migrations.length === 0 ? "no migration run by this start names this table" : `touched by ${migrations.join(", ")}`}`,
+        );
+        unexplained ||= migrations.length === 0;
+      }
+      const sourceAttachments = yield* countOrZero(path.join(userdata, "attachments"));
+      yield* Console.log(
+        `  Attachment files: ${after.attachments.files} in the copy; the source holds ${sourceAttachments} now (live, so files may be added after the snapshot).`,
       );
       yield* Console.log(
-        `  Scheduled tasks: source ${before.scheduledTasks.total ?? "n/a"} total, ${before.scheduledTasks.enabled ?? "n/a"} enabled; copy ${after.scheduledTasks.total ?? "n/a"} total, ${after.scheduledTasks.enabled ?? "n/a"} enabled (all disabled before the start).`,
+        `  Scheduled tasks: copy ${after.scheduledTasks.total ?? "n/a"} total, ${after.scheduledTasks.enabled ?? "n/a"} enabled (all disabled before the start); the snapshot held ${snapshot.value.scheduledTasks.total ?? "n/a"} total, ${snapshot.value.scheduledTasks.enabled ?? "n/a"} enabled.`,
       );
       for (const line of inertness.lines) yield* Console.log(`  ${line}`);
       yield* Console.log(
@@ -420,7 +481,7 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
         `  Secrets: ${input.withSecrets ? `${yield* countOrZero(path.join(userdata, "secrets"))} files in the source; the copy holds ${yield* countOrZero(path.join(copyUserdata, "secrets"))} after the start, the server's own keys included; their use was refused by the mode` : "not copied (no --with-secrets); the copy signed no request and reached no linked machine with the live server's credentials"}`,
       );
       yield* Console.log(
-        `  Sessions: ${before.tables.sessions ?? "n/a"} -> ${after.tables.sessions ?? "n/a"} rows; signing key ${input.withSecrets && (yield* signingKeyPresent(copyUserdata)) ? "present" : "not in the copy"} in the copy.`,
+        `  Sessions: ${after.tables.sessions ?? "n/a"} rows (the snapshot held ${snapshot.value.tables.sessions ?? "n/a"}); signing key ${input.withSecrets && (yield* signingKeyPresent(copyUserdata)) ? "present" : "not in the copy"}.`,
       );
       yield* Console.log(
         "  Whether a copied session still signs in cannot be checked without a browser: the cookie lives in the browser, not the database. Confirm one after the cutover.",
@@ -428,9 +489,9 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
       yield* Console.log(
         "  The unit `bdcode service install` writes is BOOT_SERVICE_UNIT_FILE in apps/server/src/cloud/bootService.ts (bdcode.service today); pass it to the cutover as --bd-unit.",
       );
-      if (mismatched) {
+      if (unexplained) {
         yield* Console.log(
-          "  WARNING: a row count differs between the source and the copy; see above.",
+          "  WARNING: a count changed after the start that no migration run by it explains; see above.",
         );
       }
       if (inertness.failures.length > 0) {

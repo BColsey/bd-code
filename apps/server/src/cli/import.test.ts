@@ -10,6 +10,7 @@ import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NetService from "@t3tools/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
+import { decodeImportSnapshot, IMPORT_SNAPSHOT_FILE } from "@bdcode/kit/cutover/snapshot";
 import { BD_IDENTITY } from "@bdcode/kit/rebrand/identity";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Duration from "effect/Duration";
@@ -85,6 +86,8 @@ const withLiveDatabase = <A, E, R>(
   use: (fixture: { home: string; database: NodeSqlite.DatabaseSync }) => Effect.Effect<A, E, R>,
 ) => openLiveDatabase.pipe(Effect.flatMap(use));
 
+const readSnapshot = (userdata: string) =>
+  decodeImportSnapshot(NodeFS.readFileSync(NodePath.join(userdata, IMPORT_SNAPSHOT_FILE), "utf8"));
 const countRows = (path: string, table: string = "threads") =>
   Effect.sync(() => {
     const database = new NodeSqlite.DatabaseSync(path, { readOnly: true });
@@ -151,12 +154,15 @@ const db = new DatabaseSync(database);
 db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL");
 const bump = db.prepare("UPDATE ledger SET tag = tag + 1 WHERE seq = ?");
 const tick = db.prepare("UPDATE meta SET tx = tx + 1");
+// One thread row per commit too, in a table the import's snapshot record counts.
+const thread = db.prepare("INSERT INTO orchestration_v2_projection_threads(thread_id) VALUES (?)");
 let commits = 0;
 let running = false;
 function commit() {
   db.exec("BEGIN");
   bump.run(1 + ((commits * 7919) % Number(rows)));
   tick.run();
+  thread.run("writer-" + commits);
   db.exec("COMMIT");
   commits += 1;
 }
@@ -200,7 +206,7 @@ const withBusySource = Effect.fn("import.withBusySource")(function* () {
   const databasePath = NodePath.join(userdata, "statev2.sqlite");
   const database = new NodeSqlite.DatabaseSync(databasePath);
   database.exec(
-    "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE ledger(seq INTEGER PRIMARY KEY, tag INTEGER NOT NULL DEFAULT 0, blob BLOB); CREATE TABLE meta(k INTEGER PRIMARY KEY, tx INTEGER NOT NULL); INSERT INTO meta VALUES (1, 0)",
+    "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE ledger(seq INTEGER PRIMARY KEY, tag INTEGER NOT NULL DEFAULT 0, blob BLOB); CREATE TABLE meta(k INTEGER PRIMARY KEY, tx INTEGER NOT NULL); INSERT INTO meta VALUES (1, 0); CREATE TABLE orchestration_v2_projection_threads(thread_id TEXT PRIMARY KEY); INSERT INTO orchestration_v2_projection_threads VALUES ('thread-1'), ('thread-2'), ('thread-3')",
   );
   const insert = database.prepare("INSERT INTO ledger(seq, blob) VALUES (?, zeroblob(4000))");
   database.exec("BEGIN");
@@ -311,6 +317,7 @@ describe("bdcode import", () => {
           assert.deepEqual(yield* listFiles(userdata), [
             NodePath.join("attachments", "a", "note.txt"),
             NodePath.join("attachments", "linked.bin"),
+            IMPORT_SNAPSHOT_FILE,
             IMPORT_HOLD_FILE,
             "keybindings.json",
             "settings.json",
@@ -352,6 +359,22 @@ describe("bdcode import", () => {
             `checkpoint refs and worktrees until ${hold} is deleted. Delete it once ${home} is retired.`,
           );
           assert.include(printed, "Pass --with-secrets");
+          assert.include(printed, "Counted the copy's rows inside the same snapshot in");
+          // The record beside the copy counts the rows the log carries (thread-4, task-3), which
+          // only a read of the database sees, and nothing that is not there.
+          const record = yield* readSnapshot(userdata);
+          assert.strictEqual(record.method, "backup");
+          assert.deepStrictEqual(
+            {
+              projects: record.tables.projects,
+              threads: record.tables.threads,
+              tasks: record.tables.scheduledTasks,
+              messages: record.tables.messages,
+            },
+            { projects: 2, threads: 4, tasks: 3, messages: null },
+          );
+          assert.strictEqual(record.source, NodePath.join(home, "userdata", "statev2.sqlite"));
+          assert.strictEqual(record.copied.bytes > 0, true);
         }),
       ).pipe(Effect.provide(testLayer)),
   );
@@ -486,6 +509,10 @@ describe("bdcode import", () => {
 
       assert.deepEqual(yield* snapshot(source), before);
       assert.equal(yield* countRows(NodePath.join(destination, "userdata", "statev2.sqlite")), 2);
+      // A byte copy counts the copy it made, and says so; the source was never opened.
+      const record = yield* readSnapshot(NodePath.join(destination, "userdata"));
+      assert.strictEqual(record.method, "file-copy");
+      assert.isNull(record.tables.threads);
     }).pipe(Effect.provide(testLayer)),
   );
   it.live(
@@ -532,6 +559,20 @@ describe("bdcode import", () => {
         // The source holds the writer's commits and nothing else: the import wrote no byte of it.
         assert.strictEqual(source.integrity, "ok");
         assert.deepStrictEqual({ sum: source.sum, tx: source.tx }, { sum: commits, tx: commits });
+        // The record the import leaves is the copy's own row count, taken inside the read
+        // transaction whose snapshot the backup copied: not the source's before (the writer had
+        // committed once, then went on), nor the source's now.
+        const record = yield* readSnapshot(NodePath.join(busy, "userdata"));
+        const copyThreads = yield* countRows(
+          NodePath.join(busy, "userdata", "statev2.sqlite"),
+          "orchestration_v2_projection_threads",
+        );
+        const sourceThreads = yield* countRows(databasePath, "orchestration_v2_projection_threads");
+        assert.strictEqual(record.method, "backup");
+        assert.strictEqual(record.tables.threads, copyThreads, "the record is the copy's");
+        assert.isAbove(record.tables.threads ?? 0, 4, "later than the source's first commit");
+        assert.isBelow(record.tables.threads ?? 0, sourceThreads, "earlier than the source's now");
+        assert.strictEqual(record.migrations.applied.length, 0);
         const printed = yield* output;
         assert.match(
           printed,

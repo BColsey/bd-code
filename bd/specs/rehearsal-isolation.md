@@ -310,6 +310,20 @@ and the copy when they share a disk, would fall under 4 GB (`--wal-rate` names a
 copy that exceeds `--copy-timeout` (two hours) is abandoned with the numbers and its partial file
 removed; the one step cannot be interrupted, so the limit stops the wait, not the step.
 
+What the copy holds is known exactly, because it is one snapshot: the import opens the source
+read-only, begins a read transaction, counts the tables the cutover reports on inside it, and runs
+the backup on the same connection. SQLite's backup reads the pages through the connection's open
+read transaction, so it copies the snapshot the counts were taken in (measured on Node 26.13.1:
+with a writer committing in another process throughout, the copy and the counts both held the
+transaction's rows and none written after it, while the source held more; `cli/import.test.ts`
+proves it on every run). The record, `userdata/bd-import-snapshot.json`, is what `rehearse.ts`
+compares the copy against before its first start, and any difference fails the rehearsal. Counting
+the live source before or after the copy, as the first rehearsal did, cannot tell a row the server
+wrote meanwhile from a row the copy lost: messages 48,228 to 48,229 was a warning that would have
+hidden a real one. After the first start the counts are taken again and each change is listed with
+the migrations run by that start that name the table; one no migration names is a warning. A
+closed database (no `-wal`) is copied as a file and counted as that file, and its record says so.
+
 ## 7. What remains possible
 
 - A worker upstream adds later that starts at construction and only touches the copy's

@@ -22,6 +22,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeSqlite from "node:sqlite";
 
 import { BD_IDENTITY } from "../rebrand/identity.ts";
+import * as Snapshot from "./snapshot.ts";
 
 export class CutoverRefusedError extends Schema.TaggedError<CutoverRefusedError>()(
   "CutoverRefusedError",
@@ -229,17 +230,14 @@ export const stopUnits = Effect.fn("cutover.stopUnits")(function* (units: Readon
   }
 });
 
-export const SCHEDULED_TASKS = "scheduled_tasks";
+export type CountSnapshot = Snapshot.CountSnapshot;
 
-/** Tables whose row counts the report compares between the source and the copy. */
-export const COUNTED_TABLES = {
-  projects: "projection_projects",
-  threads: "orchestration_v2_projection_threads",
-  messages: "orchestration_v2_projection_messages",
-  threadItems: "orchestration_v2_projection_turn_items",
-  scheduledTasks: SCHEDULED_TASKS,
-  sessions: "auth_sessions",
-} as const;
+export interface DatabaseCounts extends Snapshot.CountSnapshot {
+  readonly attachments: {
+    readonly messagesWithAttachments: number | null;
+    readonly files: number;
+  };
+}
 
 const openDatabase = (
   path: string,
@@ -254,70 +252,16 @@ const openDatabase = (
       }),
   });
 
-const withDatabase = <A, E, R>(
-  path: string,
-  readOnly: boolean,
-  use: (database: NodeSqlite.DatabaseSync) => Effect.Effect<A, E, R>,
-): Effect.Effect<A, E | CutoverStepFailedError, R> =>
-  Effect.scoped(
-    Effect.acquireRelease(openDatabase(path, readOnly), (database) =>
-      Effect.sync(() => database.close()),
-    ).pipe(Effect.flatMap(use)),
-  );
-
-const tableExists = (database: NodeSqlite.DatabaseSync, table: string): boolean =>
-  database
-    .prepare("SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = ?")
-    .get(table) !== undefined;
-
-/** Row count of a table the schema names here, or null when the database has no such table. */
-export const countRows = (database: NodeSqlite.DatabaseSync, table: string): number | null =>
-  tableExists(database, table)
-    ? Number(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()?.count)
-    : null;
-
-const scalar = (database: NodeSqlite.DatabaseSync, sql: string): number | null => {
-  try {
-    return Number(database.prepare(sql).get()?.count);
-  } catch {
-    return null;
-  }
-};
-
-export const migrationState = (database: NodeSqlite.DatabaseSync) => {
-  if (!tableExists(database, "effect_sql_migrations")) {
-    return { applied: 0, latestId: 0, latestName: "none" };
-  }
-  const rows = database
-    .prepare("SELECT migration_id, name FROM effect_sql_migrations ORDER BY migration_id DESC")
-    .all();
-  const latest = rows[0];
-  return {
-    applied: rows.length,
-    latestId: Number(latest?.migration_id ?? 0),
-    latestName: String(latest?.name ?? "none"),
-  };
-};
-
-export interface DatabaseCounts {
-  readonly tables: Readonly<Record<keyof typeof COUNTED_TABLES, number | null>>;
-  readonly attachments: {
-    readonly messagesWithAttachments: number | null;
-    readonly files: number;
-  };
-  readonly scheduledTasks: {
-    readonly total: number | null;
-    readonly enabled: number | null;
-    readonly enabledWithNextRun: number | null;
-  };
-  readonly migrations: {
-    readonly applied: number;
-    readonly latestId: number;
-    readonly latestName: string;
-  };
-}
-
 /** Opens a database read-only (SQLite's `mode=ro`) and counts what the cutover reports on. */
+export const countDatabase = Effect.fn("cutover.countDatabase")(function* (databasePath: string) {
+  return yield* Effect.scoped(
+    Effect.acquireRelease(openDatabase(databasePath, true), (database) =>
+      Effect.sync(() => database.close()),
+    ).pipe(Effect.flatMap((database) => Effect.sync(() => Snapshot.countSnapshot(database)))),
+  );
+});
+
+/** The counts of a database and of the attachment files beside it. */
 export const databaseCounts = Effect.fn("cutover.databaseCounts")(function* (input: {
   readonly databasePath: string;
   readonly attachmentsDir: string;
@@ -328,39 +272,38 @@ export const databaseCounts = Effect.fn("cutover.databaseCounts")(function* (inp
     .pipe(
       Effect.flatMap((exists) => (exists ? countFiles(input.attachmentsDir) : Effect.succeed(0))),
     );
-  return yield* withDatabase(input.databasePath, true, (database) =>
-    Effect.sync(() => {
-      const tables = {
-        projects: countRows(database, COUNTED_TABLES.projects),
-        threads: countRows(database, COUNTED_TABLES.threads),
-        messages: countRows(database, COUNTED_TABLES.messages),
-        threadItems: countRows(database, COUNTED_TABLES.threadItems),
-        scheduledTasks: countRows(database, COUNTED_TABLES.scheduledTasks),
-        sessions: countRows(database, COUNTED_TABLES.sessions),
-      };
-      return {
-        tables,
-        attachments: {
-          messagesWithAttachments: scalar(
-            database,
-            "SELECT COUNT(*) AS count FROM projection_thread_messages WHERE attachments_json IS NOT NULL AND attachments_json NOT IN ('[]', '')",
-          ),
-          files,
-        },
-        scheduledTasks: {
-          total: tables.scheduledTasks,
-          enabled: scalar(
-            database,
-            "SELECT COUNT(*) AS count FROM scheduled_tasks WHERE enabled = 1",
-          ),
-          enabledWithNextRun: scalar(
-            database,
-            "SELECT COUNT(*) AS count FROM scheduled_tasks WHERE enabled = 1 AND next_run_at IS NOT NULL",
-          ),
-        },
-        migrations: migrationState(database),
-      } satisfies DatabaseCounts;
-    }),
+  const snapshot = yield* countDatabase(input.databasePath);
+  return { ...snapshot, attachments: { ...snapshot.attachments, files } } satisfies DatabaseCounts;
+});
+
+/** The import's record beside a copied database, or none when the import left none. */
+export const readImportSnapshot = Effect.fn("cutover.readImportSnapshot")(function* (
+  userdata: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const contents = yield* fs
+    .readFileString(`${userdata.replace(/\/+$/, "")}/${Snapshot.IMPORT_SNAPSHOT_FILE}`)
+    .pipe(Effect.orElseSucceed(() => ""));
+  if (contents.trim() === "") return Option.none<Snapshot.ImportSnapshot>();
+  return yield* Snapshot.decodeImportSnapshot(contents).pipe(
+    Effect.asSome,
+    Effect.mapError(
+      (cause) =>
+        new CutoverRefusedError({
+          reason: `${Snapshot.IMPORT_SNAPSHOT_FILE} in ${userdata} is not a record this import wrote (${String(cause)}).`,
+        }),
+    ),
+  );
+});
+
+export const writeImportSnapshot = Effect.fn("cutover.writeImportSnapshot")(function* (input: {
+  readonly userdata: string;
+  readonly snapshot: Snapshot.ImportSnapshot;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.writeFileString(
+    `${input.userdata.replace(/\/+$/, "")}/${Snapshot.IMPORT_SNAPSHOT_FILE}`,
+    yield* Snapshot.encodeImportSnapshot(input.snapshot),
   );
 });
 

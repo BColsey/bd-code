@@ -134,12 +134,20 @@ describe("bdcode cutover rehearse", () => {
             printed,
             `2 disabled (${PREVIEW_TASKS.enabled.join(", ")}); none enabled.`,
           );
-          assert.include(printed, "projects: 2 -> 2");
-          assert.include(printed, "threads: 3 -> 3");
-          assert.include(printed, "messages: 9 -> 9");
-          assert.include(printed, "scheduledTasks: 3 -> 3");
-          assert.include(printed, "sessions: 2 -> 2");
-          assert.include(printed, "messages with attachments 3 -> 3; files 2 -> 2");
+          assert.include(
+            printed,
+            "Copy fidelity: exact. The import counted the source inside the read transaction whose snapshot it copied (as of ",
+          );
+          assert.include(
+            printed,
+            "projects 2, threads 3, messages 9, thread items 0, scheduled tasks 3, sessions 2; messages with attachments 3",
+          );
+          assert.include(
+            printed,
+            "After the first start, against the snapshot the copy was taken as:",
+          );
+          assert.include(printed, "Attachment files: 2 in the copy; the source holds 2 now");
+          assert.include(printed, "the snapshot held 3 total, 2 enabled");
           assert.include(printed, "2 provider instances");
           assert.include(printed, "signing key present");
           assert.include(printed, "cannot be checked without a browser");
@@ -165,6 +173,25 @@ describe("bdcode cutover rehearse", () => {
           assert.notInclude(printed, "WARNING");
         }).pipe(Effect.provide(testLayer(stubs, home))),
       ),
+  );
+
+  it.live("fails before any start when the copy lacks a row its snapshot counted", () =>
+    withFixture(({ home, install, stubs }) =>
+      Effect.gen(function* () {
+        NodeFS.writeFileSync(NodePath.join(stubs.dir, "import-lose-rows"), "");
+        const scratch = NodePath.join(home, "lost-a-row");
+        const exit = yield* Effect.exit(run(scratchArgs(stubs, install, scratch, ["--keep"])));
+        const failure = String(failureOf(exit));
+        assert.include(failure, "comparing the copy with the rows its snapshot counted");
+        assert.include(failure, "threads: 3 -> 2");
+        assert.deepStrictEqual(
+          stubs.bdcodeCalls().map((call) => call[0]),
+          ["--version", "import"],
+          "nothing was started on a copy that is not the source's snapshot",
+        );
+        assert.isTrue(exists(NodePath.join(scratch, "userdata", "bd-import-snapshot.json")));
+      }).pipe(Effect.provide(testLayer(stubs, home))),
+    ),
   );
 
   it.live("fails after the start when the server ran without the mode: no ledger, no proof", () =>
