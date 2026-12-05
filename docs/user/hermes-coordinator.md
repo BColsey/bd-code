@@ -90,7 +90,8 @@ scheduler and workflows.
   choose **Approve merge** or **Decline**. An approval covers that pull request at that commit with
   that merge method, once; a new push needs a new approval. The coordinator must call the merge
   again after you approve. Until it does, you can **Take back** an approval. A decline is final for
-  that request.
+  that request. An outside coordinator has no merge tool: it asks you to merge in the app, or has
+  a worker thread ask.
 - **Destructive actions, spending past a budget, installing plugins or skills.** The coordinator is
   told to ask you first.
 - **Sign-ins.** An outside coordinator starts at the level you approve. Supervised is the level to
