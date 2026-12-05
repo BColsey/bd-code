@@ -29,16 +29,31 @@ export function boardDayBars(days: ReadonlyArray<BoardDay>): ReadonlyArray<Board
   }));
 }
 
-/** `YYYY-MM-DD` as the server counted it in its zone, formatted without the browser re-dating it. */
-export function boardDayLabel(day: string, locale: string | undefined): string {
+/** `YYYY-MM-DD` as the server counted it in its zone, as a UTC date the browser cannot re-date. */
+function boardDayDate(day: string): Date | null {
   const [year, month, date] = day.split("-").map(Number);
-  if (year === undefined || month === undefined || date === undefined) return day;
-  return new Date(Date.UTC(year, month - 1, date)).toLocaleDateString(locale, {
-    timeZone: "UTC",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
+  return year === undefined || month === undefined || date === undefined
+    ? null
+    : new Date(Date.UTC(year, month - 1, date));
+}
+
+/** The full date: the bar's tooltip and the text assistive technology reads. */
+export function boardDayLabel(day: string, locale: string | undefined): string {
+  const date = boardDayDate(day);
+  return date === null
+    ? day
+    : date.toLocaleDateString(locale, {
+        timeZone: "UTC",
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      });
+}
+
+/** The day of the month alone, which fits fourteen to a row on a phone; `Intl` writes its digits. */
+export function boardDayNumber(day: string, locale: string | undefined): string {
+  const date = boardDayDate(day);
+  return date === null ? day : date.toLocaleDateString(locale, { timeZone: "UTC", day: "numeric" });
 }
 
 /** The thread a worker row opens: a thread of this environment, never an outside client. */

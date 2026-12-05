@@ -315,6 +315,36 @@ describe("BoardPage", () => {
     await expect.element(screen.getByText("3 messages")).toBeVisible();
   });
 
+  it("labels each bar with its day of the month, unclipped at phone and desktop widths, and the full date on hover", async () => {
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    await using _viewport = {
+      [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+    };
+    setup({});
+    await using screen = await render(<BoardPage />, { router: "/board" });
+    const days = screen.getByRole("list", { name: "Days" });
+    let labels: HTMLElement[] = [];
+    for (const width of [390, 1280]) {
+      await page.viewport(width, 800);
+      labels = Array.from(
+        days.element().querySelectorAll<HTMLElement>("li [data-slot='tooltip-trigger']"),
+      );
+      expect(labels).toHaveLength(14);
+      for (const label of labels) {
+        // Not clipped: the text fits its box, so nothing is hidden behind an ellipsis.
+        expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+      }
+    }
+    // Fourteen weekday names did not fit; the day of the month does, written by Intl.
+    expect(labels.map((label) => label.textContent)).toEqual(
+      Array.from({ length: 14 }, (_, index) => String(index + 1)),
+    );
+    // The full date and count is what assistive technology reads for the day, and what hover shows.
+    expect(days.element().querySelector("li")!.textContent).toContain("Tue, Dec 1: 0 messages");
+    await userEvent.hover(labels[13]!);
+    await expect.element(page.getByText("Mon, Dec 14: 1 message")).toBeVisible();
+  });
+
   it("shows the empty state when nothing is posted", async () => {
     setup({
       summary: {

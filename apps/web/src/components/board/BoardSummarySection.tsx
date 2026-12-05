@@ -17,7 +17,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-import { boardDayBars, boardDayLabel, boardWorkerThread } from "./board.logic";
+import { boardDayBars, boardDayLabel, boardDayNumber, boardWorkerThread } from "./board.logic";
 import { BoardError, BoardLoading } from "./BoardState";
 
 function Stat({ label, value }: { readonly label: string; readonly value: number }) {
@@ -57,19 +57,20 @@ const DayBars = memo(function DayBars({ days }: { readonly days: ReadonlyArray<B
       </div>
       <ol className="grid grid-flow-col auto-cols-fr gap-1" aria-label={gt("Days")}>
         {bars.map((bar) => {
-          const weekday = boardDayLabel(bar.day, undefined);
+          const date = boardDayLabel(bar.day, undefined);
           const label = gt(
             "{day}: {count, plural, one {{count} message} other {{count} messages}}",
-            { day: weekday, count: bar.messages },
+            { day: date, count: bar.messages },
           );
           return (
             <li key={bar.day} className="min-w-0 text-center text-2xs text-muted-foreground">
               <Tooltip>
-                <TooltipTrigger render={<span className="block truncate" />}>
-                  {weekday}
+                <TooltipTrigger render={<span className="block truncate" aria-hidden="true" />}>
+                  {boardDayNumber(bar.day, undefined)}
                 </TooltipTrigger>
                 <TooltipPopup>{label}</TooltipPopup>
               </Tooltip>
+              <span className="sr-only">{label}</span>
             </li>
           );
         })}
