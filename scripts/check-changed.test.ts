@@ -18,6 +18,7 @@ import * as TestClock from "effect/testing/TestClock";
 import {
   comparisonBase,
   defaultConcurrency,
+  defaultWorkers,
   gitLines,
   ignoredCheckInputs,
   runSteps,
@@ -35,6 +36,13 @@ describe("check:changed", () => {
     assert.strictEqual(defaultConcurrency(4, 15 * GiB), 2);
     assert.strictEqual(defaultConcurrency(4, 2 * GiB), 1);
     assert.strictEqual(defaultConcurrency(1, 64 * GiB), 1);
+  });
+
+  it("bounds vitest's workers by cores and available memory, two GiB each", () => {
+    assert.strictEqual(defaultWorkers(40, 35 * GiB), 17);
+    assert.strictEqual(defaultWorkers(16, 8 * GiB), 4);
+    assert.strictEqual(defaultWorkers(4, 16 * GiB), 3);
+    assert.strictEqual(defaultWorkers(2, 1 * GiB), 1);
   });
 
   it("leaves docs inert", () => {

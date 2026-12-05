@@ -14,7 +14,8 @@
 // Uncommitted and untracked files count. Affected packages come from
 // .github/scripts/ci-changes.cjs, the same mapping CI uses to gate its jobs.
 // The steps run side by side within a budget derived from the machine's cores
-// and available memory, and each prints its output when it finishes. A step
+// and available memory, and each prints its output when it finishes. The test
+// step's vitest workers come from the same measures, two GiB each. A step
 // running past the timeout is killed with its process group and reported as
 // TIMEOUT. A rerun on exactly the files of the last passing run prints that
 // run's summary.
@@ -47,6 +48,13 @@ const GiB = 1024 ** 3;
 // allow one step per two cores and per 6 GiB of available memory.
 export const defaultConcurrency = (cores: number, availableBytes: number) =>
   Math.max(1, Math.min(Math.floor(cores / 2), Math.floor(availableBytes / (6 * GiB))));
+
+// Vitest defaults to one worker per core (and the browser project to a page per worker up to
+// 12) whatever else the machine is doing, and the test step is budgeted as one slot. A worker
+// takes about a third of a GiB (16 server test workers measured at 5.5 GiB), so two each leaves
+// room for the processes a test spawns and for the other steps.
+export const defaultWorkers = (cores: number, availableBytes: number) =>
+  Math.max(1, Math.min(cores - 1, Math.floor(availableBytes / (2 * GiB))));
 
 export type Outcome = "pass" | "FAIL" | "TIMEOUT";
 
@@ -274,6 +282,10 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   const timeoutSeconds = Option.getOrElse(
     yield* override("timeout", input.timeout, "CHECK_CHANGED_TIMEOUT"),
     () => 900,
+  );
+  const workers = defaultWorkers(
+    NodeOS.availableParallelism(),
+    platform === "darwin" ? NodeOS.totalmem() : process.availableMemory(),
   );
 
   const lines = (...args: Array<string>) => gitLines(root, args);
@@ -540,6 +552,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
               "test",
               "run",
               "--passWithNoTests",
+              "--maxWorkers",
+              String(workers),
               ...vitestTests,
             ]),
             serial: true,
