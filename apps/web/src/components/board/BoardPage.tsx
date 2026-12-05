@@ -78,8 +78,9 @@ export function BoardPage() {
     content = <BoardNoAccess scope="orchestration:read" />;
   } else {
     content = (
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="min-h-0 overflow-y-auto p-4 lg:border-r">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1 lg:overflow-hidden">
+        {/* Below lg the page is one column the reader scrolls; a table must not hide in a box of its own. */}
+        <div className="shrink-0 p-4 lg:min-h-0 lg:overflow-y-auto lg:border-r">
           <BoardSummarySection
             summary={summary}
             environmentId={environmentId}
@@ -87,7 +88,7 @@ export function BoardPage() {
             onPickChannel={pickChannel}
           />
         </div>
-        <div className="flex min-h-0 flex-col p-4">
+        <div className="flex h-[60dvh] shrink-0 flex-col p-4 lg:h-auto lg:min-h-0">
           <BoardFeedSection
             environmentId={environmentId}
             channel={channel}

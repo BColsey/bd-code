@@ -8,7 +8,9 @@ import { useState } from "react";
 
 import { type CommandPaletteActionItem, ITEM_ICON_CLASS } from "~/components/CommandPalette.logic";
 import { toastManager } from "~/components/ui/toast";
+import { useShownThreadRouteTarget } from "~/hooks/useShownThreadRouteTarget";
 
+import { openPluginPanel } from "./openPluginPanel";
 import { createBridgeOperations } from "./operations";
 import { bridgePluginOf } from "./PluginFrame";
 import { canLoad, pluginApi, usePluginStore } from "./store";
@@ -19,6 +21,9 @@ export function usePluginPaletteItems(): ReadonlyArray<CommandPaletteActionItem>
   const [operations] = useState(() => createBridgeOperations(router, pluginApi));
   const plugins = usePluginStore((state) => state.plugins);
   const misbehaving = usePluginStore((state) => state.misbehaving);
+  // The thread on screen, also under Settings: its right panel hosts the plugin's tab.
+  const { shownTarget } = useShownThreadRouteTarget();
+  const host = shownTarget?.kind === "server" ? shownTarget.threadRef : null;
 
   const items: Array<CommandPaletteActionItem> = [
     {
@@ -42,7 +47,7 @@ export function usePluginPaletteItems(): ReadonlyArray<CommandPaletteActionItem>
         searchTerms: ["plugin", name],
         title: gt("Open {plugin}", { plugin: name }),
         icon: <PanelRightIcon className={ITEM_ICON_CLASS} />,
-        run: async () => usePluginStore.getState().openPanel(id),
+        run: async () => openPluginPanel(plugin, host),
       });
     }
     const caller = bridgePluginOf(plugin);

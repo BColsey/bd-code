@@ -116,7 +116,7 @@ function LocalComputeTable({
   const message =
     summary !== null
       ? groups.length === 0
-        ? `No requests through T3 in the last ${LOCAL_COMPUTE_WINDOW_LABELS[window]}.`
+        ? `No requests through BD Code in the last ${LOCAL_COMPUTE_WINDOW_LABELS[window]}.`
         : null
       : result._tag === "Failure"
         ? "This environment could not report local compute usage."

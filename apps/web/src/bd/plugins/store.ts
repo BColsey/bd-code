@@ -7,6 +7,7 @@ import { usePreparedConnection, readPreparedConnection } from "~/state/session";
 import { readPrimaryEnvironmentId, usePrimaryEnvironmentId } from "~/state/environments";
 
 import { type BdPluginRecord, type PluginApi, createPluginApi } from "./api";
+import type { PluginBridge } from "./bridge";
 
 /** The plugin routes on this computer's environment. DPoP connections go through a relay: not here. */
 export const pluginApi = createPluginApi(() => {
@@ -35,11 +36,14 @@ interface PluginStore {
   /** Plugins whose panel navigated away from its document, removed until the user loads them again. */
   readonly misbehaving: ReadonlySet<string>;
   readonly openPanelId: string | null;
+  /** The bridge the slot host created, for the panels the right panel shows; null until it mounts. */
+  readonly bridge: PluginBridge | null;
   readonly refresh: (api: PluginApi) => Promise<void>;
   readonly markMisbehaving: (pluginId: string) => void;
   readonly forgive: (pluginId: string) => void;
   readonly openPanel: (pluginId: string) => void;
   readonly closePanel: () => void;
+  readonly setBridge: (bridge: PluginBridge) => void;
 }
 
 export const usePluginStore = create<PluginStore>()((set) => ({
@@ -70,6 +74,8 @@ export const usePluginStore = create<PluginStore>()((set) => ({
     }),
   openPanel: (pluginId) => set({ openPanelId: pluginId }),
   closePanel: () => set({ openPanelId: null }),
+  bridge: null,
+  setBridge: (bridge) => set({ bridge }),
 }));
 
 /** Whether a plugin may show a panel now. */

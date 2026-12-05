@@ -16,8 +16,14 @@ import * as RpcAuthorization from "../auth/RpcAuthorization.ts";
 import * as Sqlite from "../persistence/Sqlite.ts";
 import * as Board from "./Board.ts";
 
-type BoardTag = (typeof BOARD_WS_METHODS)[keyof typeof BOARD_WS_METHODS];
-const boardTags: ReadonlyArray<string> = Object.values(BOARD_WS_METHODS);
+// The dev seed is registered beside these handlers, only on a server run from source.
+type BoardTag = Exclude<
+  (typeof BOARD_WS_METHODS)[keyof typeof BOARD_WS_METHODS],
+  typeof BOARD_WS_METHODS.devSeed
+>;
+const boardTags: ReadonlyArray<string> = Object.values(BOARD_WS_METHODS).filter(
+  (tag) => tag !== BOARD_WS_METHODS.devSeed,
+);
 const group = WsRpcGroup.omit(
   ...[...WsRpcGroup.requests.keys()].filter(
     (tag): tag is Exclude<keyof typeof RpcAuthorization.RPC_REQUIRED_SCOPES, BoardTag> =>

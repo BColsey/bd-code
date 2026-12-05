@@ -1,6 +1,11 @@
 /// <reference types="vite-plus/client" />
 
-import type { DesktopBridge, ThreadId } from "@t3tools/contracts";
+import type {
+  BoardDevSeedInput,
+  BoardDevSeedResult,
+  DesktopBridge,
+  ThreadId,
+} from "@t3tools/contracts";
 
 interface ImportMetaEnv {
   readonly VITE_HTTP_URL: string;
@@ -22,10 +27,12 @@ interface ImportMeta {
 declare global {
   interface Window {
     desktopBridge?: DesktopBridge;
-    /** Dev builds only, from DevReplayHost. Agents call these from the browser console. */
+    /** Dev builds only, from DevReplayHost and bd/dev/DevBoardSeed. Agents call these from the console. */
     t3dev?: {
-      readonly replayScenarios: () => ReadonlyArray<string>;
-      readonly replay: (scenario?: string) => Promise<ThreadId>;
+      readonly replayScenarios?: () => ReadonlyArray<string>;
+      readonly replay?: (scenario?: string) => Promise<ThreadId>;
+      /** Real threads post through the real Board service; only a server run from source answers. */
+      readonly board?: (input?: BoardDevSeedInput) => Promise<BoardDevSeedResult>;
     };
   }
 }

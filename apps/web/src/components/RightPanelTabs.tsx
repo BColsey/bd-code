@@ -53,6 +53,7 @@ import {
   ListChecks,
   MessagesSquare,
   Plus,
+  Puzzle,
   TerminalSquare,
   Volume2Icon,
   VolumeOffIcon,
@@ -635,6 +636,8 @@ function surfaceTitle(
       return resolve(msg("Linked items"));
     case "checklist":
       return resolve(msg("Checklist"));
+    case "plugin":
+      return surface.name;
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
@@ -738,6 +741,8 @@ function SurfaceIcon({
       return <PullRequestGlyph.link className="size-3 shrink-0" />;
     case "checklist":
       return <ListChecks className="size-3 shrink-0" />;
+    case "plugin":
+      return <Puzzle className="size-3 shrink-0" />;
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "thread":

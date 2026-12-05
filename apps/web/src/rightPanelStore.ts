@@ -30,6 +30,7 @@ const RIGHT_PANEL_KINDS = [
   "pull-request",
   "pull-requests",
   "checklist",
+  "plugin",
   "issue",
   "thread",
   "linked-thread",
@@ -91,6 +92,8 @@ export type RightPanelSurface =
   | { id: "pull-requests"; kind: "pull-requests" }
   /** The thread's to-do list: the steps its agent outlined, with their state. */
   | { id: "checklist"; kind: "checklist" }
+  /** A plugin's side panel, a tab of the thread's right panel; the plugin is named so its tab needs nothing else. */
+  | { id: `plugin:${string}`; kind: "plugin"; pluginId: string; name: string }
   /**
    * An issue opened in the issues list's shared panel, or beside a thread. Like `pull-request`,
    * the reference lives in the id so several issues can stay open as peer tabs.
@@ -190,11 +193,15 @@ interface RightPanelStoreState {
     ref: ScopedThreadRef,
     kind: Exclude<
       RightPanelKind,
-      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread"
+      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "plugin"
     >,
   ) => void;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
   openThread: (ref: ScopedThreadRef, threadId: ThreadId) => void;
+  openPluginPanel: (
+    ref: ScopedThreadRef,
+    plugin: { readonly id: string; readonly name: string },
+  ) => void;
   openLinkedThread: (ref: ScopedThreadRef, target: LinkedThreadTarget) => void;
   /** Records the title the linked environment gave, so the tab and a reopened one show it. */
   setLinkedThreadTitle: (ref: ScopedThreadRef, surfaceId: string, title: string) => void;
@@ -264,7 +271,7 @@ interface RightPanelStoreState {
     ref: ScopedThreadRef,
     kind: Exclude<
       RightPanelKind,
-      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread"
+      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "plugin"
     >,
   ) => void;
   setThreadPanelOpen: (
@@ -290,7 +297,14 @@ const DEFAULT_THREAD_PANEL_VISIBILITY: ThreadPanelVisibility = {
 const singletonSurface = (
   kind: Exclude<
     RightPanelKind,
-    "file" | "preview" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread"
+    | "file"
+    | "preview"
+    | "terminal"
+    | "pull-request"
+    | "issue"
+    | "thread"
+    | "linked-thread"
+    | "plugin"
   >,
 ): RightPanelSurface => {
   switch (kind) {
@@ -884,6 +898,17 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             : userAction(state, scopedThreadKey(ref), (current) =>
                 upsertSurface(current, threadSurface(threadId)),
               ),
+        ),
+      openPluginPanel: (ref, plugin) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(rightPanelHostRef(ref)), (current) =>
+            upsertSurface(current, {
+              id: `plugin:${plugin.id}`,
+              kind: "plugin",
+              pluginId: plugin.id,
+              name: plugin.name,
+            }),
+          ),
         ),
       openLinkedThread: (ref, target) =>
         set((state) =>

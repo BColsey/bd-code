@@ -47,7 +47,7 @@ it("adds the managed provider to the user's config overlay without writing the t
       local: { npm: "@ai-sdk/openai-compatible" },
       "t3-rtx": {
         npm: "@ai-sdk/openai-compatible",
-        name: "rtx (T3)",
+        name: "rtx (BD Code)",
         options: {
           baseURL: "http://t3/inference/rtx/v1",
           apiKey: `{env:${OPENCODE_GATEWAY_TOKEN_ENV}}`,

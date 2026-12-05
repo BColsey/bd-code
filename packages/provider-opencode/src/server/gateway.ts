@@ -45,7 +45,7 @@ export function withOpenCodeGateway(
         ...providers,
         [openCodeGatewayProviderId(server.serverId)]: {
           npm: "@ai-sdk/openai-compatible",
-          name: `${server.displayName} (T3)`,
+          name: `${server.displayName} (BD Code)`,
           options: {
             baseURL: credential.baseUrl,
             apiKey: `{env:${OPENCODE_GATEWAY_TOKEN_ENV}}`,

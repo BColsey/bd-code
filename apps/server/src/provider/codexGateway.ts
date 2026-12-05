@@ -81,7 +81,7 @@ export function codexGatewayLaunch(
   return {
     args: [
       "-c",
-      `model_providers.${provider}={name=${tomlString(`${server.displayName} (T3)`)},base_url=${tomlString(credential.baseUrl)},wire_api="responses",env_key=${tomlString(CODEX_GATEWAY_TOKEN_ENV)}}`,
+      `model_providers.${provider}={name=${tomlString(`${server.displayName} (BD Code)`)},base_url=${tomlString(credential.baseUrl)},wire_api="responses",env_key=${tomlString(CODEX_GATEWAY_TOKEN_ENV)}}`,
       "-c",
       `model_provider=${tomlString(provider)}`,
       "-c",

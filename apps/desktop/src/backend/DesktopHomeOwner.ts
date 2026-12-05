@@ -13,7 +13,7 @@ import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { m } from "../i18n/messages.ts";
 import { BACKEND_QUIT_STOP_TIMEOUT } from "./DesktopBackendManager.ts";
 
-// The fields of the server's `server-runtime.json` that identify the owner of a T3 home.
+// The fields of the server's `server-runtime.json` that identify the owner of a BD Code home.
 const HomeOwnerRuntimeState = Schema.Struct({
   pid: Schema.Int,
   port: Schema.Int,
@@ -36,7 +36,7 @@ const isProcessAlive = (pid: number): boolean => {
 };
 
 /**
- * Whether a server holds the T3 home's ownership lock (an exclusive transaction on
+ * Whether a server holds the BD Code home's ownership lock (an exclusive transaction on
  * `server-owner.sqlite`). A read-only read is refused with SQLITE_BUSY only while it is held.
  */
 const isHomeOwnershipLocked = Effect.fn("DesktopHomeOwner.isHomeOwnershipLocked")(function* () {
@@ -78,7 +78,7 @@ export const awaitHomeOwnershipRelease = Effect.fn("DesktopHomeOwner.awaitHomeOw
   }),
 );
 
-/** The live server recorded as owning the desktop's T3 home. Only call once the ownership lock is known held: a live PID alone may be reused. */
+/** The live server recorded as owning the desktop's BD Code home. Only call once the ownership lock is known held: a live PID alone may be reused. */
 export const readLiveHomeOwner = Effect.fn("DesktopHomeOwner.readLiveHomeOwner")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -109,13 +109,13 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
         return owner.serverVersion
           ? m(
               msg(
-                "The BD Code background service is using this T3 home (PID {pid}, port {port}, version {version}). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen BD Code. You can also set a separate T3CODE_HOME and pair with the running server.",
+                "The BD Code background service is using this BD Code home (PID {pid}, port {port}, version {version}). Stop it with `t3 service uninstall`, passing `--base-dir` with this BD Code home, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
               ),
               variables,
             )
           : m(
               msg(
-                "The BD Code background service is using this T3 home (PID {pid}, port {port}). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen BD Code. You can also set a separate T3CODE_HOME and pair with the running server.",
+                "The BD Code background service is using this BD Code home (PID {pid}, port {port}). Stop it with `t3 service uninstall`, passing `--base-dir` with this BD Code home, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
               ),
               variables,
             );
@@ -123,13 +123,13 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
       return owner.serverVersion
         ? m(
             msg(
-              "Another BD Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID {pid}, port {port}, version {version}). If a BD Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen BD Code. You can also set a separate T3CODE_HOME and pair with the running server.",
+              "Another BD Code server (for example `t3 serve`, or one started over SSH) is using this BD Code home (PID {pid}, port {port}, version {version}). If a BD Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
             ),
             variables,
           )
         : m(
             msg(
-              "Another BD Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID {pid}, port {port}). If a BD Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen BD Code. You can also set a separate T3CODE_HOME and pair with the running server.",
+              "Another BD Code server (for example `t3 serve`, or one started over SSH) is using this BD Code home (PID {pid}, port {port}). If a BD Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
             ),
             variables,
           );

@@ -148,7 +148,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
   // This home's access settings reach no service, so only the service is shown.
   if (service.otherBaseDir !== undefined) {
     return [
-      `  ${"Service".padEnd(15)}installed for another T3 home · ${service.otherBaseDir}`,
+      `  ${"Service".padEnd(15)}installed for another BD Code home · ${service.otherBaseDir}`,
       "",
       `Pass \`${BootService.formatBootServiceBaseDirOption(service.otherBaseDir)}\` to manage it.`,
     ].join("\n");
@@ -168,7 +168,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
           [
             "T3 Connect",
             setup.connect
-              ? "on · your T3 account"
+              ? "on · your T3 Connect account"
               : setup.connectRevoked
                 ? `off · link revoked. Run \`${hints.connect}\`.`
                 : "off",
@@ -241,7 +241,8 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   if (before.connect === null && Option.getOrElse(flags.connect, () => false)) {
     return yield* new CliError.UserError({
       cause: "connect",
-      userMessage: "T3 Connect is unavailable in this build.",
+      userMessage:
+        "BD Code has no T3 Connect. Other devices reach this machine over your network; see Settings → Sharing & access.",
     });
   }
 
@@ -459,7 +460,7 @@ export const upCommand = Command.make("up", {
   ...projectLocationFlags,
   connect: Flag.Boolean("connect").pipe(
     Flag.withDescription(
-      "Allow access through T3 Connect with your T3 account. Turn off with --no-connect.",
+      "BD Code has no T3 Connect, so this flag only reports that. Other devices reach this machine over your network; see Settings → Sharing & access.",
     ),
     Flag.optional,
   ),
@@ -471,7 +472,7 @@ export const upCommand = Command.make("up", {
   ),
   yes: Flag.Boolean("yes").pipe(
     Flag.withDescription(
-      "Ask nothing. Keep the access settings; a new machine gets T3 Connect. A restart stops running agent turns.",
+      "Ask nothing. Keep the access settings; a new machine gets local network access. A restart stops running agent turns.",
     ),
     Flag.withDefault(false),
   ),
@@ -483,7 +484,6 @@ export const upCommand = Command.make("up", {
   ),
   Command.withExamples([
     { command: "bdcode up", description: "Choose remote access." },
-    { command: "bdcode up --connect", description: "Turn on T3 Connect. Keep other settings." },
     { command: "bdcode up --lan", description: "Allow LAN access with pairing codes." },
     { command: "bdcode up --no-lan", description: "Stop LAN access." },
     { command: "bdcode up --yes", description: "Take the defaults with no questions." },

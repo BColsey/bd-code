@@ -64,6 +64,16 @@ if [ -n "$visible" ]; then
   echo "Upstream's name in user-facing files:"; echo "$visible"; bad=1
 fi
 
+# The bare name too ("T3 home", "T3 server"), in the catalogs and the CLI's output. The hosted
+# features keep upstream's names (T3 Connect, T3 Chat) and stay hidden; cli/connect.ts is theirs.
+bare=$(git grep -nE "\bT3\b" -- \
+  'apps/web/src/i18n' 'apps/mobile/src/i18n' 'apps/desktop/src/i18n' \
+  'apps/server/src/cli/*.ts' ':!*.test.ts' ':!apps/server/src/cli/connect.ts' 2>/dev/null \
+  | grep -vE "\bT3[- ]?(Connect|Chat)" | grep -vE "^[^:]+:[0-9]+:[[:space:]]*(//|\*|/\*)" || true)
+if [ -n "$bare" ]; then
+  echo "Upstream's bare name in user-facing copy:"; echo "$bare"; bad=1
+fi
+
 # BD Code gets its own folder. A server must never default to another install's data folder.
 if ! grep -qE 'return join\(yield\* HostProcess\.HomeDirectory, "\.bdcode"\);' apps/server/src/os-jank.ts; then
   echo "apps/server/src/os-jank.ts: the default data folder must be .bdcode"; bad=1

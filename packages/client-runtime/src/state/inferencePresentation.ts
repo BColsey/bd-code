@@ -187,7 +187,9 @@ export function inferenceServerDetails(
   return [
     config.baseUrl,
     current?.engine,
-    config.maxConcurrency === undefined ? undefined : `T3 sends up to ${config.maxConcurrency}`,
+    config.maxConcurrency === undefined
+      ? undefined
+      : `BD Code sends up to ${config.maxConcurrency}`,
     fallback ?? undefined,
   ].filter((part): part is string => part !== undefined);
 }

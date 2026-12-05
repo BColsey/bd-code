@@ -1,7 +1,11 @@
 import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
 
-import { AuthOrchestrationReadScope, EnvironmentAuthorizationError } from "./auth.ts";
+import {
+  AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
+  EnvironmentAuthorizationError,
+} from "./auth.ts";
 import { IsoDateTime, NonNegativeInt, PositiveInt, ThreadId } from "./baseSchemas.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
@@ -151,15 +155,48 @@ export class BoardStorageError extends Schema.TaggedError<BoardStorageError>()(
 export const BoardError = Schema.Union([BoardInvalidInputError, BoardStorageError]);
 export type BoardError = typeof BoardError.Type;
 
+/** Why a dev server could not seed the board; the reason says what to do. */
+export class BoardDevSeedError extends Schema.TaggedError<BoardDevSeedError>()(
+  "BoardDevSeedError",
+  {
+    reason: Schema.String,
+  },
+) {
+  override get message(): string {
+    return this.reason;
+  }
+}
+
 export const BOARD_WS_METHODS = {
   getSummary: "board.getSummary",
   getFeed: "board.getFeed",
   subscribeFeed: "board.subscribeFeed",
+  /** Dev servers only (`apps/server/src/bd/board/DevBoardSeed.ts`); a packaged server has no handler. */
+  devSeed: "board.devSeed",
 } as const;
+
+/** How many threads post, each as its own worker; messages per thread are fixed. */
+export const BoardDevSeedInput = Schema.Struct({
+  workers: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(5)),
+  ),
+});
+export type BoardDevSeedInput = typeof BoardDevSeedInput.Type;
+
+export const BoardDevSeedResult = Schema.Struct({
+  threads: Schema.Array(Schema.Struct({ threadId: ThreadId, title: Schema.String })),
+  messages: NonNegativeInt,
+});
+export type BoardDevSeedResult = typeof BoardDevSeedResult.Type;
 
 const RpcError = Schema.Union([EnvironmentAuthorizationError, BoardError]);
 
 export const BoardRpcs = [
+  Rpc.make(BOARD_WS_METHODS.devSeed, {
+    payload: BoardDevSeedInput,
+    success: BoardDevSeedResult,
+    error: Schema.Union([EnvironmentAuthorizationError, BoardError, BoardDevSeedError]),
+  }),
   Rpc.make(BOARD_WS_METHODS.getSummary, {
     payload: BoardSummaryInput,
     success: BoardSummary,
@@ -182,4 +219,5 @@ export const BOARD_RPC_SCOPES = {
   [BOARD_WS_METHODS.getSummary]: AuthOrchestrationReadScope,
   [BOARD_WS_METHODS.getFeed]: AuthOrchestrationReadScope,
   [BOARD_WS_METHODS.subscribeFeed]: AuthOrchestrationReadScope,
+  [BOARD_WS_METHODS.devSeed]: AuthOrchestrationOperateScope,
 } as const;
