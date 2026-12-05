@@ -28,6 +28,7 @@ import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
+import { INERT_BANNER } from "@bdcode/kit/inert/shared";
 import * as ServerConfig from "./config.ts";
 import * as InertMode from "./bd/inert/InertMode.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
@@ -643,7 +644,7 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
           ...welcomeBase,
           ...bootstrapTargets,
           // BD Code: the notice a client shows over an inert server.
-          ...(inert.enabled ? { inert: InertMode.INERT_BANNER } : {}),
+          ...(inert.enabled ? { inert: INERT_BANNER } : {}),
         },
       }),
     );

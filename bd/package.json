@@ -12,6 +12,7 @@
     "./coordinator-policy/messages": "./coordinator-policy/messages.ts",
     "./egress-test/hook": "./egress-test/hook.mjs",
     "./hermes/skillCheck": "./hermes/skillCheck.ts",
+    "./inert/shared": "./inert/shared.ts",
     "./plugin-compiler": "./plugin-compiler/index.ts",
     "./plugin-host/BdPluginHost": "./plugin-host/BdPluginHost.ts",
     "./plugin-host/httpHandler": "./plugin-host/httpHandler.ts",

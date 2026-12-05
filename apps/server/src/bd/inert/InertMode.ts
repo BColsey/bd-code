@@ -1,11 +1,14 @@
 /**
  * BD Code's inert server mode (bd/specs/rehearsal-isolation.md): a server that starts on a copy
- * of an install, migrates it and serves reads, and does nothing else. Nothing is recovered or
- * resumed, no background worker starts, no process is started, no connection leaves loopback and
- * no file outside the home is written, in this process or in any it would have started. It is
- * enabled only by `bdcode serve --inert`, by `BDCODE_INERT=1`, or by the marker the cutover
- * rehearsal leaves in a copy it made; the cutover rehearsal runs on it.
+ * of an install, migrates it and serves reads, and does nothing else. On only by `bdcode serve
+ * --inert`, by `BDCODE_INERT=1`, or by the marker the cutover rehearsal leaves in a copy it made.
  */
+import {
+  INERT_FLAG,
+  INERT_LOG_LINE,
+  INERT_MARKER,
+  INERT_REFUSAL_MESSAGE,
+} from "@bdcode/kit/inert/shared";
 import {
   AuthEnvironmentScope,
   EnvironmentAuthorizationError,
@@ -21,7 +24,6 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
@@ -32,28 +34,13 @@ import { HttpRouter } from "effect/http";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
+import { LEDGER_FILE } from "@bdcode/kit/inert/shared";
 import * as ServerConfig from "../../config.ts";
 import { requiredScopeForRpcMethod } from "../../auth/RpcAuthorization.ts";
-import { LEDGER_FILE, ledger, open as openLedger, refusalStack } from "./ledger.ts";
+import { ledger, open as openLedger, refusalStack } from "./ledger.ts";
 import { installFileGuard, selfTestFileGuard } from "./fileGuard.ts";
 import { installNetworkGuard, selfTestNetworkGuard } from "./networkGuard.ts";
 import { installProcessGuard, selfTestProcessGuard } from "./processGuard.ts";
-
-/** The CLI flag and the environment variable that enable the mode; the marker does so for a home. */
-export const INERT_FLAG = "inert";
-export const INERT_ENV = "BDCODE_INERT";
-export const INERT_MARKER = "bd-inert-home";
-
-export const INERT_LOG_LINE =
-  "INERT MODE: this BD Code server recovers, resumes and starts nothing, starts no process, leaves loopback for nothing, writes nothing outside its home, and refuses requests that start work.";
-
-/** The notice a client shows while connected to an inert server. */
-export const INERT_BANNER =
-  "This BD Code server is inert: it recovers and starts no work, starts no process, makes no connection off this machine, and writes nothing outside its own home. Requests that would start work are refused.";
-
-/** What a client is told when it asks for work. */
-export const INERT_REFUSAL_MESSAGE =
-  "This BD Code server is inert, so it starts no work here. To run threads, tasks, terminals or tools, start a server on a home that is not inert.";
 
 export class InertGuardError extends Schema.TaggedError<InertGuardError>()("InertGuardError", {
   guard: Schema.String,
@@ -63,6 +50,8 @@ export class InertGuardError extends Schema.TaggedError<InertGuardError>()("Iner
     return `The inert mode cannot be kept on this runtime: its ${this.guard} guard failed its self-test. ${this.detail}`;
   }
 }
+
+const isInertGuardError = Schema.is(InertGuardError);
 
 export type InertModeSource = "flag" | "environment" | "marker";
 
@@ -196,7 +185,8 @@ const rpcRefusal = (method: string) => {
 
 /**
  * Wraps the ordinary scope check: a request that would start or read out is refused with a
- * message naming the mode; anything else goes through the scopes as usual.
+ * message naming the mode; anything else goes through the scopes as usual. Off, it is the
+ * ordinary check and nothing else.
  */
 export const rpcScopeAuthorization = (
   inner: Layer.Layer<RpcScopeAuthorization>,
@@ -205,6 +195,8 @@ export const rpcScopeAuthorization = (
     RpcScopeAuthorization,
     Effect.gen(function* () {
       const authorize: RpcScopeAuthorization["Service"] = yield* RpcScopeAuthorization;
+      const inert = yield* InertMode;
+      if (!inert.enabled) return authorize;
       const guarded: RpcScopeAuthorization["Service"] = (effect, request) =>
         refusesMethod(request.rpc._tag)
           ? Effect.fail(rpcRefusal(request.rpc._tag))
@@ -224,6 +216,19 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const writePathAllowed = (path: string) =>
   ALLOWED_WRITE_PATHS.some((allowed) => path === allowed || path.startsWith(`${allowed}/`));
 
+/**
+ * Plugin routes, whatever the method: a read starts an enabled helper process or proxies to one
+ * (bd/plugin-host/BdPluginHost.ts), and a frame is a plugin's own code talking to the host.
+ */
+const REFUSED_PATH_PREFIXES = [
+  "/api/m3-plugins",
+  "/api/bd-plugins",
+  "/api/bd-plugin-frames",
+] as const;
+
+const pathRefused = (path: string) =>
+  REFUSED_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+
 /** Refuses every HTTP request that is not a read while the mode is on; only the sign-in a connecting client needs stays. */
 export const httpGuard = HttpRouter.middleware(
   (httpEffect) =>
@@ -231,6 +236,13 @@ export const httpGuard = HttpRouter.middleware(
       if (!(yield* InertMode).enabled) return yield* httpEffect;
       const request = yield* HttpServerRequest.HttpServerRequest;
       const path = (request.url ?? "").split("?")[0] ?? "";
+      if (pathRefused(path)) {
+        ledger().record("work", `${request.method} ${path}`, refusalStack());
+        return HttpServerResponse.jsonUnsafe(
+          { code: "SERVER_INERT", message: INERT_REFUSAL_MESSAGE, method: request.method, path },
+          { status: 403 },
+        );
+      }
       if (SAFE_METHODS.has(request.method) || writePathAllowed(path)) return yield* httpEffect;
       ledger().record("work", `${request.method} ${path}`, refusalStack());
       return HttpServerResponse.jsonUnsafe(
@@ -269,8 +281,6 @@ export const refusingSpawner = ChildProcessSpawner.make((command) => {
     }),
   );
 });
-
-export const layerSpawner = Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, refusingSpawner);
 
 /**
  * A parked fiber in the mode: started, done, nothing run. Callers hold the fiber for shutdown
@@ -332,7 +342,7 @@ export const prepare = Effect.fn("InertMode.prepare")(function* (
       ledger().setPhase("run");
     },
     catch: (cause) =>
-      Schema.is(InertGuardError)(cause)
+      isInertGuardError(cause)
         ? cause
         : new InertGuardError({ guard: "self-test", detail: String(cause) }),
   });
@@ -342,8 +352,6 @@ export const prepare = Effect.fn("InertMode.prepare")(function* (
   );
   return state;
 });
-
-export const layer = (state: InertModeState) => Layer.succeed(InertMode, state);
 
 /**
  * T3 Connect reachability in the mode: nothing is probed and no connector is restarted; the

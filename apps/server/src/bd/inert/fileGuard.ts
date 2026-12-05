@@ -1,11 +1,8 @@
 /**
  * The inert mode's file guard (bd/specs/rehearsal-isolation.md): no file outside the server's
- * home is written or deleted from this process. `node:fs` and `node:fs/promises` reach the disk
- * through the `fs` binding, so patching the binding's path-taking functions covers every
- * importer; reads stay free. `node:sqlite` and the compile cache write natively and are not
- * seen here, and they only ever write inside the home (or under HOME, which the rehearsal
- * points into the home). The self-test proves each entry point refuses, and the mode refuses to
- * start if one does not.
+ * home is written or deleted from this process, by patching the `fs` binding every `node:fs`
+ * importer goes through; reads stay free. `node:sqlite` and the compile cache write natively,
+ * unseen here, and only inside the home. The self-test fails the start if an entry point gets through.
  */
 // @effect-diagnostics nodeBuiltinImport:off -- the guard patches the builtins below the FileSystem service it wraps.
 import * as NodeFSP from "node:fs/promises";
@@ -19,7 +16,7 @@ import { InertGuardError } from "./InertMode.ts";
 import { ledger, refusalStack } from "./ledger.ts";
 import { REFUSED_CODE } from "./processGuard.ts";
 
-export const refusalError = (operation: string, target: string) =>
+const refusalError = (operation: string, target: string) =>
   Object.assign(new Error(`Inert mode refused ${operation} outside its home: ${target}`), {
     code: REFUSED_CODE,
     syscall: operation,
@@ -45,6 +42,11 @@ const original: FsBinding = {
   rmSync: bindingAtLoad.rmSync.bind(bindingAtLoad),
 };
 
+/** Removes a path with the binding as it was at load: for tests to undo what they made outside the home. */
+export const removeUnguarded = (path: string): void => {
+  original.rmSync(path, 0, true, 100);
+};
+
 const INSTALLED = Symbol.for("bdcode.inert.fileGuard");
 
 /** Sinks that hold nothing are not files outside the home. */
@@ -61,7 +63,7 @@ const inside = (home: string, candidate: string) =>
   candidate === home || candidate.startsWith(`${home}/`);
 
 /** The path as the kernel would resolve it: symlinks in the existing part followed, the rest appended. */
-export const resolveReal = (target: string): string => {
+const resolveReal = (target: string): string => {
   let current = NodePath.resolve(target);
   const tail: Array<string> = [];
   for (;;) {

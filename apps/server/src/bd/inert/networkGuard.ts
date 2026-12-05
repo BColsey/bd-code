@@ -1,14 +1,14 @@
 /**
  * The inert mode's network guard (bd/specs/rehearsal-isolation.md): no connection off loopback
  * and no Unix socket outside the server's home, from this process. It is the egress test's hook
- * (bd/egress-test/hook.mjs) installed with nothing allowed and every record sent to the inert
- * ledger, so one wrap of `Socket.prototype.connect` and the DNS lookups serves both, and a
- * refused connection behaves like a refused one (ECONNREFUSED), which callers already handle.
+ * (bd/egress-test/hook.mjs) with nothing allowed, every record sent to the inert ledger, and a
+ * refusal behaving as a refused connection (ECONNREFUSED), which callers already handle.
  */
 // @effect-diagnostics nodeBuiltinImport:off -- the hook wraps net and dns below the Effect runtime.
 import { install } from "@bdcode/kit/egress-test/hook";
 import * as NodeModule from "node:module";
 import * as NodeNet from "node:net";
+import * as NodeTls from "node:tls";
 
 import { InertGuardError } from "./InertMode.ts";
 import { ledger } from "./ledger.ts";
@@ -46,6 +46,17 @@ const connectError = (port: number, host: string) =>
     });
   });
 
+/** The same over TLS: push senders and HTTPS clients connect through `tls.connect`, not `net`. */
+const tlsConnectError = (port: number, host: string) =>
+  new Promise<unknown>((resolve) => {
+    const socket = NodeTls.connect({ port, host, servername: host });
+    socket.once("error", (error) => resolve(error));
+    socket.once("secureConnect", () => {
+      socket.destroy();
+      resolve(undefined);
+    });
+  });
+
 const lookupError = (hostname: string) =>
   new Promise<unknown>((resolve) =>
     // net resolves through the CommonJS `dns` object, the one the hook wraps; the ESM namespace is a copy.
@@ -71,8 +82,15 @@ export const selfTestNetworkGuard = async (): Promise<void> => {
       detail: `a lookup of example.com was not refused (${String((lookup as Error | undefined)?.message ?? "it resolved")}), so the inert mode cannot be kept.`,
     });
   }
+  const tls = await tlsConnectError(443, "example.com");
+  if (refusedCode(tls) !== "ECONNREFUSED") {
+    throw new InertGuardError({
+      guard: "network",
+      detail: `a TLS connection to example.com was not refused (${String((tls as Error | undefined)?.message ?? "it connected")}), so an HTTPS or push sender could leave from the inert mode.`,
+    });
+  }
   const recorded = ledger().entries().slice(before);
-  if (recorded.length < 2 || !recorded.some((entry) => entry.kind === "network")) {
+  if (recorded.length < 3 || !recorded.some((entry) => entry.kind === "network")) {
     throw new InertGuardError({
       guard: "network",
       detail:
@@ -89,7 +107,7 @@ export const selfTestNetworkGuard = async (): Promise<void> => {
     });
   });
   const loopback = await connectError(closed, "127.0.0.1");
-  if (refusedCode(loopback) !== "ECONNREFUSED" || ledger().entries().length !== before + 2) {
+  if (refusedCode(loopback) !== "ECONNREFUSED" || ledger().entries().length !== before + 3) {
     throw new InertGuardError({
       guard: "network",
       detail:

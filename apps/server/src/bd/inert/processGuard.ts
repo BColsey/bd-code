@@ -1,15 +1,8 @@
 /**
- * The inert mode's process guard (bd/specs/rehearsal-isolation.md): in this process, no child
- * can be started. `child_process`'s asynchronous entry points (`spawn`, `exec`, `execFile`,
- * `fork`) all go through `ChildProcess.prototype.spawn`, and the synchronous ones through the
- * `spawn_sync` binding, so a prototype patch and a binding patch reach every importer, ESM and
- * CommonJS alike; patching the module's named exports would not (ESM copies them at load).
- *
- * A refused start behaves as one of an executable that cannot run: the command is swapped for
- * a path that fails to exec, so the caller gets Node's own `error` event or `result.error`
- * rather than a throw it may not expect. Processes the server would start through the launcher
- * process or a worker thread (ProcessLauncher.ts, SpawnWorker.ts) are stopped at the Effect
- * spawner instead, in InertMode.ts; node-pty forks natively and is refused at its adapter.
+ * The inert mode's process guard (bd/specs/rehearsal-isolation.md): no child can be started in
+ * this process, through a patch on `ChildProcess.prototype.spawn` and on the `spawn_sync` binding,
+ * which every `child_process` entry point goes through. A refused start behaves as one of an
+ * executable that cannot run; the launcher's workers and node-pty are refused where they start.
  */
 // @effect-diagnostics nodeBuiltinImport:off -- the guard patches the builtins below the Effect runtime.
 import * as NodeChildProcess from "node:child_process";
@@ -25,14 +18,7 @@ export const REFUSED_CODE = "BDCODE_INERT_REFUSED";
  * Where a refused command points instead: a device file, which exec refuses with EACCES, an
  * errno Node reports through the child's `error` event. (ENOTDIR and the like it rethrows.)
  */
-export const REFUSED_SINK = "/dev/null";
-
-export const refusalError = (target: string) =>
-  Object.assign(new Error(`Inert mode refused to start a process: ${target}`), {
-    code: REFUSED_CODE,
-    syscall: "spawn",
-    target,
-  });
+const REFUSED_SINK = "/dev/null";
 
 const INSTALLED = Symbol.for("bdcode.inert.processGuard");
 
