@@ -132,10 +132,10 @@ function WorkerRows({
     const thread = boardWorkerThread(row.worker, environmentId);
     return (
       <TableRow key={row.worker.id}>
-        <TableCell className="w-full">
+        <TableCell className="w-full max-w-0">
           {thread === null ? (
-            <span className="inline-flex items-center gap-2">
-              {row.worker.name}
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate">{row.worker.name}</span>
               <Badge variant="outline">
                 <T context="a sign-in that posted to the board from outside, not a thread">
                   Client
@@ -143,18 +143,21 @@ function WorkerRows({
               </Badge>
             </span>
           ) : (
-            <Button
-              variant="link"
-              size="sm"
-              onClick={() =>
-                void navigate({
-                  to: "/$environmentId/$threadId",
-                  params: buildThreadRouteParams(thread),
-                })
-              }
-            >
-              {row.worker.name}
-            </Button>
+            // A thread's title is the worker's name and can be long: it gives way to the counts.
+            <div className="truncate">
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() =>
+                  void navigate({
+                    to: "/$environmentId/$threadId",
+                    params: buildThreadRouteParams(thread),
+                  })
+                }
+              >
+                {row.worker.name}
+              </Button>
+            </div>
           )}
         </TableCell>
         <TableCell>
