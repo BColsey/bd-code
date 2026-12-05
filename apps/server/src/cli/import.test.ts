@@ -12,15 +12,18 @@ import * as NetService from "@t3tools/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
 import { BD_IDENTITY } from "@bdcode/kit/rebrand/identity";
 import * as ConfigProvider from "effect/ConfigProvider";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
 import { expect } from "vite-plus/test";
+import * as NodeChildProcess from "node:child_process";
 
 import { makeCli } from "../binCli.ts";
 import { IMPORT_HOLD_FILE, importedHoldFile } from "../bd/checkpointProtection.ts";
 import {
+  ImportCopyTimeoutError,
   ImportDestinationInUseError,
   ImportSameFolderError,
   ImportSourceWithoutDatabaseError,
@@ -134,6 +137,140 @@ const pathExists = (path: string) =>
       () => false,
     ),
   );
+
+/**
+ * A writer in its own process, driven by lines on its stdin: `one` commits once, `go` commits
+ * once per event-loop turn until `stop`, `quit` closes. Each transaction bumps one ledger row's
+ * tag and the meta counter, so SUM(ledger.tag) = meta.tx in every consistent snapshot and a torn
+ * copy shows it. Replies with the commit count so nothing here waits on a clock.
+ */
+const WRITER = `import { DatabaseSync } from "node:sqlite";
+import { createInterface } from "node:readline";
+const [database, rows] = process.argv.slice(2);
+const db = new DatabaseSync(database);
+db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL");
+const bump = db.prepare("UPDATE ledger SET tag = tag + 1 WHERE seq = ?");
+const tick = db.prepare("UPDATE meta SET tx = tx + 1");
+let commits = 0;
+let running = false;
+function commit() {
+  db.exec("BEGIN");
+  bump.run(1 + ((commits * 7919) % Number(rows)));
+  tick.run();
+  db.exec("COMMIT");
+  commits += 1;
+}
+function loop() {
+  if (!running) return;
+  commit();
+  setImmediate(loop);
+}
+createInterface({ input: process.stdin, terminal: false }).on("line", (line) => {
+  if (line === "go" && !running) {
+    running = true;
+    setImmediate(loop);
+  } else if (line === "stop") {
+    running = false;
+    setImmediate(() => process.stdout.write(commits + "\\n"));
+  } else if (line === "one") {
+    commit();
+    process.stdout.write(commits + "\\n");
+  } else if (line === "quit") {
+    db.close();
+    process.exit(0);
+  }
+});
+`;
+
+const BUSY_ROWS = 8192;
+
+interface Writer {
+  readonly pid: number;
+  /** Sends a line and resolves with the writer's reply (the commit count). */
+  readonly ask: (command: "one" | "stop") => Promise<number>;
+  readonly go: () => void;
+  readonly quit: () => Promise<void>;
+}
+
+/** A 32 MB WAL database in an install's layout, held open by a writer process this test spawned. */
+const withBusySource = Effect.fn("import.withBusySource")(function* () {
+  const home = makeHome("bdcode-import-busy-");
+  const userdata = NodePath.join(home, "userdata");
+  NodeFS.mkdirSync(userdata);
+  const databasePath = NodePath.join(userdata, "statev2.sqlite");
+  const database = new NodeSqlite.DatabaseSync(databasePath);
+  database.exec(
+    "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE ledger(seq INTEGER PRIMARY KEY, tag INTEGER NOT NULL DEFAULT 0, blob BLOB); CREATE TABLE meta(k INTEGER PRIMARY KEY, tx INTEGER NOT NULL); INSERT INTO meta VALUES (1, 0)",
+  );
+  const insert = database.prepare("INSERT INTO ledger(seq, blob) VALUES (?, zeroblob(4000))");
+  database.exec("BEGIN");
+  for (let seq = 1; seq <= BUSY_ROWS; seq += 1) insert.run(seq);
+  database.exec("COMMIT");
+  database.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  database.close();
+
+  const script = NodePath.join(home, "writer.mjs");
+  write(script, WRITER);
+  const child = NodeChildProcess.spawn(
+    process.execPath,
+    [script, databasePath, String(BUSY_ROWS)],
+    {
+      stdio: ["pipe", "pipe", "inherit"],
+    },
+  );
+  const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+  const replies: Array<(count: number) => void> = [];
+  let buffer = "";
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk: string) => {
+    buffer += chunk;
+    let index;
+    while ((index = buffer.indexOf("\n")) !== -1) {
+      const line = buffer.slice(0, index);
+      buffer = buffer.slice(index + 1);
+      replies.shift()?.(Number(line));
+    }
+  });
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      // The PID this test spawned, and no other.
+      if (child.exitCode === null) child.kill("SIGKILL");
+    }),
+  );
+  const ask = (command: "one" | "stop") =>
+    new Promise<number>((resolve) => {
+      replies.push(resolve);
+      child.stdin.write(`${command}\n`);
+    });
+  const writer: Writer = {
+    pid: child.pid ?? -1,
+    ask,
+    go: () => void child.stdin.write("go\n"),
+    quit: async () => {
+      if (child.exitCode !== null) return;
+      child.stdin.write("quit\n");
+      await exited;
+    },
+  };
+  // One commit puts frames in the log, as a running server's does, so the import takes the backup.
+  assert.strictEqual(yield* Effect.promise(() => ask("one")), 1);
+  return { home, userdata, databasePath, writer };
+});
+
+/** The checksum of a copy: integrity, and SUM(tag) against the counter every commit bumps with it. */
+const checksum = (path: string) =>
+  Effect.sync(() => {
+    const database = new NodeSqlite.DatabaseSync(path, { readOnly: true });
+    try {
+      return {
+        integrity: String(database.prepare("PRAGMA integrity_check").get()?.integrity_check),
+        sum: Number(database.prepare("SELECT SUM(tag) AS sum FROM ledger").get()?.sum),
+        tx: Number(database.prepare("SELECT tx FROM meta WHERE k = 1").get()?.tx),
+      };
+    } finally {
+      database.close();
+    }
+  });
 
 /** The parts of userdata the import must copy, and the parts it must leave alone. */
 const populateUserdata = (home: string) => {
@@ -349,6 +486,93 @@ describe("bdcode import", () => {
 
       assert.deepEqual(yield* snapshot(source), before);
       assert.equal(yield* countRows(NodePath.join(destination, "userdata", "statev2.sqlite")), 2);
+    }).pipe(Effect.provide(testLayer)),
+  );
+  it.live(
+    "copies a database a running server writes to: as of one moment, under continuous writes, and changing no byte of the source itself",
+    () =>
+      Effect.gen(function* () {
+        const { home, databasePath, writer } = yield* withBusySource();
+        yield* Effect.addFinalizer(() => Effect.promise(() => writer.quit()));
+
+        // The writer idle: one commit's frames sit in the log. The copy carries them, and the
+        // source's database and log files are byte for byte what they were (the WAL index is
+        // transient and left out, as the writer's open connection rewrites it).
+        const before = yield* snapshot(home);
+        const idle = makeHome("bdcode-import-destination-");
+        yield* runCli(["import", "--from", home, "--base-dir", idle]);
+        const idleCopy = yield* checksum(NodePath.join(idle, "userdata", "statev2.sqlite"));
+        assert.strictEqual(idleCopy.integrity, "ok");
+        assert.deepStrictEqual(
+          { sum: idleCopy.sum, tx: idleCopy.tx },
+          { sum: 1, tx: 1 },
+          "the copy is the source as of its one commit, log frames included",
+        );
+        assert.deepEqual(yield* snapshot(home), before);
+
+        // The writer committing once per event-loop turn, many times a second, for the whole copy.
+        const walBefore = NodeFS.statSync(`${databasePath}-wal`).size;
+        writer.go();
+        const busy = makeHome("bdcode-import-destination-");
+        yield* runCli(["import", "--from", home, "--base-dir", busy]);
+        const commits = yield* Effect.promise(() => writer.ask("stop"));
+        const walAfter = NodeFS.statSync(`${databasePath}-wal`).size;
+        assert.isAbove(commits, 1, "the writer committed while the copy ran");
+        const busyCopy = yield* checksum(NodePath.join(busy, "userdata", "statev2.sqlite"));
+        const source = yield* checksum(databasePath);
+        yield* Effect.sync(() =>
+          process.stdout.write(
+            `\n[busy copy] writer commits while the copy ran: ${commits - 1}; the copy is as of tx ${busyCopy.tx}; the source's -wal: ${walBefore} to ${walAfter} bytes\n`,
+          ),
+        );
+        assert.strictEqual(busyCopy.integrity, "ok");
+        assert.strictEqual(busyCopy.sum, busyCopy.tx, "one moment, not a torn copy");
+        assert.isAbove(busyCopy.tx, 1, "the copy is later than the idle one");
+        assert.isAtMost(busyCopy.tx, source.tx, "and no later than the source");
+        // The source holds the writer's commits and nothing else: the import wrote no byte of it.
+        assert.strictEqual(source.integrity, "ok");
+        assert.deepStrictEqual({ sum: source.sum, tx: source.tx }, { sum: commits, tx: commits });
+        const printed = yield* output;
+        assert.match(
+          printed,
+          /Copying statev2\.sqlite: \d+ pages \([\d.]+ [KMG]B\) as of \d{4}-\d{2}-\d{2}T[^,]+, in one step/,
+        );
+        assert.include(printed, "The copy held one read snapshot on the source");
+      }).pipe(Effect.provide(testLayer)),
+  );
+  it.live("stops a copy that exceeds --copy-timeout, with the numbers and the way forward", () =>
+    Effect.gen(function* () {
+      const { home, writer } = yield* withBusySource();
+      yield* Effect.addFinalizer(() => Effect.promise(() => writer.quit()));
+      const destination = makeHome("bdcode-import-destination-");
+
+      const failure = yield* runCli([
+        "import",
+        "--from",
+        home,
+        "--base-dir",
+        destination,
+        "--copy-timeout",
+        "1 millis",
+      ]).pipe(Effect.flip);
+
+      assert.instanceOf(failure, ImportCopyTimeoutError);
+      assert.include(
+        failure.message,
+        `${NodePath.join(home, "userdata", "statev2.sqlite")} did not finish within ${Duration.format(Duration.millis(1))}: 0 B of 32.1 MB copied`,
+      );
+      assert.include(failure.message, "Nothing under the source was changed. Stop the server");
+      // The partial copy is gone; the hold and the folder are what a rerun finds.
+      assert.isFalse(yield* pathExists(NodePath.join(destination, "userdata", "statev2.sqlite")));
+      assert.isTrue(yield* pathExists(NodePath.join(destination, "userdata", IMPORT_HOLD_FILE)));
+    }).pipe(Effect.provide(testLayer)),
+  );
+  it.effect("help names --copy-timeout and what the copy holds", () =>
+    Effect.gen(function* () {
+      yield* runCli(["import", "--help"]);
+      const help = yield* output;
+      assert.include(help, "--copy-timeout");
+      assert.include(help, "read snapshot");
     }).pipe(Effect.provide(testLayer)),
   );
 });

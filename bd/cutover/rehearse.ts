@@ -40,6 +40,8 @@ import {
   awaitServerReady,
   canonicalPath,
   checkDiskSpace,
+  checkSourceLog,
+  COPY_BYTES_PER_SECOND_FLOOR,
   countFiles,
   createScratchHome,
   databaseCounts,
@@ -49,15 +51,19 @@ import {
   expandHome,
   formatCommand,
   formatGB,
+  logSize,
   protectedHomes,
   removeScratchHome,
   resolveNewHome,
   runProcess,
   RUNTIME_STATE_FILE,
+  SOURCE_DISK_MARGIN_BYTES,
   spawnServer,
   stopServer,
   tail,
+  WAL_GROWTH_BYTES_PER_SECOND_WORST_CASE,
   type DatabaseCounts,
+  type SourceLog,
 } from "./common.ts";
 
 export interface RehearseInput {
@@ -69,6 +75,7 @@ export interface RehearseInput {
   readonly port: Option.Option<number>;
   readonly timeout: Option.Option<Duration.Duration>;
   readonly growthFraction: Option.Option<number>;
+  readonly walRate: Option.Option<number>;
 }
 
 const DATABASES = ["statev2.sqlite", "state.sqlite"] as const;
@@ -155,6 +162,23 @@ const countOrZero = (directory: string) =>
     ),
   );
 
+const formatBytes = (bytes: bigint): string => {
+  const units = ["B", "KB", "MB", "GB", "TB"] as const;
+  let value = Number(bytes);
+  let unit = 0;
+  while (Math.abs(value) >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+};
+
+/** What the copy will do to the source's log and disk, with the numbers {@link checkSourceLog} took. */
+const describeSourceLog = (log: SourceLog, database: string, databaseBytes: bigint): string =>
+  log.walBytes === 0n
+    ? `Source log: none beside ${database}; no server has it open, so the copy is a plain file copy and holds no reader.`
+    : `Source log: ${formatBytes(log.walBytes)} in ${database}-wal, so a server has it open. The copy holds one read snapshot on the database for about ${Math.ceil(log.copySeconds)}s (${formatGB(databaseBytes)} at ${COPY_BYTES_PER_SECOND_FLOOR / 2 ** 20} MB/s, the slowest seen), and the server's checkpoints cannot recycle the log meanwhile: it may grow by up to ${formatGB(log.growthBytes)} at ${log.rateBytesPerSecond / 2 ** 20} MB/s, the most a writer has been seen to put there. Free on the source's disk: ${formatGB(log.freeBytes)}${log.sharedWithCopy ? ", shared with the copy" : ""}; after the copy and the growth: ${formatGB(log.remainingBytes)} (margin ${formatGB(SOURCE_DISK_MARGIN_BYTES)}).`;
+
 /** What copying the secrets folder risks, printed before anything is copied. */
 const SECRETS_RISK =
   "Secrets are copied (--with-secrets): the copy holds the live server's provider keys, its signing key and its peer-link secrets. The inert mode refuses their use (no process, no connection off loopback, no write outside the scratch home), but the files are there until the scratch home is deleted.";
@@ -215,6 +239,16 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
     targetDirectory: path.dirname(scratch),
     growthFraction,
   });
+  const log = yield* checkSourceLog({
+    sourceDatabase,
+    databaseBytes: disk.databaseBytes,
+    copyBytes: disk.copyBytes,
+    targetDirectory: path.dirname(scratch),
+    rateBytesPerSecond: Option.getOrElse(
+      input.walRate,
+      () => WAL_GROWTH_BYTES_PER_SECOND_WORST_CASE,
+    ),
+  });
   const before = yield* databaseCounts({
     databasePath: sourceDatabase,
     attachmentsDir: path.join(userdata, "attachments"),
@@ -226,6 +260,7 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
   yield* Console.log(
     `Disk on ${path.dirname(scratch)}: ${formatGB(disk.freeBytes)} free, ${formatGB(disk.neededBytes)} needed (${formatGB(disk.copyBytes)} to copy, ${formatGB(disk.growthBytes)} for the migrations at ${growthFraction}x the ${formatGB(disk.databaseBytes)} database).`,
   );
+  yield* Console.log(describeSourceLog(log, sourceDatabase, disk.databaseBytes));
 
   return yield* Effect.scoped(
     Effect.gen(function* () {
@@ -247,6 +282,10 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
         ],
       });
       for (const line of imported.stdout.trim().split("\n")) yield* Console.log(`  ${line}`);
+      const walAfter = yield* logSize(sourceDatabase);
+      yield* Console.log(
+        `  The source's -wal after the import: ${formatBytes(walAfter)}${walAfter === log.walBytes ? "" : ` (was ${formatBytes(log.walBytes)})`}; the copy never wrote to it.`,
+      );
       if (imported.code !== 0) {
         return yield* new CutoverRefusedError({
           reason: `${BD_IDENTITY.cliBinary} import exited with ${imported.code}: ${tail(imported.stderr, 10)}`,
@@ -454,6 +493,12 @@ export const rehearseCommand = Command.make(
       Flag.withSchema(Schema.NumberFromString),
       Flag.withDescription(
         `Room for the migrations as a fraction of the database (default ${DEFAULT_GROWTH_FRACTION}); see DEFAULT_GROWTH_FRACTION in common.ts for why.`,
+      ),
+      Flag.optional,
+    ),
+    walRate: Flag.Int("wal-rate").pipe(
+      Flag.withDescription(
+        `Bytes per second a live server may add to the source's -wal while the copy holds a read snapshot on it (default ${WAL_GROWTH_BYTES_PER_SECOND_WORST_CASE}, the most a writer has been seen to put there). The rehearsal refuses when the source's disk, less the log's growth and the copy, would fall under 4 GB; pass the server's real write rate once you know it.`,
       ),
       Flag.optional,
     ),

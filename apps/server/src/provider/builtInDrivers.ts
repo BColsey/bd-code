@@ -18,6 +18,7 @@ import type {
   ProviderUsageReaderEnv,
 } from "@t3tools/provider-core/server/driver";
 import { KiroDriver, type KiroDriverEnv } from "@t3tools/provider-kiro/server";
+import { holdAgentStartsUntilReady } from "../bd/inert/acpRegistryDriver.ts";
 
 export type BuiltInDriversEnv =
   | AcpRegistryDriverEnv
@@ -47,7 +48,8 @@ export const BUILT_IN_DRIVERS: ReadonlyArray<AnyProviderDriver<BuiltInDriversEnv
   OmpDriver,
   NoNameDriver,
   MuseDriver,
-  AcpRegistryDriver,
+  // BD Code: the inert mode holds this driver's agent starts behind the readiness that never comes.
+  holdAgentStartsUntilReady(AcpRegistryDriver),
 ];
 
 export type BuiltInUsageReadersEnv =

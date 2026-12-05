@@ -54,7 +54,10 @@ Values come from `bd/rebrand/identity.ts`. Never hard-code a name this file alre
 - It copies. It never moves, renames or deletes anything under `--from`, and never opens the
   source database read-write.
 - It copies `userdata/`: the thread database (a consistent copy, including write-ahead log), its
-  attachments, settings, themes and keybindings. It does not copy instance identity or runtime
+  attachments, settings, themes and keybindings. A database with a log, which a running server
+  has, is copied in one step as of one moment, and the copy says when that was and what it did to
+  the source's log; a stepped copy would never finish under a server writing between steps. A
+  copy that exceeds `--copy-timeout` is abandoned with the numbers, and its partial file removed. It does not copy instance identity or runtime
   state: `environment-id`, `server-runtime.json`, `mtls/`, `logs/`, or caches.
 - It refuses, with a reason and the way forward, when the source holds no database, when the
   destination already holds one, or when the destination is the same folder as the source.
