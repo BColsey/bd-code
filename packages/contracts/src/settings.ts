@@ -27,6 +27,7 @@ import {
 } from "./baseSchemas.ts";
 import { UsageLimitSourceId } from "./usageLimitSourceId.ts";
 import { UsageModelFilter } from "./usage.ts";
+import { CoordinatorSettings } from "./bdCoordinator.ts";
 import { SecretProviderId, SecretProviderSlug } from "./secretReference.ts";
 import { containsSecretReference, SettingsSecretValue } from "./settingsSecretValue.ts";
 import { EnvironmentMachineKind, ThreadEnvMode, WorktreeSubmodules } from "./environment.ts";
@@ -1718,6 +1719,11 @@ export const ServerSettings = Schema.Struct({
 
   /** Sent by the Usage tab with each summary request to this environment; edit in settings.json. Invalid values are ignored. */
   usageModelFilter: ForwardCompatibleOptional(UsageModelFilter),
+
+  /** BD Code: limits on a coordinator; edit in settings.json (bd/specs/coordinator-policy.md). */
+  coordinator: CoordinatorSettings.pipe(
+    Schema.withDecodingDefault(Effect.succeed(Schema.decodeSync(CoordinatorSettings)({}))),
+  ),
 });
 export type ServerSettings = typeof ServerSettings.Type;
 

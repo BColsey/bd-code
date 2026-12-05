@@ -24,14 +24,20 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as References from "effect/References";
 import * as Schema from "effect/Schema";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { Command, Flag, GlobalFlag } from "effect/cli";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import * as ServerE2eeIdentity from "../auth/ServerE2eeIdentity.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { resolveBaseDir } from "../os-jank.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import {
   type PersistedServerRuntimeState,
   isProcessAlive,
@@ -165,6 +171,33 @@ export class ServePortOccupiedError extends Schema.TaggedError<ServePortOccupied
 ) {
   override get message(): string {
     return `HTTPS port ${String(this.servePort)} on the tailnet already serves something that is not a BD Code server. Pass --tailscale-serve-port to publish this one on another port.`;
+  }
+}
+
+export class PublicUrlInvalidError extends Schema.TaggedError<PublicUrlInvalidError>()(
+  "PublicUrlInvalidError",
+  { publicUrl: Schema.String },
+) {
+  override get message(): string {
+    return `--public-url must be an http or https address such as https://machine.example.com, not ${this.publicUrl}.`;
+  }
+}
+
+export class PublicUrlUnreachableError extends Schema.TaggedError<PublicUrlUnreachableError>()(
+  "PublicUrlUnreachableError",
+  { publicUrl: Schema.String },
+) {
+  override get message(): string {
+    return `${this.publicUrl} did not answer as a BD Code server. Check the address and that its proxy or tunnel is up, then run this command again.`;
+  }
+}
+
+export class PublicUrlOtherEnvironmentError extends Schema.TaggedError<PublicUrlOtherEnvironmentError>()(
+  "PublicUrlOtherEnvironmentError",
+  { publicUrl: Schema.String, serverLabel: Schema.String, label: Schema.String },
+) {
+  override get message(): string {
+    return `${this.publicUrl} reaches ${this.label}, not ${this.serverLabel}. A pairing link made here would send this machine's one-time code to another server.`;
   }
 }
 
@@ -464,6 +497,43 @@ const resolveTailscalePairingBase = Effect.fn("pair.resolveTailscalePairingBase"
   },
 );
 
+/**
+ * An address the host does not find for itself, such as a relay or a reverse proxy in front of
+ * it. Probed as the Tailscale path is, so a link is never made for an address that reaches
+ * another machine; whether the proxy forwards the client's address is its own set-up.
+ */
+/** The origin of an http or https address, or undefined for anything else. */
+const parseHttpOrigin = (value: string): string | undefined => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.origin : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const resolvePublicPairingBase = Effect.fn("pair.resolvePublicPairingBase")(function* (input: {
+  readonly target: DiscoveredPairTarget;
+  readonly publicUrl: string;
+}) {
+  const baseUrl = parseHttpOrigin(input.publicUrl);
+  if (baseUrl === undefined) {
+    return yield* new PublicUrlInvalidError({ publicUrl: input.publicUrl });
+  }
+  const probed = yield* probeEnvironmentDescriptor(baseUrl);
+  if (probed._tag !== "descriptor") {
+    return yield* new PublicUrlUnreachableError({ publicUrl: baseUrl });
+  }
+  if (probed.descriptor.environmentId !== input.target.descriptor.environmentId) {
+    return yield* new PublicUrlOtherEnvironmentError({
+      publicUrl: baseUrl,
+      serverLabel: input.target.descriptor.label,
+      label: probed.descriptor.label,
+    });
+  }
+  return baseUrl;
+});
+
 const mintPairingLink = Effect.fn("pair.mintPairingLink")(function* (input: {
   readonly config: ServerConfig.ServerConfig["Service"];
   readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
@@ -472,17 +542,44 @@ const mintPairingLink = Effect.fn("pair.mintPairingLink")(function* (input: {
 }) {
   return yield* Effect.gen(function* () {
     const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
-    return yield* environmentAuth.createPairingLink({
+    const issued = yield* environmentAuth.createPairingLink({
       scopes: input.scopes,
       subject: "one-time-token",
       label: Option.getOrElse(input.label, () => "bdcode pair"),
       ...(Option.isSome(input.ttl) ? { ttl: input.ttl.value } : {}),
     });
+    // The link carries the server's E2EE key, as Create link in the app does, unless the host has
+    // encryption off: a pinned client would then be refused until it was re-paired.
+    const settings = yield* ServerSettings.ServerSettingsService;
+    const identity = yield* ServerE2eeIdentity.ServerE2eeIdentity;
+    const serverIdentityKey =
+      (yield* settings.getSettings).e2eeMode === "off"
+        ? undefined
+        : (yield* identity.getDescriptor).publicKeyBase64Url;
+    return { ...issued, serverIdentityKey };
   }).pipe(
     Effect.provide(
-      EnvironmentAuth.layerRuntime.pipe(
-        Layer.provide(ServerConfig.layer(input.config)),
-        Layer.provide(Layer.succeed(References.MinimumLogLevel, input.config.logLevel)),
+      Layer.mergeAll(
+        EnvironmentAuth.layer,
+        ServerSettings.layer,
+        ServerE2eeIdentity.layer.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
+      ).pipe(
+        // The services `EnvironmentAuth.layerRuntime` gives the auth layer, built once for all three.
+        Layer.provideMerge(
+          Layer.mergeAll(
+            ManagedPolicy.layer,
+            ServerSecretStore.layer,
+            SqlitePersistence.layerCliConfig,
+            ServerEnvironment.layerIdentity,
+          ).pipe(
+            Layer.provideMerge(
+              Layer.mergeAll(
+                ServerConfig.layer(input.config),
+                Layer.succeed(References.MinimumLogLevel, input.config.logLevel),
+              ),
+            ),
+          ),
+        ),
       ),
     ),
   );
@@ -498,6 +595,13 @@ const ttlFlag = Flag.String("ttl").pipe(
 
 const labelFlag = Flag.String("label").pipe(
   Flag.withDescription("Optional label shown in the server's connections list."),
+  Flag.optional,
+);
+
+const publicUrlFlag = Flag.String("public-url").pipe(
+  Flag.withDescription(
+    "Pair through this address, which the server does not find for itself, such as a relay or a reverse proxy in front of it. It must answer as this machine.",
+  ),
   Flag.optional,
 );
 
@@ -519,6 +623,7 @@ export const pairCommand = Command.make("pair", {
   scopes: authScopesFlag(AuthStandardClientScopes),
   ttl: ttlFlag,
   label: labelFlag,
+  "public-url": publicUrlFlag,
   tailscale: tailscaleFlag,
   tailscaleServePort: tailscaleServePortFlag,
 }).pipe(
@@ -551,7 +656,13 @@ export const pairCommand = Command.make("pair", {
 
       const notes: Array<string> = [];
       let pairingBaseUrl: string;
-      if (flags.tailscale) {
+      const publicUrl = Option.getOrUndefined(flags["public-url"]);
+      if (publicUrl !== undefined) {
+        pairingBaseUrl = yield* resolvePublicPairingBase({ target, publicUrl });
+        notes.push(
+          "This address was checked from this machine only. Another device reaches it through the proxy or tunnel in front of the server, which must pass the client's address on.",
+        );
+      } else if (flags.tailscale) {
         // Serve stays on after this command exits, so refuse before turning it on.
         const policy = yield* ManagedPolicy.ManagedPolicy.pipe(Effect.provide(ManagedPolicy.layer));
         if (!ManagedLimits.allowsRemoteClients(policy)) {
@@ -591,7 +702,9 @@ export const pairCommand = Command.make("pair", {
         ttl: flags.ttl,
         label: flags.label,
       });
-      const pairingUrl = buildPairingUrl(pairingBaseUrl, issued.credential);
+      const pairingUrl = buildPairingUrl(pairingBaseUrl, issued.credential, {
+        serverIdentityKey: issued.serverIdentityKey,
+      });
 
       yield* Console.log(
         formatPairOutput({

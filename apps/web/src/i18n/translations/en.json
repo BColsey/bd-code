@@ -484,6 +484,8 @@
   "dd3806aba39c3938": "Error",
   "8f891e9c552021b6": "Trace ID",
   "bc24c300d53d61c5": "{host} did not answer on any saved route.",
+  "3fd387a2caea6d59": "{host} presented a different encryption key than the one saved for it, so the connection was refused. It is not the machine you paired with, or its key was replaced. Remove it and pair again with a new link.",
+  "e5892e5961362c0c": "Expected key {expected}; received {received}.",
   "b0dd3cd876937ca8": "Connection profile {connectionId} is unavailable.",
   "5ce46783e79ca9d1": "Connection credential {connectionId} is unavailable.",
   "149cbdf64d527706": "This address now runs a different BD Code install ({actual}, not {expected}). Remove this connection and add it again.",
@@ -3258,6 +3260,321 @@
   "1e358a7392662403": "Invalid terminal launch input",
   "78afe8f657a424b5": "This environment could not report usage.",
   "7e007018635dcd2b": "This connection cannot change threads or projects.",
+  "64fc7bfed2398c89": "{count, plural, =1 {Merge waits for you} other {{count} merges wait for you}}",
+  "2ffca16b5e5d5c5d": "Merge approved",
+  "19bd065286807e89": "Could not save the decision",
+  "0eaad5218c6575d5": "At {head}, default merge method",
+  "1856590fe8f43cc1": "At {head}, {method} merge",
+  "cbbb8103a4d0e429": [
+    "Started by ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "91890e7afb5d45b8": [
+    "Started through MCP by the thread ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "a4a62331ebe19018": [
+    "Started through MCP by the outside agent signed in as ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "d9e3b60fe6f6b3c0": "The coordinator cannot merge until you approve here. An approval covers this head and merge method once; a new push needs a new approval.",
+  "6cab2d569c6e31ce": "Approve merge",
+  "a5d211c810f56b07": "Decline",
+  "9ec323bdb59b839a": "Approved. The coordinator can merge it once.",
+  "195c821293a523d6": "Take back",
+  "e65b65839dc61f1b": "Skill not checked",
+  "95e2275bb88e8461": "Skill differs",
+  "b9c6710dc11f5b88": [
+    "The bd-coordinator skill is missing at ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ". Install the reviewed copy before trusting this coordinator."
+  ],
+  "fc70f08486ed31f7": [
+    "The bd-coordinator skill at ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " differs from the copy BD Code reviewed. Reinstall it, or review the change."
+  ],
+  "714147c925ccdbda": [
+    "This build of BD Code has no reviewed copy of the bd-coordinator skill to compare with",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "888a9990c559c7a6": "BD Code closed {plugin}",
+  "43230926335f43c5": "Its panel tried to leave the page BD Code gave it, which is how a plugin could send data out. It stays closed until you open it again from Settings.",
+  "7d86229f9191af07": "Close {plugin}",
+  "77eaa7c1bacb845e": "The panel's address cannot be confined.",
+  "a56dcbb68f00f948": "This plugin's panel did not load.",
+  "0ff04ce9de511fbf": "This needs a session that may run programs on this computer. Helper processes and full-trust plugins run code with your user rights. ({reason})",
+  "398c7461c706e5e8": "BD Code could not read the plugin",
+  "53f67df2816275f4": "Install a plugin",
+  "c1b7649ac731ed07": "Plugins",
+  "27dcae60ba950bd2": "Source",
+  "8adae9dc8cdf3564": "github:owner/repo, an https or ssh git address, or a folder on this computer. You see what the plugin asks for before anything is installed.",
+  "5c1ece8a22ec4ccf": "github:owner/repo or /path/to/plugin",
+  "0c5c5d0cbc7aa199": "Plugin source",
+  "1ea7eaae97dd8731": "Helper processes",
+  "404c561fdb38b6de": "Some plugins start a program on this computer, with your user rights. While this is off, none of them run. Off by default.",
+  "4cb61f2a64ccc1c8": "Allow helper processes",
+  "ec45c38e332d03db": "Enable {plugin}",
+  "08f54865b364957d": "Update",
+  "77bc7873d636e9b6": "Allow",
+  "17876e1b158a7a86": [
+    "BD Code could not read the plugin list: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "582e155f909e9bc4": "Loading plugins…",
+  "62e81fa586256fc5": "No plugins yet. Install one above.",
+  "cb09a310db4aea6b": [
+    "No plugins yet. Install one above. Plugins are kept in",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "7ac4455553fe632a": "Continue",
+  "407c1149e9dee6f9": "Link a local folder instead of copying it (for plugin development; its files are not checked)",
+  "6424e3ddf542cd54": "Closed: tried to leave its page",
+  "adf80a5162623cff": [
+    "Web addresses: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "115c69de3202f664": "Open",
+  "e39a57514be028e9": "Review",
+  "101db0f3cd98abd8": "Check for update",
+  "a3538ba5ca802bd7": [
+    "Remove ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "?"
+  ],
+  "394405b85d9a5d31": "Its files, its saved settings and your consent are deleted from this computer.",
+  "4bde63c31abce047": "Remove plugin",
+  "febcbf5c8292c97a": [
+    "From ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " at commit",
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "55f4411ec45a44cb": [
+    "Linked to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ", for development. Its files are not checked."
+  ],
+  "37d4ff860ab967a4": [
+    "Copied from ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "6ca6aedd942842d5": [
+    "Made by ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "248239286ca31ef2": [
+    "Install ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "?"
+  ],
+  "86bf206457365cce": [
+    "Update ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " to ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "?"
+  ],
+  "c3dc401d407a6527": [
+    "Allow ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " as it is now?"
+  ],
+  "36e108cbb692c363": [
+    "by ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "ff2f9ef03c173104": "It asks for no permissions.",
+  "31954a1bf4cb0a6f": "It may:",
+  "24790dc071895314": "It may make web requests to:",
+  "721c36dec558f87a": "The program it runs:",
+  "a27afe492c00f1d3": [
+    "With these variables set: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "bfec4a0f6a01090b": [
+    "Source: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "7ec97b1962fe8903": [
+    "Source: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " at commit",
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "067a6f55ac6678b2": "Send the text as a string.",
+  "d58a8edbf6f971da": "The text is empty.",
+  "28e3c1ccedd2c90a": "The text is too long.",
+  "90b49f07dd715e7a": "Send a storage key of 1 to 256 characters.",
+  "cfd76665066a7f0c": "Send a file path.",
+  "ab03a8d063ee1c69": "A line number is a whole number from 1.",
+  "f4c3817f2358b2f3": "Unknown command \"{command}\".",
+  "3d23fc9840426f21": "The command failed.",
+  "6df123a7e7580a91": "Panel",
+  "caa9baed3d406c40": "Connected panel",
+  "fc67318b04e95a10": "Helper process",
+  "2865be36c8f147e6": "Full trust",
+  "6282703287eaa5bf": "Runs in a sealed frame. It cannot read your sessions or make web requests.",
+  "5dee45520fe6bd0b": "Runs in a sealed frame. It cannot read your sessions, and it can make web requests only to the addresses listed here.",
+  "464b3e72a4c1c504": "This plugin runs a program on this machine with your user rights.",
+  "fd9007c78a274188": "An older plugin that runs inside BD Code itself. It can do anything you can do in BD Code, including reading your sessions and running commands. Install it only if you trust its author as much as BD Code.",
+  "0740cb82d1d30741": "In the desktop app, and in Chrome, Edge and other Chromium browsers from version 152, BD Code blocks WebRTC from sealed frames. In Firefox, Safari and older browsers a panel could still open a WebRTC connection to a server of its choice. Treat anything a panel can see as something it could send out.",
+  "74a3f7d8ad2e923e": "It asks to read your messages but has no web addresses, so BD Code tells it when you send a message and never what the message says.",
+  "db6de06fefa9575f": "A panel that receives your message text could send it out.",
+  "46ae726bc1cac825": "Put text in the message box",
+  "c43dc4ffc122ebaa": "Open new threads with a prompt",
+  "957e8e9121a084b1": "Send messages to the thread on screen",
+  "899f89956f3d9bb0": "Open files from the thread's folder",
+  "9516cf3bb68de4d4": "See thread titles and agent status",
+  "f0b6e0a3096603cb": "Read the messages you send",
+  "0876a0928b1981e8": "Save its own settings",
+  "12674f81821a6837": "Run a helper program",
+  "334d247d519605be": "Waiting for your review",
+  "45dc926a06a11343": "Its files changed outside BD Code",
+  "9f2ce9824d9f9975": "Helper processes are off",
+  "3d209e06888da466": "Cannot be loaded",
+  "ecd31902f27e7d2f": "The text has hidden characters, so BD Code will not send it.",
+  "5fc35a986223cdba": "This prompt had hidden characters, it may be malicious",
+  "e5e7af8cad2d867b": "{count, plural, one {BD Code removed {count} hidden character from {plugin}'s prompt. Read it before you send it.} other {BD Code removed {count} hidden characters from {plugin}'s prompt. Read it before you send it.}}",
+  "0d9d44102a768d51": "Prompt added by {plugin}",
+  "53e806c10e9fc9fc": "Read it before you send.",
+  "1a9a3062a85c1d59": "{plugin} has a prompt ready",
+  "87ef279e47b922e6": "This thread already has a draft. Replace it with the plugin's prompt?",
+  "705e3a11003b3154": "Replace draft",
+  "53074519f4fc79f9": "Open a thread first.",
+  "895843cb3472d90d": "Open a project first.",
+  "d8068c27e333c9d6": "Plugins can send only to threads on this computer.",
+  "2a724a80c6c3118c": "The thread is busy. Try again when it stops.",
+  "c0743baebf74733c": "BD Code could not send the message.",
+  "fed529ff85d013e5": "Send a path inside the thread's folder, without `..`.",
+  "20de2400b7474ea0": "Open plugins",
+  "f0398712f0ef1646": "Open {plugin}",
   "87e3e1be8d076ca6": "Could not reach this environment. Try again.",
   "74a8fc3d3e10acaf": "This sign-in link is incomplete",
   "820397d04d4ea2df": "Close this page and start the sign-in again from your agent.",
@@ -3345,7 +3662,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "on the computer that opened this page"]
+      "c": [
+        " ",
+        "on the computer that opened this page"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3357,7 +3677,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· whoever runs it gets this access"]
+      "c": [
+        " ",
+        "· whoever runs it gets this access"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
@@ -3869,7 +4192,6 @@
   "8b61f3e4b14d099b": "Use this link",
   "c2d6cca430d99a2e": "Link",
   "28321d00a88a4417": "Machine",
-  "a5d211c810f56b07": "Decline",
   "481373fbd4042755": "Only a session that manages access here can answer this.",
   "474774458cbb272c": "Address",
   "89a68ae66d9266dc": "This app has no address for a machine that another machine can reach. Enter its https or Tailscale address.",
@@ -5123,7 +5445,6 @@
   "761b45fc7b7d0cbe": "{model} on {server} kept repeating the same text, so BD Code stopped it and freed the server.",
   "14009eaf98173f0c": "{model} on {server} reasoned at length without answering, so BD Code stopped it and freed the server.",
   "5d63d00a06fddfbc": "{model} on {server} stopped sending anything, so BD Code stopped it and freed the server.",
-  "7ac4455553fe632a": "Continue",
   "f5948facf9a10261": "{count, plural, one {Started {count} thread in background} other {Started {count} threads in background}}",
   "d2a83704191622a6": "Failed to send messages.",
   "c11072d4a6072902": "A background prompt could not be sent",
@@ -6589,12 +6910,9 @@
   "7e9bfc5116140d9e": "Use without project",
   "9ec1d1c17de50baa": "Could not open the linked prompt",
   "cf59c61341f8616c": "Could not copy the prompt link",
-  "5fc35a986223cdba": "This prompt had hidden characters, it may be malicious",
   "22a9320dc3c097a9": "Prompt added from a link",
-  "53e806c10e9fc9fc": "Read it before you send.",
   "9505688fee3e75b0": "Linked prompt ready",
   "134c84b21621b3ff": "This thread already has a draft. Replace it with the linked prompt?",
-  "705e3a11003b3154": "Replace draft",
   "681d8a43fbd68348": "Code",
   "8468b65f3244463c": "Tests",
   "c063b69469f2ad17": "Mocks",
@@ -8836,15 +9154,6 @@
       "v": "v"
     }
   ],
-  "a3538ba5ca802bd7": [
-    "Remove ",
-    {
-      "i": 1,
-      "k": "_gt_value_1",
-      "v": "v"
-    },
-    "?"
-  ],
   "c424d877a3162380": "Its API key is deleted from this environment. Provider instances linked to it show a warning until you link them elsewhere, and servers that fall back to it stop doing so. The server itself is untouched.",
   "a32fc6c5a36b6a95": "Remove server",
   "d6ad43bc4b700a88": "Browser profile data is not available to clear.",
@@ -10237,7 +10546,6 @@
   "5173c50b0a60847c": "Update available: {serverVersion} → {clientVersion}",
   "987c5623ba70f390": "Routes",
   "80a2ef2c87f7f180": "{label} server",
-  "08f54865b364957d": "Update",
   "b426469630d60955": "Switch off {label}",
   "61207ca324e04bd5": "Switch on {label}",
   "7b94c564f855783b": "Switch off",
@@ -10279,7 +10587,7 @@
   "1209677ce04d54e1": "Only accept private end-to-end-encrypted transports",
   "0c017c3f8043eaa6": "End-to-end encryption",
   "c91057e77aaada53": "Remote sessions are protected by their transport. This host can also encrypt the stream itself (Tailscale, SSH, tunnels alike).",
-  "d19795bd29fffb06": "Updated clients encrypt the session itself and verify this fingerprint: {fingerprint}. The official mobile app still connects without it.",
+  "bddfdd414291a358": "Clients paired with a link from this host encrypt the session itself and verify this fingerprint: {fingerprint}. A client paired by hand connects without it.",
   "00d4350c6358d871": "Every remote session is encrypted and verifies this fingerprint: {fingerprint}. Clients without E2EE support are refused.",
   "30b6d49e18aec697": "Encrypt remote sessions end to end",
   "2ca0869474e127b7": "End-to-end encryption is off",
@@ -10758,7 +11066,6 @@
   "6a48fd0a37e725a1": "Legal",
   "a4c62f9830ae17c9": "How we handle your data.",
   "dfae5c1aecc3b828": "Notices for dependencies, assets, and optional tools used by BD Code.",
-  "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Latest",
@@ -13084,7 +13391,6 @@
   "672a3dae06b39402": "Open on its own page",
   "7755500a4cde5066": "Close the pane",
   "b8dcbc93a2ca1861": "This run no longer lists it.",
-  "115c69de3202f664": "Open",
   "644eafa9048b62df": "{count, plural, =1 {1st try} =2 {2nd try} =3 {3rd try} other {{count}th try}}",
   "e39f89c909df4db0": "Could not resume the run",
   "865f034346b82f47": "Cancel {title}? Its agents stop and the run cannot be resumed.",

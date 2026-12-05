@@ -18,19 +18,30 @@ vi.mock("../../hostedPairing", () => ({
 
 import { HostedPairingRouteSurface } from "./PairingRouteSurface";
 
-it("sends a link's pairing token only after the user confirms the backend", async () => {
+it("sends a link's pairing token, and its host key, only after the user confirms the backend", async () => {
   state.connect.mockReset();
   state.connect.mockResolvedValue(AsyncResult.success(undefined));
-  await using screen = await render(<HostedPairingRouteSurface />);
-
-  await expect.element(screen.getByText("https://backend.example.com")).toBeVisible();
-  expect(state.connect).not.toHaveBeenCalled();
-
-  await screen.getByRole("button", { name: "Add backend" }).click();
-  await vi.waitFor(() =>
-    expect(state.connect).toHaveBeenCalledExactlyOnceWith({
-      host: "backend.example.com",
-      pairingCode: "one-time",
-    }),
+  const href = window.location.href;
+  window.history.replaceState(
+    null,
+    "",
+    "/pair?host=https%3A%2F%2Fbackend.example.com#token=one-time&pk=host-key",
   );
+  try {
+    await using screen = await render(<HostedPairingRouteSurface />);
+
+    await expect.element(screen.getByText("https://backend.example.com")).toBeVisible();
+    expect(state.connect).not.toHaveBeenCalled();
+
+    await screen.getByRole("button", { name: "Add backend" }).click();
+    await vi.waitFor(() =>
+      expect(state.connect).toHaveBeenCalledExactlyOnceWith({
+        host: "backend.example.com",
+        pairingCode: "one-time",
+        serverIdentityKey: "host-key",
+      }),
+    );
+  } finally {
+    window.history.replaceState(null, "", href);
+  }
 });

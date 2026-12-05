@@ -337,6 +337,133 @@ describe("t3 pair", () => {
     ),
   );
 
+  // An address the host does not find for itself, such as a relay or reverse proxy in front of it.
+  it.effect(
+    "makes a link for a typed address that carries the host key, once it answers as this machine",
+    () =>
+      withDescriptorServer((origin) =>
+        Effect.gen(function* () {
+          const baseDir = NodeFS.mkdtempSync(
+            NodePath.join(NodeOS.tmpdir(), "t3-pair-public-test-"),
+          );
+          const port = Number(new URL(origin).port);
+          yield* persistServerRuntimeState({
+            path: NodePath.join(baseDir, "userdata", "server-runtime.json"),
+            state: yield* makePersistedServerRuntimeState({
+              config: { host: "127.0.0.1", devUrl: undefined },
+              port,
+            }),
+          });
+          // The host has end-to-end encryption on, as the relay set-up asks for.
+          NodeFS.writeFileSync(
+            NodePath.join(baseDir, "userdata", "settings.json"),
+            JSON.stringify({ e2eeMode: "prefer" }),
+          );
+
+          const output = yield* captureStdout(
+            runCli(["pair", "--base-dir", baseDir, "--public-url", origin]),
+          );
+
+          const url = /Pairing URL: (\S+)/.exec(output)?.[1];
+          assert.isString(url);
+          const pairingUrl = new URL(url!);
+          assert.equal(pairingUrl.origin, origin);
+          const key = pairingUrl.hash.split("&").find((part) => part.startsWith("pk="));
+          assert.isString(key);
+          assert.lengthOf(Buffer.from(key!.slice(3), "base64url"), 32);
+          assert.include(output, "checked from this machine only");
+          const token = /#token=([A-Z2-9]+)/.exec(output)?.[1];
+          assert.isString(token);
+          assert.include(output, `App link: ${buildPairingAppLink(url!)}`);
+        }),
+      ).pipe(
+        Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        Effect.provideService(HostProcess.Environment, {
+          ...process.env,
+          [SERVICE_LAUNCHER_CONTEXT_ENV]: JSON.stringify({
+            protocol: SERVICE_LAUNCHER_PROTOCOL,
+            childVersion: packageJson.version,
+          }),
+        }),
+        Effect.provideService(ServiceLauncherClient.ServiceLauncherHostProcess, {
+          connected: false,
+          send: () => false,
+          on: () => undefined,
+          off: () => undefined,
+        }),
+      ),
+  );
+
+  it.effect.each([
+    { publicUrl: "machine.example.com", error: "--public-url must be an http or https address" },
+    { publicUrl: "ftp://127.0.0.1:1", error: "--public-url must be an http or https address" },
+    { publicUrl: "http://127.0.0.1:9", error: "did not answer as a BD Code server" },
+  ])("refuses --public-url $publicUrl before minting", ({ publicUrl, error }) =>
+    withDescriptorServer((origin) =>
+      Effect.gen(function* () {
+        const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-pair-public-bad-"));
+        yield* persistServerRuntimeState({
+          path: NodePath.join(baseDir, "userdata", "server-runtime.json"),
+          state: yield* makePersistedServerRuntimeState({
+            config: { host: "127.0.0.1", devUrl: undefined },
+            port: Number(new URL(origin).port),
+          }),
+        });
+
+        const exit = yield* provideCliTestLayers(
+          runCli(["pair", "--base-dir", baseDir, "--public-url", publicUrl]).pipe(Effect.exit),
+        );
+
+        assert.isTrue(Exit.isFailure(exit));
+        if (Exit.isFailure(exit)) assert.include(String(Cause.squash(exit.cause)), error);
+        // Nothing was minted.
+        const listed = yield* captureStdout(
+          runCli(["auth", "pairing", "list", "--base-dir", baseDir, "--json"]),
+        );
+        assert.lengthOf(JSON.parse(listed) as ReadonlyArray<unknown>, 0);
+      }),
+    ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
+  it.effect(
+    "refuses a typed address that reaches another machine, so the code is not sent there",
+    () =>
+      withDescriptorServer((origin) =>
+        // A different environment answers at this address.
+        withDescriptorServer(
+          (otherOrigin) =>
+            Effect.gen(function* () {
+              const baseDir = NodeFS.mkdtempSync(
+                NodePath.join(NodeOS.tmpdir(), "t3-pair-public-other-"),
+              );
+              yield* persistServerRuntimeState({
+                path: NodePath.join(baseDir, "userdata", "server-runtime.json"),
+                state: yield* makePersistedServerRuntimeState({
+                  config: { host: "127.0.0.1", devUrl: undefined },
+                  port: Number(new URL(origin).port),
+                }),
+              });
+
+              const exit = yield* provideCliTestLayers(
+                runCli(["pair", "--base-dir", baseDir, "--public-url", otherOrigin]).pipe(
+                  Effect.exit,
+                ),
+              );
+
+              assert.isTrue(Exit.isFailure(exit));
+              if (Exit.isFailure(exit)) {
+                assert.include(
+                  String(Cause.squash(exit.cause)),
+                  `${otherOrigin} reaches other-machine, not pair-test`,
+                );
+              }
+            }),
+          "127.0.0.1",
+          { ...testDescriptor, environmentId: "other-environment", label: "other-machine" },
+        ),
+      ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
   it.effect("pairs through the recorded dev web URL for dev servers", () =>
     withDescriptorServer((origin) =>
       Effect.gen(function* () {

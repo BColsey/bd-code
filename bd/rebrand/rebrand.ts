@@ -322,6 +322,18 @@ const ANCHORS: Anchor[] = [
     'const DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";',
     `const DESKTOP_DEVELOPMENT_SCHEME = "${id.devUrlScheme}";`,
   ),
+  // The synthetic Origin the comment names is built from those schemes (getDesktopOrigin).
+  ...inFiles(
+    ["apps/desktop/src/window/RemoteRequestHeaders.ts"],
+    lines(
+      " * Strips Electron's synthetic `Origin` (`t3code://app`) and `Sec-Fetch-*` headers on outbound",
+      " * main-window requests so origin-checking reverse proxies treat Desktop like native T3 clients.",
+    ),
+    lines(
+      ` * Strips Electron's synthetic \`Origin\` (\`${id.urlScheme}://app\`) and \`Sec-Fetch-*\` headers on outbound`,
+      ` * main-window requests so origin-checking reverse proxies treat Desktop like native ${id.productName} clients.`,
+    ),
+  ),
   {
     file: "apps/desktop/scripts/electron-launcher.mjs",
     from: lines(
@@ -402,6 +414,7 @@ const ANCHORS: Anchor[] = [
     to: lines(
       'import { loadRepoEnv } from "../../scripts/lib/public-config.ts";',
       `import { BD_BUILD_ENV_PREFIX } from "../../bd/rebrand/identity.ts";`,
+      `import { ANDROID_ALERT_CHANNEL_ID } from "../../bd/push/payload.ts";`,
       "",
       "type AppVariant",
     ),
@@ -534,7 +547,27 @@ const ANCHORS: Anchor[] = [
     to: `const REPOSITORY_URL = "https://github.com/${id.releasesRepository}";`,
   },
 
-  // Links out of the app.
+  // Links out of the app. The privacy policy is the repository's PRIVACY.md, as the phone's is.
+  {
+    file: "apps/web/src/legalLinks.ts",
+    from: 'export const PRIVACY_POLICY_URL = "https://t3.codes/privacy-policy";',
+    to: lines(
+      "// BD Code's legal documents are the repository's own: the rebrand tool writes the repository in.",
+      `const REPOSITORY_URL = "https://github.com/${id.releasesRepository}";`,
+      "export const PRIVACY_POLICY_URL = `${REPOSITORY_URL}/blob/main/PRIVACY.md`;",
+    ),
+  },
+  // The bare `t3` command in the phone's pairing hints, which no sweep covers.
+  ...inFiles(
+    ["apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx"],
+    "`t3 auth pairing create`, and enter it here.",
+    `\`${id.cliBinary} auth pairing create\`, and enter it here.`,
+  ),
+  ...inFiles(
+    ["apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx"],
+    'command: "t3 pair",',
+    `command: "${id.cliBinary} pair",`,
+  ),
   {
     file: "apps/web/src/branding.ts",
     from: 'export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";',
@@ -1451,7 +1484,15 @@ const SWEEPS: Sweep[] = [
     to: id.linuxDesktopStem,
   },
   {
-    scope: ["apps/mobile/app.config.ts", "apps/mobile/app.config.test.ts"],
+    // The bundle id, in the app config, its plugins' fixtures, and every script or skill that
+    // launches the dev or showcase build by package name.
+    scope: [
+      "apps/mobile/app.config.ts",
+      "apps/mobile/app.config.test.ts",
+      "apps/mobile/plugins/",
+      "scripts/",
+      ".agents/skills/test-t3-mobile/",
+    ],
     from: "com.m3tools.m3code",
     to: id.appId,
   },

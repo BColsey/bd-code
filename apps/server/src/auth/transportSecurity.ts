@@ -1,5 +1,6 @@
 import type { RemoteTransportPolicy } from "@t3tools/contracts";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Option from "effect/Option";
 
 import {
@@ -7,6 +8,8 @@ import {
   isSharedAddressSpaceHost,
   isTailnetHost,
 } from "@t3tools/shared/hostClassification";
+
+import { peerView } from "./trustedProxy.ts";
 
 /**
  * How a request reached this server. SSH port-forwards present as loopback
@@ -16,44 +19,31 @@ export type RequestTransportKind = "loopback" | "tailscale" | "tunnel" | "lan-or
 
 const TUNNEL_HEADERS = ["cf-connecting-ip", "cf-ray"] as const;
 
-const firstForwardedFor = (
-  headers: HttpServerRequest.HttpServerRequest["headers"],
-): string | undefined => {
-  const forwarded = headers["x-forwarded-for"];
-  if (typeof forwarded !== "string") return undefined;
-  return forwarded
-    .split(",")[0]
-    ?.trim()
-    .replace(/^\[|\]$/g, "");
-};
-
 const isTailscaleAddress = (address: string): boolean =>
   isSharedAddressSpaceHost(address) || isTailnetHost(address);
 
+type TransportRequest = Pick<HttpServerRequest.HttpServerRequest, "remoteAddress" | "headers">;
+
 /**
- * Classifies the request by transport origin. A loopback peer with forwarding
- * headers is a local proxy (Tailscale Serve, cloudflared): the client it
- * forwards for decides the kind, so a tunnel through a local process is still
- * a tunnel.
+ * Classifies the request by transport origin. Forwarded headers count only
+ * from a configured proxy (`trustedProxy.ts`): a loopback proxy is judged by the
+ * client it forwards for, so a tunnel through it is still a tunnel and public
+ * traffic it delivers from `127.0.0.1` is not this machine.
  */
-export const classifyRequestTransport = (
-  request: Pick<HttpServerRequest.HttpServerRequest, "remoteAddress" | "headers">,
-): RequestTransportKind => {
-  const headers = request.headers;
-  for (const header of TUNNEL_HEADERS) {
-    if (headers[header] !== undefined) return "tunnel";
+export const classifyRequestTransport = (request: TransportRequest): RequestTransportKind => {
+  const view = peerView({
+    remoteAddress: Option.getOrUndefined(request.remoteAddress),
+    headers: request.headers,
+  });
+  if (view.trusted) {
+    for (const header of TUNNEL_HEADERS) {
+      if (request.headers[header] !== undefined) return "tunnel";
+    }
   }
-  const peer = Option.getOrUndefined(request.remoteAddress);
+  const peer = view.client;
   if (peer === undefined) return "lan-or-proxy";
-  const normalizedPeer = peer.replace(/^::ffff:/i, "");
-  if (isTailscaleAddress(normalizedPeer)) return "tailscale";
-  if (isLocalLoopbackHost(normalizedPeer)) {
-    const forwarded = firstForwardedFor(headers);
-    if (forwarded === undefined) return "loopback";
-    if (isTailscaleAddress(forwarded)) return "tailscale";
-    if (isLocalLoopbackHost(forwarded)) return "loopback";
-    return "lan-or-proxy";
-  }
+  if (isTailscaleAddress(peer)) return "tailscale";
+  if (isLocalLoopbackHost(peer)) return "loopback";
   return "lan-or-proxy";
 };
 
@@ -65,3 +55,24 @@ export const transportAllowedByPolicy = (
   kind: RequestTransportKind,
   policy: RemoteTransportPolicy,
 ): boolean => policy === "any" || isPrivateTransport(kind);
+
+/**
+ * What a `private-e2ee-only` host answers a request that came any other way, before it is
+ * authenticated: the policy describes how the peer reached the server, not who it claims to be.
+ * Null when the policy allows the transport.
+ */
+export const transportPolicyRefusal = (
+  transport: RequestTransportKind,
+  policy: RemoteTransportPolicy,
+): HttpServerResponse.HttpServerResponse | null => {
+  if (transportAllowedByPolicy(transport, policy)) return null;
+  return HttpServerResponse.jsonUnsafe(
+    {
+      code: "REMOTE_TRANSPORT_NOT_ALLOWED",
+      message:
+        "This host only accepts remote connections over private end-to-end-encrypted transports (Tailscale or SSH). Connect over one of those, or change the policy on the host.",
+      transport,
+    },
+    { status: 403 },
+  );
+};

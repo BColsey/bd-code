@@ -8,7 +8,7 @@ const { Children, harness } = vi.hoisted(() => ({
   harness: {
     // The app-wide error slot other features (composer sends, branch refreshes) write to.
     pendingConnectionError: null as string | null,
-    connectPress: vi.fn(),
+    connectPress: vi.fn(async () => ({ ok: true, error: null })),
   },
 }));
 
@@ -33,6 +33,9 @@ vi.mock("@react-navigation/native", () => ({
   useRoute: () => ({ name: "ConnectionsNew" }),
 }));
 vi.mock("@effect/atom-react", () => ({ useAtomValue: () => null }));
+vi.mock("../../state/presentation", () => ({
+  environmentPresentations: { presentationAtom: (environmentId: string) => environmentId },
+}));
 vi.mock("../cloud/CloudAuthProvider", () => ({
   useCloudAuth: () => ({ isLoaded: false, isSignedIn: false }),
 }));
@@ -53,15 +56,20 @@ vi.mock("../../components/ui/AppText", () => ({
     accessibilityLabel,
     value,
     onChangeText,
+    onSubmitEditing,
   }: {
     accessibilityLabel: string;
     value: string;
     onChangeText: (value: string) => void;
+    onSubmitEditing?: () => void;
   }) => (
     <input
       aria-label={accessibilityLabel}
       value={value}
       onChange={(event) => onChangeText(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") onSubmitEditing?.();
+      }}
     />
   ),
 }));
@@ -103,7 +111,12 @@ vi.mock("../../state/use-remote-environment-registry", () => ({
   }),
 }));
 
-import { ConnectionsNewRouteScreen } from "./ConnectionsNewRouteScreen";
+import { ConnectionsNewRouteScreen, pairingEncryptionNote } from "./ConnectionsNewRouteScreen";
+import {
+  encodeIdentityKey,
+  identityFingerprint,
+  identityPublicKeyFromSeed,
+} from "@t3tools/shared/socketE2ee";
 
 it("does not show another feature's error as a pairing failure", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -156,4 +169,84 @@ it("splits a pasted pairing link and preserves the code during address edits", (
   } finally {
     act(() => root.unmount());
   }
+});
+
+it("keeps the host key of a scanned or pasted link, and drops it when the form is typed over", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("__DEV__", false);
+  harness.pendingConnectionError = null;
+  harness.connectPress.mockClear();
+  const container = document.createElement("div");
+  const root = createRoot(container);
+
+  try {
+    act(() => root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />));
+    const address = container.querySelector<HTMLInputElement>('input[aria-label="Address"]')!;
+    const code = container.querySelector<HTMLInputElement>('input[aria-label="Code"]')!;
+    const enter = async (input: HTMLInputElement, value: string, submit = false) => {
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      if (submit) {
+        await act(async () => {
+          input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        });
+      }
+    };
+
+    // An address and code typed by hand: no key, and the form says it is not encrypted.
+    await enter(address, "192.168.1.50:3773");
+    await enter(code, "manual-code");
+    expect(container.textContent).toContain("Not encrypted.");
+    await enter(code, "manual-code", true);
+    expect(harness.connectPress).toHaveBeenLastCalledWith(
+      "http://192.168.1.50:3773/#token=manual-code",
+      undefined,
+    );
+
+    // A pasted link with the host's key.
+    await enter(address, "  http://192.168.1.50:3773/pair#token=link-code&pk=a2V5\n");
+    expect(address.value).toBe("http://192.168.1.50:3773");
+    expect(code.value).toBe("link-code");
+    expect(container.textContent).toContain("Encrypted end to end with the key in this link");
+    expect(container.textContent).not.toContain("Not encrypted.");
+    await enter(code, "link-code", true);
+    expect(harness.connectPress).toHaveBeenLastCalledWith(
+      "http://192.168.1.50:3773/#token=link-code&pk=a2V5",
+      undefined,
+    );
+
+    // Typing over the link's code leaves the link's key behind too.
+    await enter(code, "another-code");
+    expect(container.textContent).toContain("Not encrypted.");
+    await enter(code, "another-code", true);
+    expect(harness.connectPress).toHaveBeenLastCalledWith(
+      "http://192.168.1.50:3773/#token=another-code",
+      undefined,
+    );
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("names the key in use: the link's, with the fingerprint the host shows, the saved environment's, or none", () => {
+  const publicKey = identityPublicKeyFromSeed(new Uint8Array(32).fill(7));
+  const note = pairingEncryptionNote({ key: encodeIdentityKey(publicKey), saved: null });
+  expect(note.encrypted).toBe(true);
+  expect(note.text).toContain(identityFingerprint(publicKey));
+  expect(pairingEncryptionNote({ key: "not-a-key", saved: null }).text).toBe(
+    "Encrypted end to end with the key in this link.",
+  );
+  const saved = pairingEncryptionNote({ key: undefined, saved: { label: "Mac", key: "k" } });
+  expect(saved).toEqual({
+    encrypted: true,
+    text: "Encrypted end to end with the key already saved for Mac.",
+  });
+  const none = pairingEncryptionNote({ key: undefined, saved: null });
+  expect(none.encrypted).toBe(false);
+  expect(none.text).toContain("Not encrypted.");
 });

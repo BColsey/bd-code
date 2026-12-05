@@ -19,7 +19,12 @@ import * as Clock from "effect/Clock";
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 
 import { causeWithoutRequest, withoutClientSpan } from "./http.ts";
-import { PushSendError, type PushNotification, type SendResult } from "./payload.ts";
+import {
+  ANDROID_ALERT_CHANNEL_ID,
+  PushSendError,
+  type PushNotification,
+  type SendResult,
+} from "./payload.ts";
 
 /** The fields of the service-account file a sender needs. J9 decodes the file with this. */
 export const ServiceAccount = Schema.Struct({
@@ -219,6 +224,8 @@ const fcmBody = (input: {
     android: {
       priority: "HIGH",
       ttl: "300s",
+      // Without a channel, Android 8+ shows the alert in the FCM SDK's fallback channel.
+      notification: { channel_id: ANDROID_ALERT_CHANNEL_ID },
       ...(input.packageName ? { restricted_package_name: input.packageName } : {}),
     },
   },

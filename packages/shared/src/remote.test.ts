@@ -60,6 +60,47 @@ describe("remote", () => {
     });
   });
 
+  it("pins the host key a link carries, on the hosted form too, and one a caller kept for a typed address", () => {
+    const target = {
+      credential: "pairing-token",
+      httpBaseUrl: "https://remote.example.com/",
+      wsBaseUrl: "wss://remote.example.com/",
+      serverIdentityKey: "host-key",
+    };
+    expect(
+      resolveRemotePairingTarget({
+        pairingUrl: "https://remote.example.com/pair#token=pairing-token&pk=host-key",
+      }),
+    ).toEqual(target);
+    expect(
+      resolveRemotePairingTarget({
+        pairingUrl:
+          "https://web.example.test/pair?host=https%3A%2F%2Fremote.example.com%2F#token=pairing-token&pk=host-key",
+      }),
+    ).toEqual(target);
+    expect(
+      resolveRemotePairingTarget({
+        host: "remote.example.com",
+        pairingCode: "pairing-token",
+        serverIdentityKey: "host-key",
+      }),
+    ).toEqual(target);
+    // A link's own key wins over one the caller kept.
+    expect(
+      resolveRemotePairingTarget({
+        pairingUrl: "https://remote.example.com/pair#token=pairing-token&pk=link-key",
+        serverIdentityKey: "host-key",
+      }),
+    ).toEqual({ ...target, serverIdentityKey: "link-key" });
+    expect(
+      resolveRemotePairingTarget({
+        host: "remote.example.com",
+        pairingCode: "pairing-token",
+        serverIdentityKey: "   ",
+      }),
+    ).toEqual({ ...target, serverIdentityKey: undefined });
+  });
+
   it("treats a protocol-relative host as https", () => {
     expect(
       resolveRemotePairingTarget({

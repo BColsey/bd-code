@@ -484,6 +484,8 @@
   "dd3806aba39c3938": "Fel",
   "8f891e9c552021b6": "Spårnings-ID",
   "bc24c300d53d61c5": "{host} svarade inte på någon sparad rutt.",
+  "3fd387a2caea6d59": "{host} presented a different encryption key than the one saved for it, so the connection was refused. It is not the machine you paired with, or its key was replaced. Remove it and pair again with a new link.",
+  "e5892e5961362c0c": "Expected key {expected}; received {received}.",
   "b0dd3cd876937ca8": "Anslutningsprofilen {connectionId} är inte tillgänglig.",
   "5ce46783e79ca9d1": "Autentiseringsuppgiften för anslutningen {connectionId} är inte tillgänglig.",
   "149cbdf64d527706": "Den här adressen kör nu en annan BD Code-installation ({actual}, inte {expected}). Ta bort anslutningen och lägg till den igen.",
@@ -3258,6 +3260,318 @@
   "1e358a7392662403": "Ogiltig indata för terminalstart",
   "78afe8f657a424b5": "Den här miljön kunde inte rapportera användning.",
   "7e007018635dcd2b": "Den här anslutningen kan inte ändra trådar eller projekt.",
+  "64fc7bfed2398c89": "{count, plural, =1 {En sammanslagning väntar på dig} other {{count} sammanslagningar väntar på dig}}",
+  "2ffca16b5e5d5c5d": "Sammanslagning godkänd",
+  "19bd065286807e89": "Kunde inte spara beslutet",
+  "0eaad5218c6575d5": "På {head}, standardmetod för sammanslagning",
+  "1856590fe8f43cc1": "På {head}, {method}-sammanslagning",
+  "cbbb8103a4d0e429": [
+    "Startad av ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "91890e7afb5d45b8": [
+    "Startad via MCP av tråden ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "a4a62331ebe19018": [
+    "Startad via MCP av den externa agent som är inloggad som ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "d9e3b60fe6f6b3c0": "Koordinatorn kan inte slå ihop förrän du godkänner här. Ett godkännande gäller den här headen och sammanslagningsmetoden en gång; en ny push kräver ett nytt godkännande.",
+  "6cab2d569c6e31ce": "Godkänn sammanslagning",
+  "a5d211c810f56b07": "Avböj",
+  "9ec323bdb59b839a": "Godkänt. Koordinatorn kan slå ihop den en gång.",
+  "195c821293a523d6": "Ångra",
+  "e65b65839dc61f1b": "Färdighet inte kontrollerad",
+  "95e2275bb88e8461": "Färdigheten skiljer sig",
+  "b9c6710dc11f5b88": [
+    "Färdigheten bd-coordinator saknas i ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ". Installera den granskade kopian innan du litar på den här koordinatorn."
+  ],
+  "fc70f08486ed31f7": [
+    "Färdigheten bd-coordinator i ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " skiljer sig från kopian som BD Code granskade. Installera om den, eller granska ändringen."
+  ],
+  "714147c925ccdbda": [
+    "Den här versionen av BD Code har ingen granskad kopia av färdigheten bd-coordinator att jämföra med ",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "888a9990c559c7a6": "BD Code stängde {plugin}",
+  "43230926335f43c5": "Dess panel försökte lämna sidan som BD Code gav den, vilket är så ett plugin skulle kunna skicka ut data. Det förblir stängt tills du öppnar det igen från Inställningar.",
+  "7d86229f9191af07": "Stäng {plugin}",
+  "77eaa7c1bacb845e": "Panelens adress kan inte begränsas.",
+  "a56dcbb68f00f948": "Det här pluginets panel lästes inte in.",
+  "0ff04ce9de511fbf": "Det här kräver en session som får köra program på den här datorn. Hjälpprocesser och plugins med fullt förtroende kör kod med dina användarrättigheter. ({reason})",
+  "398c7461c706e5e8": "BD Code kunde inte läsa pluginet",
+  "53f67df2816275f4": "Installera ett plugin",
+  "c1b7649ac731ed07": "Plugins",
+  "27dcae60ba950bd2": "Källa",
+  "8adae9dc8cdf3564": "github:owner/repo, en git-adress via https eller ssh, eller en mapp på den här datorn. Du ser vad pluginet begär innan något installeras.",
+  "5c1ece8a22ec4ccf": "github:owner/repo eller /path/to/plugin",
+  "0c5c5d0cbc7aa199": "Pluginkälla",
+  "1ea7eaae97dd8731": "Hjälpprocesser",
+  "404c561fdb38b6de": "Vissa plugins startar ett program på den här datorn, med dina användarrättigheter. Så länge detta är av körs inget av dem. Av som standard.",
+  "4cb61f2a64ccc1c8": "Tillåt hjälpprocesser",
+  "ec45c38e332d03db": "Aktivera {plugin}",
+  "08f54865b364957d": "Uppdatera",
+  "77bc7873d636e9b6": "Tillåt",
+  "17876e1b158a7a86": [
+    "BD Code kunde inte läsa pluginlistan: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "582e155f909e9bc4": "Läser in plugins…",
+  "62e81fa586256fc5": "Inga plugins ännu. Installera ett ovan.",
+  "cb09a310db4aea6b": [
+    "Inga plugins ännu. Installera ett ovan. Plugins sparas i ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "7ac4455553fe632a": "Fortsätt",
+  "407c1149e9dee6f9": "Länka en lokal mapp i stället för att kopiera den (för pluginutveckling; dess filer kontrolleras inte)",
+  "6424e3ddf542cd54": "Stängt: försökte lämna sin sida",
+  "adf80a5162623cff": [
+    "Webbadresser: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "115c69de3202f664": "Öppna",
+  "e39a57514be028e9": "Granska",
+  "101db0f3cd98abd8": "Sök efter uppdatering",
+  "a3538ba5ca802bd7": [
+    "Ta bort ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "?"
+  ],
+  "394405b85d9a5d31": "Dess filer, dess sparade inställningar och ditt samtycke raderas från den här datorn.",
+  "4bde63c31abce047": "Ta bort plugin",
+  "febcbf5c8292c97a": [
+    "Från ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " vid commit ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "55f4411ec45a44cb": [
+    "Länkat till ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ", för utveckling. Dess filer kontrolleras inte."
+  ],
+  "37d4ff860ab967a4": [
+    "Kopierat från ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "6ca6aedd942842d5": [
+    "Skapat med ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "248239286ca31ef2": [
+    "Installera ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "?"
+  ],
+  "86bf206457365cce": [
+    "Uppdatera ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " till ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "?"
+  ],
+  "c3dc401d407a6527": [
+    "Tillåta ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " som det är nu?"
+  ],
+  "36e108cbb692c363": [
+    "av ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "ff2f9ef03c173104": "Det begär inga behörigheter.",
+  "31954a1bf4cb0a6f": "Det får:",
+  "24790dc071895314": "Det får göra webbförfrågningar till:",
+  "721c36dec558f87a": "Programmet som det kör:",
+  "a27afe492c00f1d3": [
+    "Med dessa variabler satta: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "bfec4a0f6a01090b": [
+    "Källa: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "7ec97b1962fe8903": [
+    "Källa: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " vid commit ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "067a6f55ac6678b2": "Skicka texten som en sträng.",
+  "d58a8edbf6f971da": "Texten är tom.",
+  "28e3c1ccedd2c90a": "Texten är för lång.",
+  "90b49f07dd715e7a": "Skicka en lagringsnyckel på 1 till 256 tecken.",
+  "cfd76665066a7f0c": "Skicka en filsökväg.",
+  "ab03a8d063ee1c69": "Ett radnummer är ett heltal från 1.",
+  "f4c3817f2358b2f3": "Okänt kommando ”{command}”.",
+  "3d23fc9840426f21": "Kommandot misslyckades.",
+  "6df123a7e7580a91": "Panel",
+  "caa9baed3d406c40": "Ansluten panel",
+  "fc67318b04e95a10": "Hjälpprocess",
+  "2865be36c8f147e6": "Fullt förtroende",
+  "6282703287eaa5bf": "Körs i en isolerad ram. Det kan varken läsa dina sessioner eller göra webbförfrågningar.",
+  "5dee45520fe6bd0b": "Körs i en isolerad ram. Det kan inte läsa dina sessioner, och det kan bara göra webbförfrågningar till adresserna som visas här.",
+  "464b3e72a4c1c504": "Det här pluginet kör ett program på den här maskinen med dina användarrättigheter.",
+  "fd9007c78a274188": "Ett äldre plugin som körs inuti själva BD Code. Det kan göra allt du kan göra i BD Code, bland annat läsa dina sessioner och köra kommandon. Installera det bara om du litar lika mycket på dess upphovsperson som på BD Code.",
+  "0740cb82d1d30741": "I skrivbordsappen, och i Chrome, Edge och andra Chromium-webbläsare från version 152, blockerar BD Code WebRTC från isolerade ramar. I Firefox, Safari och äldre webbläsare skulle en panel fortfarande kunna öppna en WebRTC-anslutning till en server som den själv väljer. Räkna med att allt en panel kan se är något den skulle kunna skicka ut.",
+  "74a3f7d8ad2e923e": "Det begär att få läsa dina meddelanden men har inga webbadresser, så BD Code talar om när du skickar ett meddelande och aldrig vad meddelandet säger.",
+  "db6de06fefa9575f": "En panel som får texten i dina meddelanden skulle kunna skicka ut den.",
+  "46ae726bc1cac825": "Lägga text i inmatningsfältet",
+  "c43dc4ffc122ebaa": "Öppna nya trådar med en prompt",
+  "957e8e9121a084b1": "Skicka meddelanden till tråden på skärmen",
+  "899f89956f3d9bb0": "Öppna filer från trådens mapp",
+  "9516cf3bb68de4d4": "Se trådrubriker och agentstatus",
+  "f0b6e0a3096603cb": "Läsa meddelandena du skickar",
+  "0876a0928b1981e8": "Spara sina egna inställningar",
+  "12674f81821a6837": "Köra ett hjälpprogram",
+  "334d247d519605be": "Väntar på din granskning",
+  "45dc926a06a11343": "Dess filer ändrades utanför BD Code",
+  "9f2ce9824d9f9975": "Hjälpprocesser är avstängda",
+  "3d209e06888da466": "Kan inte läsas in",
+  "ecd31902f27e7d2f": "Texten innehåller dolda tecken, så BD Code skickar den inte.",
+  "5fc35a986223cdba": "Den här prompten hade dolda tecken och kan vara skadlig",
+  "e5e7af8cad2d867b": "{count, plural, one {BD Code tog bort {count} dolt tecken från prompten från {plugin}. Läs den innan du skickar den.} other {BD Code tog bort {count} dolda tecken från prompten från {plugin}. Läs den innan du skickar den.}}",
+  "0d9d44102a768d51": "Prompt tillagd av {plugin}",
+  "53e806c10e9fc9fc": "Läs den innan du skickar.",
+  "1a9a3062a85c1d59": "{plugin} har en prompt redo",
+  "87ef279e47b922e6": "Den här tråden har redan ett utkast. Ersätta det med pluginets prompt?",
+  "705e3a11003b3154": "Ersätt utkast",
+  "53074519f4fc79f9": "Öppna en tråd först.",
+  "895843cb3472d90d": "Öppna ett projekt först.",
+  "d8068c27e333c9d6": "Plugins kan bara skicka till trådar på den här datorn.",
+  "2a724a80c6c3118c": "Tråden är upptagen. Försök igen när den har stannat.",
+  "c0743baebf74733c": "BD Code kunde inte skicka meddelandet.",
+  "fed529ff85d013e5": "Skicka en sökväg inuti trådens mapp, utan `..`.",
+  "20de2400b7474ea0": "Öppna plugins",
+  "f0398712f0ef1646": "Öppna {plugin}",
   "87e3e1be8d076ca6": "Kunde inte nå den här miljön. Försök igen.",
   "74a8fc3d3e10acaf": "Den här inloggningslänken är ofullständig",
   "820397d04d4ea2df": "Stäng den här sidan och starta inloggningen igen från din agent.",
@@ -3343,7 +3657,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "på datorn som öppnade den här sidan"],
+      "c": [
+        " ",
+        "på datorn som öppnade den här sidan"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3355,7 +3672,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· den som kör den får den här åtkomsten"],
+      "c": [
+        " ",
+        "· den som kör den får den här åtkomsten"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3869,7 +4189,6 @@
   "8b61f3e4b14d099b": "Använd den här länken",
   "c2d6cca430d99a2e": "Länka",
   "28321d00a88a4417": "Dator",
-  "a5d211c810f56b07": "Avböj",
   "481373fbd4042755": "Bara en session som hanterar åtkomst här kan svara på det här.",
   "474774458cbb272c": "Adress",
   "89a68ae66d9266dc": "Den här appen har ingen adress som en annan dator kan nå. Ange dess https- eller Tailscale-adress.",
@@ -5122,7 +5441,6 @@
   "761b45fc7b7d0cbe": "{model} on {server} kept repeating the same text, so BD Code stopped it and freed the server.",
   "14009eaf98173f0c": "{model} on {server} reasoned at length without answering, so BD Code stopped it and freed the server.",
   "5d63d00a06fddfbc": "{model} on {server} stopped sending anything, so BD Code stopped it and freed the server.",
-  "7ac4455553fe632a": "Fortsätt",
   "f5948facf9a10261": "{count, plural, one {Startade {count} tråd i bakgrunden} other {Startade {count} trådar i bakgrunden}}",
   "d2a83704191622a6": "Det gick inte att skicka meddelandena.",
   "c11072d4a6072902": "En bakgrundsprompt kunde inte skickas",
@@ -6588,12 +6906,9 @@
   "7e9bfc5116140d9e": "Använd utan projekt",
   "9ec1d1c17de50baa": "Kunde inte öppna den länkade prompten",
   "cf59c61341f8616c": "Kunde inte kopiera promptlänken",
-  "5fc35a986223cdba": "Den här prompten hade dolda tecken och kan vara skadlig",
   "22a9320dc3c097a9": "Prompt tillagd från en länk",
-  "53e806c10e9fc9fc": "Läs den innan du skickar.",
   "9505688fee3e75b0": "Den länkade prompten är redo",
   "134c84b21621b3ff": "Den här tråden har redan ett utkast. Ersätta det med den länkade prompten?",
-  "705e3a11003b3154": "Ersätt utkast",
   "681d8a43fbd68348": "Kod",
   "8468b65f3244463c": "Tester",
   "c063b69469f2ad17": "Mockar",
@@ -8835,15 +9150,6 @@
       "v": "v"
     }
   ],
-  "a3538ba5ca802bd7": [
-    "Ta bort ",
-    {
-      "i": 1,
-      "k": "_gt_value_1",
-      "v": "v"
-    },
-    "?"
-  ],
   "c424d877a3162380": "Its API key is deleted from this environment. Provider instances linked to it show a warning until you link them elsewhere, and servers that fall back to it stop doing so. The server itself is untouched.",
   "a32fc6c5a36b6a95": "Remove server",
   "d6ad43bc4b700a88": "Det finns inga webbläsarprofildata att rensa.",
@@ -10236,7 +10542,6 @@
   "5173c50b0a60847c": "Uppdatering tillgänglig: {serverVersion} → {clientVersion}",
   "987c5623ba70f390": "Rutter",
   "80a2ef2c87f7f180": "Servern {label}",
-  "08f54865b364957d": "Uppdatera",
   "b426469630d60955": "Stäng av {label}",
   "61207ca324e04bd5": "Slå på {label}",
   "7b94c564f855783b": "Stäng av",
@@ -10278,7 +10583,7 @@
   "1209677ce04d54e1": "Only accept private end-to-end-encrypted transports",
   "0c017c3f8043eaa6": "Kryptering hela vägen",
   "c91057e77aaada53": "Remote sessions are protected by their transport. This host can also encrypt the stream itself (Tailscale, SSH, tunnels alike).",
-  "d19795bd29fffb06": "Updated clients encrypt the session itself and verify this fingerprint: {fingerprint}. The official mobile app still connects without it.",
+  "bddfdd414291a358": "Clients paired with a link from this host encrypt the session itself and verify this fingerprint: {fingerprint}. A client paired by hand connects without it.",
   "00d4350c6358d871": "Every remote session is encrypted and verifies this fingerprint: {fingerprint}. Clients without E2EE support are refused.",
   "30b6d49e18aec697": "Kryptera fjärrsessioner hela vägen",
   "2ca0869474e127b7": "Kryptering hela vägen är av",
@@ -10757,7 +11062,6 @@
   "6a48fd0a37e725a1": "Juridiskt",
   "a4c62f9830ae17c9": "How we handle your data.",
   "dfae5c1aecc3b828": "Notices for dependencies, assets, and optional tools used by BD Code.",
-  "e39a57514be028e9": "Granska",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Senaste",
@@ -13083,7 +13387,6 @@
   "672a3dae06b39402": "Öppna på en egen sida",
   "7755500a4cde5066": "Stäng panelen",
   "b8dcbc93a2ca1861": "Körningen listar det inte längre.",
-  "115c69de3202f664": "Öppna",
   "644eafa9048b62df": "{count, plural, =1 {1:a försöket} =2 {2:a försöket} =3 {3:e försöket} other {försök {count}}}",
   "e39f89c909df4db0": "Kunde inte återuppta körningen",
   "865f034346b82f47": "Avbryta {title}? Dess agenter stoppas och körningen kan inte återupptas.",

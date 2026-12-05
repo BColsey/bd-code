@@ -22,23 +22,31 @@ connection except to loopback and, while the setting its row names is on, to the
 
 What a push notification carries: which state the thread reached (needs approval, needs input,
 finished or failed) and enough to open that thread on the phone. Thread and project titles leave
-only with **Include titles in push notifications** on; message text is never sent. Delivery to a
+only with **Include titles in push notifications** on; message text is never sent. The APNs key and
+the FCM service account are stored by `bdcode push … set` in this machine's secret store and never
+leave it: Apple and Google receive requests signed with them, not the keys. Delivery to a
 real device has not been exercised yet (bd/specs/relay-and-mobile.md, J14).
 
 ## Hosts you configure
 
-The one request whose host the egress test cannot list, because you choose it. `allow-list.json`
-names it under `userConfigured`, and a test compares the two in both directions. The scripted
-session runs with no receiver, so any attempt to a receiver fails it as unlisted.
+The requests whose host the egress test cannot list, because you choose them. `allow-list.json`
+names them under `userConfigured`, and a test compares the two in both directions. The scripted
+session runs with no receiver and no tunnel, so any attempt to either fails it as unlisted.
 
-| Request                                                                    | Trigger                                                                                                                           | Setting                                       |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| The trace export receiver you entered, as OTLP/HTTP traces to `/v1/traces` | Trace export is on: a receiver address is saved under Settings → Diagnostics. Clear it to stop; nothing is sent while it is empty | Trace export receiver (`traceExportReceiver`) |
+| Request                                                                    | Trigger                                                                                                                                                                   | Setting                                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| The trace export receiver you entered, as OTLP/HTTP traces to `/v1/traces` | Trace export is on: a receiver address is saved under Settings → Diagnostics. Clear it to stop; nothing is sent while it is empty                                         | Trace export receiver (`traceExportReceiver`)            |
+| The relay host you entered, as the machine's SSH tunnel to it              | A relay tunnel unit is installed and running on the machine (bdcode-relay-<name>.service; see Your own relay). Stop the unit to stop; nothing is sent while it is stopped | The relay you set up (`relay.host` in the kit's answers) |
 
 The trace log itself stays on the machine (`bd/specs/trace.md`): the server writes failed and
 slow operations and warnings under `userdata/logs/trace.log`, with credentials removed as each
 record is written. The export sends the span records of that log, and nothing else, to the
 receiver you typed.
+
+The relay's set-up makes one request of its own, from Caddy on the machine rather than from BD
+Code: it asks Let's Encrypt (`acme-v02.api.letsencrypt.org`, and the staging directory on a
+retry) for the machine's certificate at first start and about every two months. Remove the relay
+set-up to stop it ([Your own relay](docs/user/own-relay.md)).
 
 The complete list of outbound requests is a later task (implementation guide 4.6): the traffic a
 user's own tools and providers make, and every request a user action can trigger. Until then,

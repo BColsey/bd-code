@@ -177,7 +177,7 @@ T3 Code app from the
 [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code) also
 connects to this server unchanged.
 The phone connects to a server on another machine. Follow
-[remote access](./remote-access.md) to link it through M3 Connect or a pairing URL.
+[remote access](./remote-access.md) to pair it with a pairing link.
 
 Store links and QR codes are also available in **Settings → About → Mobile app**
 on web and desktop. Both apps work with stable and Nightly servers. Test builds are optional:

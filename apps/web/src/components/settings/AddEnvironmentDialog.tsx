@@ -110,6 +110,8 @@ export function AddEnvironmentDialog({
   const [savedBackendMode, setSavedBackendMode] = useState<"remote" | "ssh">("remote");
   const [savedBackendHost, setSavedBackendHost] = useState(prefill?.host ?? initialHost);
   const [savedBackendPairingCode, setSavedBackendPairingCode] = useState("");
+  // The host key of a link pasted into the address field; any edit of the fields drops it.
+  const [savedBackendServerKey, setSavedBackendServerKey] = useState<string | undefined>(undefined);
   const [savedBackendSshHost, setSavedBackendSshHost] = useState("");
   const [savedBackendSshUsername, setSavedBackendSshUsername] = useState("");
   const [savedBackendSshPort, setSavedBackendSshPort] = useState("");
@@ -146,6 +148,7 @@ export function AddEnvironmentDialog({
       setSavedBackendMode("remote");
       setSavedBackendHost(initialHost);
       setSavedBackendPairingCode("");
+      setSavedBackendServerKey(undefined);
       setSavedBackendSshHost("");
       setSavedBackendSshUsername("");
       setSavedBackendSshPort("");
@@ -208,6 +211,7 @@ export function AddEnvironmentDialog({
       remotePairingInput = parseRemotePairingFields({
         host: savedBackendHost,
         pairingCode: savedBackendPairingCode,
+        ...(savedBackendServerKey ? { serverIdentityKey: savedBackendServerKey } : {}),
       });
     } catch (error) {
       const message =
@@ -349,9 +353,11 @@ export function AddEnvironmentDialog({
     if (parsedPairingUrl) {
       setSavedBackendHost(parsedPairingUrl.host);
       setSavedBackendPairingCode(parsedPairingUrl.pairingCode);
+      setSavedBackendServerKey(parsedPairingUrl.serverIdentityKey);
       return;
     }
     setSavedBackendHost(value);
+    setSavedBackendServerKey(undefined);
   };
   const renderConnectionModeCard = (input: {
     readonly mode: "remote" | "ssh";
@@ -417,7 +423,10 @@ export function AddEnvironmentDialog({
           </span>
           <Input
             value={savedBackendPairingCode}
-            onChange={(event) => setSavedBackendPairingCode(event.target.value)}
+            onChange={(event) => {
+              setSavedBackendPairingCode(event.target.value);
+              setSavedBackendServerKey(undefined);
+            }}
             placeholder={gt("PAIRCODE")}
             disabled={isAddingSavedBackend}
             spellCheck={false}

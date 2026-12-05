@@ -220,6 +220,7 @@ import * as PortScanner from "./preview/PortScanner.ts";
 import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
 import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalWrites.ts";
+import * as BdCoordinatorRpc from "./bd/coordinatorApprovalRpc.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import * as KnownWorkspaces from "./workspace/KnownWorkspaces.ts";
 import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
@@ -249,7 +250,7 @@ import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as ServerE2eeIdentity from "./auth/ServerE2eeIdentity.ts";
-import { classifyRequestTransport, transportAllowedByPolicy } from "./auth/transportSecurity.ts";
+import { classifyRequestTransport, transportPolicyRefusal } from "./auth/transportSecurity.ts";
 import { requiredScopeForDeviceList, rpcAuthorizationError } from "./auth/RpcAuthorization.ts";
 import * as RpcAuthorization from "./auth/RpcAuthorization.ts";
 import * as InertMode from "./bd/inert/InertMode.ts";
@@ -1546,6 +1547,7 @@ export const layerWsRpc = (
       const taskFolders = yield* TaskFolders.TaskFolders;
       const layoutCommandApprovalWrites =
         yield* LayoutCommandApprovalWrites.LayoutCommandApprovalWrites;
+      const bdCoordinatorHandlers = yield* BdCoordinatorRpc.handlers;
       const workspaceFileSystem = yield* WorkspaceFileSystem.WorkspaceFileSystem;
       const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
       const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
@@ -1973,6 +1975,7 @@ export const layerWsRpc = (
       });
 
       const handlers = ServerWsRpcGroup.of({
+        ...bdCoordinatorHandlers,
         ...(yield* Board.rpcHandlers),
         [WS_METHODS.issuesList]: (input) => issues.list(input),
         [WS_METHODS.issuesDetail]: (input) => issues.detail(input),
@@ -3724,17 +3727,8 @@ export const layer = Layer.unwrap(
         const settingsService = yield* ServerSettings.ServerSettingsService;
         const currentSettings = yield* settingsService.getSettings.pipe(Effect.orDie);
         const transport = classifyRequestTransport(request);
-        if (!transportAllowedByPolicy(transport, currentSettings.remoteTransportPolicy)) {
-          return HttpServerResponse.jsonUnsafe(
-            {
-              code: "REMOTE_TRANSPORT_NOT_ALLOWED",
-              message:
-                "This host only accepts remote connections over private end-to-end-encrypted transports (Tailscale or SSH). Connect over one of those, or change the policy on the host.",
-              transport,
-            },
-            { status: 403 },
-          );
-        }
+        const refusal = transportPolicyRefusal(transport, currentSettings.remoteTransportPolicy);
+        if (refusal !== null) return refusal;
         const e2eeRequested = url.value.searchParams.get(SOCKET_E2EE_QUERY_PARAM) === "1";
         const e2eeIdentity = yield* Effect.serviceOption(ServerE2eeIdentity.ServerE2eeIdentity);
         // A client asking for E2EE the server cannot offer must fail loudly:

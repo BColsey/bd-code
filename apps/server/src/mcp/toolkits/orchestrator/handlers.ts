@@ -7,6 +7,7 @@ import * as PeerLinkRequests from "../../../peer/PeerLinkRequests.ts";
 import * as PeerLinks from "../../../peer/PeerLinks.ts";
 import * as RemoteDelegation from "../../../peer/RemoteDelegation.ts";
 import { readCaller } from "../../threadAccess.ts";
+import * as CoordinatorPolicy from "../../../bd/CoordinatorPolicy.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
@@ -24,7 +25,9 @@ const handlers = {
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
-      return yield* service.delegateTask(scope, input);
+      return yield* service
+        .delegateTask(scope, input)
+        .pipe(CoordinatorPolicy.guardDelegation(input));
     }),
   ),
   task_status: McpToolAccess.actsAsCaller(({ taskId }) =>
@@ -100,6 +103,7 @@ const handlers = {
           }
           const scope = yield* McpInvocationContext.McpInvocationContext;
           const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+          yield* CoordinatorPolicy.refuseFromTree("schedule tasks");
           return yield* service.scheduleTask(scope, { ...input, prompt, schedule });
         }),
       // A scheduled run starts long after its caller, with nothing to carry the link.
@@ -111,6 +115,7 @@ const handlers = {
           if (scheduledTaskId === undefined) return yield* Effect.die("unreachable");
           const scope = yield* McpInvocationContext.McpInvocationContext;
           const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+          yield* CoordinatorPolicy.refuseFromTree("schedule tasks");
           return yield* service.updateScheduledTask(scope, {
             scheduledTaskId,
             prompt,
@@ -148,7 +153,9 @@ const handlers = {
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
-      return yield* service.createThreads(scope, input);
+      return yield* service
+        .createThreads(scope, input)
+        .pipe(CoordinatorPolicy.guardCreation(input));
     }),
   ),
   t3_thread_list: McpToolAccess.reads((input) =>
@@ -181,6 +188,7 @@ const handlers = {
         Effect.gen(function* () {
           const scope = yield* McpInvocationContext.McpInvocationContext;
           const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+          yield* CoordinatorPolicy.checkSend(input.threadId);
           return yield* service.sendToThread(scope, input);
         }),
     ),

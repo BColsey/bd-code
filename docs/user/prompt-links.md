@@ -8,11 +8,12 @@ change your permission mode, branch, or worktree. Your own defaults apply.
 
 ## Make a link
 
-When the build names a separate web app, the command palette has **Copy prompt link**, which copies
-the draft in the composer. On a GitHub project, **Copy prompt link with repo and model** also adds
-the repository and the model you picked, and sent messages have a **Copy prompt link** button.
-BD Code's own build names no web app, so these are not shown. Write a link by hand instead, on the
-address of the environment it should open:
+The command palette has **Copy prompt link**, which copies the draft in the composer, when this
+page is open on an address another device can reach: the local network, Tailscale, or a public
+address, not on `localhost` or in the desktop app. On a GitHub project, **Copy prompt link with
+repo and model** also adds the repository and the model you picked, and sent messages have a
+**Copy prompt link** button on the same pages. You can also write a link by hand, on the address
+of the environment it should open:
 
 ```
 https://<environment-address>/new?prompt=Rate%20my%20swearing

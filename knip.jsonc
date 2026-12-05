@@ -21,6 +21,8 @@
     "bd/ci-runner/**",
     // The brand kit's living logo code is copied as it is; nothing imports it.
     "bd/brand/logo/bd-code-logo.js",
+    // Plugin host v2 mounts its own host in its place; the file stays as upstream has it.
+    "apps/web/src/components/M3PluginSlotHost.tsx",
     "scripts/resolve-nightly-release.ts",
     "scripts/smoke-cli-archive.ts",
   ],

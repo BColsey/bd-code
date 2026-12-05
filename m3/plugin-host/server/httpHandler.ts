@@ -7,7 +7,7 @@ export interface M3PluginHttpRequest {
   readonly url: string;
   readonly headers: Readonly<Record<string, string | ReadonlyArray<string> | undefined>>;
   readonly readText: () => Promise<string>;
-  readonly readBytes: () => Promise<Uint8Array>;
+  readonly readBytes: () => Promise<Uint8Array<ArrayBuffer>>;
 }
 
 export interface M3PluginHttpResponse {
