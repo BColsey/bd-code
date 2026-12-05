@@ -39,6 +39,10 @@ nothing has a default for your machine. Stage A (`--stage a`) makes the profile,
 skills and memory tools, installs the coordinator skill into it and prints the rest. Stage B
 (`--stage b`) connects Hermes to BD Code over MCP.
 
+For stage B, give an `https` address, or `http://localhost:<port>` when Hermes runs on BD Code's own
+machine. Hermes sends the sign-in's token to that address as it is, so the kit refuses a plain
+`http` address on another machine unless you pass `--allow-plain-http`.
+
 Then, in BD Code:
 
 1. **Settings → Providers → Add provider → Show more → Local ACP command.** Executable `hermes` (or
@@ -50,6 +54,8 @@ Then, in BD Code:
    `orchestrator_capabilities`; the result lists the agents it can hand work to.
 4. For the outside seat, run the kit's stage B from a terminal. Hermes opens BD Code's sign-in
    page: approve it at the **Supervised** level, under the name you want to see on "Started by".
+   Until you add an HTTPS webhook address for the profile, the coordinator waits on each thread it
+   starts rather than being woken; that is expected.
 
 The coordinator's instructions are kept in the repository as `bd/hermes/skills/bd-coordinator/SKILL.md`
 and copied into the profile. Every brief has the same parts (goal, done-criteria, checks, base
