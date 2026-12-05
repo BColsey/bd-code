@@ -327,8 +327,8 @@ describe("ssh tunnel scripts", () => {
       const archiveName = `t3-${version}-${SshTunnel.remoteArchivePlatformKey(uname)}.tar.gz`;
       const stage = path.join(home, "stage", "t3-root");
       yield* fs.makeDirectory(stage, { recursive: true });
-      yield* fs.writeFileString(path.join(stage, "t3"), '#!/bin/sh\necho "fork $*"\n');
-      yield* fs.chmod(path.join(stage, "t3"), 0o755);
+      yield* fs.writeFileString(path.join(stage, "bdcode"), '#!/bin/sh\necho "fork $*"\n');
+      yield* fs.chmod(path.join(stage, "bdcode"), 0o755);
       const uploads = path.join(home, ".t3", "runtime", "uploads");
       yield* fs.makeDirectory(uploads, { recursive: true });
       const archivePath = path.join(uploads, archiveName);
@@ -342,7 +342,7 @@ describe("ssh tunnel scripts", () => {
         releaseBaseUrl: "http://127.0.0.1:9/unreachable",
       });
       const stdout = yield* spawner.string(
-        ChildProcess.make("sh", ["-c", script, "t3", "--version"], {
+        ChildProcess.make("sh", ["-c", script, "bdcode", "--version"], {
           env: { HOME: home },
           extendEnv: true,
         }),
@@ -420,7 +420,7 @@ describe("ssh tunnel scripts", () => {
           { mode: 0o755 },
         );
         NodeFS.writeFileSync(
-          NodePath.join(bin, "t3"),
+          NodePath.join(bin, "bdcode"),
           `#!/bin/sh\ncase "$1" in --version) echo "t3 v${installed}"; exit ${status} ;; *) echo "host t3 $*" ;; esac\n`,
           { mode: 0o755 },
         );
@@ -457,11 +457,11 @@ describe("ssh tunnel scripts", () => {
       const archive = `t3-${ARCHIVE.archiveVersion}-linux-x64.tar.gz`;
       NodeFS.mkdirSync(bin);
       NodeFS.mkdirSync(home);
-      NodeFS.mkdirSync(NodePath.join(release, "t3"), { recursive: true });
-      NodeFS.writeFileSync(NodePath.join(release, "t3", "t3"), "#!/bin/sh\necho ok\n", {
+      NodeFS.mkdirSync(NodePath.join(release, "bdcode"), { recursive: true });
+      NodeFS.writeFileSync(NodePath.join(release, "bdcode", "bdcode"), "#!/bin/sh\necho ok\n", {
         mode: 0o755,
       });
-      NodeChildProcess.execFileSync("tar", ["-czf", archive, "t3"], { cwd: release });
+      NodeChildProcess.execFileSync("tar", ["-czf", archive, "bdcode"], { cwd: release });
       NodeChildProcess.execFileSync("sh", ["-c", `sha256sum ${archive} > SHA256SUMS`], {
         cwd: release,
       });
@@ -1876,10 +1876,10 @@ const canBind = (port) =>
         yield* fs.makeDirectory(runtimeDir, { recursive: true });
         // The runner gets only HOME, so `node` would resolve on sh's default PATH, which may not have it.
         yield* fs.writeFileString(
-          `${runtimeDir}/t3`,
+          `${runtimeDir}/bdcode`,
           `#!/bin/sh\nexec '${process.execPath}' '${fakeT3}' '${version}' "$@"\n`,
         );
-        yield* fs.chmod(`${runtimeDir}/t3`, 0o755);
+        yield* fs.chmod(`${runtimeDir}/bdcode`, 0o755);
         yield* fs.writeFileString(`${runtimeDir}/.install-complete`, `${version}\n`);
       }
       const readManagedPid = fs
@@ -1938,7 +1938,7 @@ const canBind = (port) =>
       const fs = yield* FileSystem.FileSystem;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-dangling-home-" });
       const home = `${root}/home`;
-      const target = `${root}/shared/t3`;
+      const target = `${root}/shared/bdcode`;
       yield* fs.makeDirectory(home, { recursive: true });
       yield* fs.symlink(target, `${home}/.t3`);
       const launch = `${root}/launch.sh`;

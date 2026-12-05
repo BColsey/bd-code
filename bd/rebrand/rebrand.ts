@@ -816,6 +816,322 @@ const ANCHORS: Anchor[] = [
     "apps/server/dist-exe/t3 --version",
     `apps/server/dist-exe/${id.cliBinary} --version`,
   ),
+  // The executable is bdcode wherever it is a file (bd/specs/identity-runtime.md, section 2): the
+  // build output, the archive's member, <home>/runtime/versions/<version>/<exe>, and every script
+  // or launcher that runs it. The archive's own file name keeps the npm package's `t3` stem.
+  ...inFiles(["apps/server/vite.config.ts"], 'fileName: "t3",', `fileName: "${id.cliBinary}",`),
+  ...inFiles(
+    ["scripts/build-cli-archive.ts"],
+    'const executableName = input.platform === "win" ? "t3.exe" : "t3";',
+    `const executableName = input.platform === "win" ? "${id.cliBinary}.exe" : "${id.cliBinary}";`,
+  ),
+  ...inFiles(
+    ["scripts/build-cli-archive.ts"],
+    '    `t3-${targetKey}${input.platform === "win" ? ".exe" : ""}`,',
+    `    \`${id.cliBinary}-\${targetKey}\${input.platform === "win" ? ".exe" : ""}\`,`,
+  ),
+  ...inFiles(
+    ["scripts/build-cli-archive.ts"],
+    "[cli-archive] Notarized t3 (",
+    `[cli-archive] Notarized ${id.cliBinary} (`,
+  ),
+  ...inFiles(
+    ["scripts/build-cli-archive.ts"],
+    '".notarize-t3.zip"',
+    `".notarize-${id.cliBinary}.zip"`,
+  ),
+  ...inFiles(
+    ["scripts/build-cli-archive.ts"],
+    "[cli-archive] Submitted t3 for notarization",
+    `[cli-archive] Submitted ${id.cliBinary} for notarization`,
+  ),
+  ...inFiles(
+    ["scripts/build-cli-archive.ts"],
+    "Signed t3.exe (Azure",
+    `Signed ${id.cliBinary}.exe (Azure`,
+  ),
+  ...inFiles(
+    ["scripts/build-cli-archive.ts"],
+    '"Invoke-TrustedSigning t3.exe",',
+    `"Invoke-TrustedSigning ${id.cliBinary}.exe",`,
+  ),
+  ...inFiles(
+    ["scripts/build-cli-archive.ts"],
+    "Package the t3 single-executable",
+    `Package the ${id.cliBinary} single-executable`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    '    entryPath: path.join(versionDir, platform === "win32" ? "t3.exe" : "t3"),',
+    `    entryPath: path.join(versionDir, platform === "win32" ? "${id.cliBinary}.exe" : "${id.cliBinary}"),`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    "  // Strip the archive's stem directory so the executable lands at <versionDir>/t3.",
+    `  // Strip the archive's stem directory so the executable lands at <versionDir>/${id.cliBinary}.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    "/** Whether `candidate` is a version's own executable, `<versionsDir>/<version>/t3[.exe]`. */",
+    `/** Whether \`candidate\` is a version's own executable, \`<versionsDir>/<version>/${id.cliBinary}[.exe]\`. */`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    "  // On another Windows drive, relative() returns the absolute path, like `D:\\t3.exe`.",
+    `  // On another Windows drive, relative() returns the absolute path, like \`D:\\${id.cliBinary}.exe\`.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    "  return !path.isAbsolute(relative) && /^(?!\\.\\.)[^\\\\/]+[\\\\/]t3(?:\\.exe)?$/i.test(relative);",
+    `  return !path.isAbsolute(relative) && /^(?!\\.\\.)[^\\\\/]+[\\\\/]${id.cliBinary}(?:\\.exe)?$/i.test(relative);`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    '        path.resolve(cwd, directory || ".", "t3"),',
+    `        path.resolve(cwd, directory || ".", "${id.cliBinary}"),`,
+  ),
+  {
+    file: "apps/server/src/cloud/pinnedRuntime.ts",
+    from: lines(
+      "      path.join(",
+      '        environment["T3CODE_INSTALL_BIN_DIR"] ||',
+      '          path.join(yield* HostProcess.HomeDirectory, ".local", "bin"),',
+      '        "t3",',
+    ),
+    to: lines(
+      "      path.join(",
+      '        environment["T3CODE_INSTALL_BIN_DIR"] ||',
+      '          path.join(yield* HostProcess.HomeDirectory, ".local", "bin"),',
+      `        "${id.cliBinary}",`,
+    ),
+  },
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    '  const launcherName = platform === "win32" ? "t3.cmd" : "t3";',
+    `  const launcherName = platform === "win32" ? "${id.cliBinary}.cmd" : "${id.cliBinary}";`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    "    // It is named as `versions/<version>/t3`, and neither it nor its directory is a link.",
+    `    // It is named as \`versions/<version>/${id.cliBinary}\`, and neither it nor its directory is a link.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/pinnedRuntime.ts"],
+    " * has no symlink launcher, and its `t3.cmd` shim runs the absolute path, so command lines do there.",
+    ` * has no symlink launcher, and its \`${id.cliBinary}.cmd\` shim runs the absolute path, so command lines do there.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.ts"],
+    "const PINNED_RUNTIME_ENTRY = /^(.*)\\/runtime\\/versions\\/[^/]+\\/t3$/;",
+    `const PINNED_RUNTIME_ENTRY = /^(.*)\\/runtime\\/versions\\/[^/]+\\/${id.cliBinary}$/;`,
+  ),
+  ...inFiles(
+    ["apps/server/src/serviceLauncher.ts"],
+    '  const executableName = process.platform === "win32" ? "t3.exe" : "t3";',
+    `  const executableName = process.platform === "win32" ? "${id.cliBinary}.exe" : "${id.cliBinary}";`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/serviceLauncherClient.ts"],
+    '    if (installBinDir !== undefined) candidates.add(path.join(installBinDir, "t3"));',
+    `    if (installBinDir !== undefined) candidates.add(path.join(installBinDir, "${id.cliBinary}"));`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/serviceLauncherClient.ts"],
+    '      const candidate = path.join(directory || cwd, "t3");',
+    `      const candidate = path.join(directory || cwd, "${id.cliBinary}");`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/serviceLauncherClient.ts"],
+    '"Could not check the t3 command on PATH"',
+    `"Could not check the ${id.cliBinary} command on PATH"`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/serviceLauncherClient.ts"],
+    '"Could not move the t3 command to the updated version"',
+    `"Could not move the ${id.cliBinary} command to the updated version"`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/update.ts"],
+    '      shimPath: path.join(directory, "t3.cmd"),',
+    `      shimPath: path.join(directory, "${id.cliBinary}.cmd"),`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/update.ts"],
+    '.toLowerCase() === "t3.cmd") {',
+    `.toLowerCase() === "${id.cliBinary}.cmd") {`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    "/** `<T3 home>/runtime/versions/<version>/t3`: the layout the install scripts and npm launcher share. */",
+    "/** `<home>/runtime/versions/<version>/" +
+      id.cliBinary +
+      "`: the layout the install scripts and npm launcher share. */",
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/install.ts"],
+    '    message: "Install the t3 command? Then you can run `bdcode` directly.",',
+    `    message: "Install the ${id.cliBinary} command? Then you can run \`${id.cliBinary}\` directly.",`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/uninstall.ts"],
+    "/** Whether `launcher` is a link, unedited `bdcode` script, or unedited `t3.cmd` into this home's runtime/versions. */",
+    "/** Whether `launcher` is a link, unedited `" +
+      id.cliBinary +
+      "` script, or unedited `" +
+      id.cliBinary +
+      ".cmd` into this home's runtime/versions. */",
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    '  "${staging}/t3" --version >/dev/null || fail "the downloaded executable does not run"',
+    '  "${staging}/' +
+      id.cliBinary +
+      '" --version >/dev/null || fail "the downloaded executable does not run"',
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "# Exactly <versions>/<version>/t3 ($1 under $2), never another program inside a version.",
+    `# Exactly <versions>/<version>/${id.cliBinary} ($1 under $2), never another program inside a version.`,
+  ),
+  ...inFiles(["scripts/install.sh"], "version_t3", `version_${id.cliBinary}`),
+  ...inFiles(
+    ["scripts/install.sh"],
+    '  case "${1#"$2"/}" in */*/*) return 1 ;; */t3) return 0 ;; *) return 1 ;; esac',
+    '  case "${1#"$2"/}" in */*/*) return 1 ;; */' +
+      id.cliBinary +
+      ") return 0 ;; *) return 1 ;; esac",
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    'launcher_script "${target_dir}/t3" > "$launcher_tmp"',
+    'launcher_script "${target_dir}/' + id.cliBinary + '" > "$launcher_tmp"',
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '    & (Join-Path $staging "t3.exe") --version | Out-Null',
+    `    & (Join-Path $staging "${id.cliBinary}.exe") --version | Out-Null`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "  # Only a shim exactly as written here counts; a user's wrapper that also runs t3.exe does not.",
+    `  # Only a shim exactly as written here counts; a user's wrapper that also runs ${id.cliBinary}.exe does not.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "  # Exactly <version>\\t3.exe, never another program inside a version.",
+    `  # Exactly <version>\\${id.cliBinary}.exe, never another program inside a version.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    `    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\\\/]+\\\\t3\\.exe$')`,
+    `    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\\\/]+\\\\${id.cliBinary}\\.exe$')`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "or run $(Join-Path $targetDir 't3.exe') directly.",
+    `or run $(Join-Path $targetDir '${id.cliBinary}.exe') directly.`,
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    '"@echo off`r`n`"$(Join-Path $targetDir \'t3.exe\')`" %*"',
+    '"@echo off`r`n`"$(Join-Path $targetDir \'' + id.cliBinary + '.exe\')`" %*"',
+  ),
+  ...inFiles(
+    ["scripts/npm-launcher/t3.mjs"],
+    '      path.join(staging, process.platform === "win32" ? "t3.exe" : "t3"),',
+    `      path.join(staging, process.platform === "win32" ? "${id.cliBinary}.exe" : "${id.cliBinary}"),`,
+  ),
+  ...inFiles(
+    ["scripts/npm-launcher/t3.mjs"],
+    '    path.join(dir, process.platform === "win32" ? "t3.exe" : "t3"),',
+    `    path.join(dir, process.platform === "win32" ? "${id.cliBinary}.exe" : "${id.cliBinary}"),`,
+  ),
+  ...inFiles(
+    ["scripts/build-desktop-artifact.ts"],
+    "    const requiredMembers = [`${stem}/t3`, `${stem}/client`, `${stem}/node_modules`];",
+    `    const requiredMembers = [\`\${stem}/${id.cliBinary}\`, \`\${stem}/client\`, \`\${stem}/node_modules\`];`,
+  ),
+  ...inFiles(
+    ["apps/desktop/src/backend/DesktopBackendConfiguration.ts"],
+    '          runtime: { kind: "executable", entryPath: `${runtime.linuxAppRoot}/t3` },',
+    `          runtime: { kind: "executable", entryPath: \`\${runtime.linuxAppRoot}/${id.cliBinary}\` },`,
+  ),
+  ...inFiles(["apps/desktop/src/wsl/DesktopWslEnvironment.ts"], '"$1/t3"', `"$1/${id.cliBinary}"`),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    '"$T3_RUNTIME_DIR/t3"',
+    `"$T3_RUNTIME_DIR/${id.cliBinary}"`,
+  ),
+  ...inFiles(["packages/ssh/src/tunnel.ts"], '"$T3_STAGING/t3"', `"$T3_STAGING/${id.cliBinary}"`),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    '"$HOME/.t3/runtime/versions/$V/t3"',
+    `"$HOME/.t3/runtime/versions/$V/${id.cliBinary}"`,
+  ),
+  // The service launcher repoints a unit by rewriting the executable's path in it, and CI's
+  // smoke test extracts the archive and runs what it finds: both name the same file.
+  ...inFiles(
+    ["apps/server/src/serviceLauncher.ts"],
+    '([\\\\/]t3)(?=["\\s])/m,',
+    `([\\\\/]${id.cliBinary})(?=["\\s])/m,`,
+  ),
+  ...inFiles(
+    ["apps/server/src/serviceLauncher.ts"],
+    "([\\\\/]t3<\\/string>",
+    `([\\\\/]${id.cliBinary}<\\/string>`,
+  ),
+  ...inFiles(
+    ["apps/server/src/serviceLauncher.ts"],
+    '([\\\\/]t3\\.exe" "__service-launcher")',
+    `([\\\\/]${id.cliBinary}\\.exe" "__service-launcher")`,
+  ),
+  ...inFiles(
+    ["scripts/smoke-cli-archive.ts"],
+    'const executable = path.join(contentDir, platform === "win32" ? "t3.exe" : "t3");',
+    `const executable = path.join(contentDir, platform === "win32" ? "${id.cliBinary}.exe" : "${id.cliBinary}");`,
+  ),
+  // The npm package keeps its `t3` name and launcher file; the binary it declares is bdcode, so
+  // that is what a global install links and what the CLI recognises as its own global install.
+  ...inFiles(
+    ["apps/server/src/cli/invocation.ts"],
+    "  bin: Schema.optionalKey(Schema.Struct({ t3: Schema.String })),",
+    `  bin: Schema.optionalKey(Schema.Struct({ ${id.cliBinary}: Schema.String })),`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.ts"],
+    "  const bin = yield* fs.realPath(path.join(packageRoot, manifest.bin.t3));",
+    `  const bin = yield* fs.realPath(path.join(packageRoot, manifest.bin.${id.cliBinary}));`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.ts"],
+    '  const globalBin = yield* fs.realPath(path.join(prefix, "bin/t3"));',
+    `  const globalBin = yield* fs.realPath(path.join(prefix, "bin/${id.cliBinary}"));`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.test.ts"],
+    '      yield* fs.symlink(launcher, path.join(prefix, "bin/t3"));',
+    `      yield* fs.symlink(launcher, path.join(prefix, "bin/${id.cliBinary}"));`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.test.ts"],
+    '`{"name":"t3","version":"${version}","bin":{"t3":"./bin/t3.mjs"}}`,',
+    `\`{"name":"t3","version":"\${version}","bin":{"${id.cliBinary}":"./bin/t3.mjs"}}\`,`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.test.ts"],
+    '          `{"name":"t3","version":"${packageJson.version}","bin":{"t3":"./bin/t3.mjs"}}`,',
+    `          \`{"name":"t3","version":"\${packageJson.version}","bin":{"${id.cliBinary}":"./bin/t3.mjs"}}\`,`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.test.ts"],
+    '      const globalBin = path.join(prefix, "bin/t3");',
+    `      const globalBin = path.join(prefix, "bin/${id.cliBinary}");`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/invocation.test.ts"],
+    '        \'{"name":"t3","version":"0.0.45","bin":{"t3":"./dist/bin.mjs"}}\',',
+    `        '{"name":"t3","version":"0.0.45","bin":{"${id.cliBinary}":"./dist/bin.mjs"}}',`,
+  ),
   // The evals rebuild the device prompt from this checkout, whose heading now names this app.
   ...inFiles(
     ["evals/mcp-tool-use/run.test.ts"],
@@ -1120,8 +1436,13 @@ const ANCHORS: Anchor[] = [
   ),
   ...inFiles(
     ["scripts/install.sh"],
-    'fail "another t3 is already at ${bin_dir}/t3. Remove it and run this again, or run ${target_dir}/t3 directly."',
-    `fail "another ${id.cliBinary} is already at \${bin_dir}/${id.cliBinary}. Remove it and run this again, or run \${target_dir}/t3 directly."`,
+    'fail "another t3 is already at ${bin_dir}/t3.',
+    `fail "another ${id.cliBinary} is already at \${bin_dir}/${id.cliBinary}.`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "or run ${target_dir}/t3 directly.",
+    `or run \${target_dir}/${id.cliBinary} directly.`,
   ),
   ...inFiles(
     ["scripts/install.sh"],
@@ -1454,7 +1775,7 @@ const SWEEPS: Sweep[] = [
     from: "`t3`",
     to: `\`${id.cliBinary}\``,
   },
-  // The launcher the install script writes; the executable it runs keeps the archive's name.
+  // The launcher the install script writes, when upstream's own `~/.local/bin/t3` path returns.
   {
     scope: ["scripts/install.sh"],
     from: "${bin_dir}/t3",
