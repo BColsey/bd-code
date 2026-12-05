@@ -1838,6 +1838,7 @@ const SWEEPS: Sweep[] = [
       ["com.t3tools.t3code.service", `${id.appId}.service`],
       ["t3code.service", `${id.cliBinary}.service`],
       ["t3code-task.xml", `${id.cliBinary}-task.xml`],
+      ['"AppData", "Local", "t3code",', `"AppData", "Local", "${id.cliBinary}",`],
       ["/TN t3code-PC-theo", `/TN ${id.cliBinary}-PC-theo`],
     ] as const
   ).map(([from, to]): Sweep => ({
