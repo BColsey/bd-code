@@ -75,40 +75,35 @@ Opus workers are limited to one at a time: five at once, and then two at once, e
 Claude rate limit on 2026-12-04, cut tasks off mid-work and stalled the coordinating thread for
 hours. GLM workers take the rest.
 
-| Id      | State on 2026-12-04, 17:00                                                           |
-| ------- | ------------------------------------------------------------------------------------ |
-| A       | Done, merged. Owner review pending.                                                  |
-| B       | Done in two rounds, merged. App pass and paid evals pending.                         |
-| C       | Done, merged, with C2: a usage limit with a reset belongs to recovery when it is on. |
-| D       | Done, merged. Owner review pending.                                                  |
-| E       | Done, merged. Owner review pending. No mobile surface for the setting.               |
-| F       | Done, merged. Paid evals pending.                                                    |
-| G       | Done, merged. App pass pending.                                                      |
-| H1      | Done on `bd/plugin-host-v2`. Owner review pending.                                   |
-| H2      | Done on `bd/plugin-host-v2`. Ten of eleven attack classes blocked in Chromium.       |
-| H3      | Running (Opus): WebRTC, merge of `bd/release-1`, translations.                       |
-| I1      | Round 3 running (GLM): verify and finish.                                            |
-| I2      | Not started: waits for I1.                                                           |
-| J0      | Done: `bd/specs/relay-and-mobile.md`. Decisions D1 to D5 open.                       |
-| J1      | Done, merged. Owner review pending.                                                  |
-| J2      | Done, merged. Copy prompt link still removed. Native composer change unbuilt.        |
-| J3      | Done, merged. No device build run.                                                   |
-| J4, J12 | Running (GLM), one branch.                                                           |
-| J5      | Done, merged. Delivery to a real device untested.                                    |
-| J6      | Done, merged. Owner review pending.                                                  |
-| J7      | Done, merged. Whole-app egress session passes in three states.                       |
-| J8      | Done, merged. Off by default. Owner review pending.                                  |
-| J9      | Running (GLM).                                                                       |
-| J10     | Done, merged. Live Activities not started; Android alert channel unset.              |
-| J11     | Running (GLM), on decision D1 as recommended, not yet confirmed.                     |
-| J13     | Not started: needs the owner's Apple team, a Mac and devices.                        |
-| J14     | Not started: on-device acceptance, needs everything above and the owner.             |
-| K1      | Done, merged: desktop single-instance lock and link intake. No packaged build run.   |
-| L1      | Running (GLM): rehearsal, cutover and rollback scripts.                              |
-| T1      | Done, merged: six browser test files were dead on the base; fixture fixed.           |
+| Id             | State on 2026-12-05, 10:30                                                    |
+| -------------- | ----------------------------------------------------------------------------- |
+| A              | Done, merged. Proven on the live data by the rehearsal.                       |
+| B              | Done, merged. Paid evals pending.                                             |
+| C, C2          | Done, merged.                                                                 |
+| D              | Done, merged.                                                                 |
+| E              | Done, merged. Looked at in the running app.                                   |
+| F, G           | Done, merged. Looked at in the running app with seeded posts. Evals pending.  |
+| H1 to H3       | Done, merged. WebRTC closed from Chromium 157; the desktop app is unchecked.  |
+| I1, I2         | Done, merged. The live Hermes acceptance needs the owner. Evals pending.      |
+| J0             | Done. Decisions D1 to D5 still open; the work followed D1 as recommended.     |
+| J1 to J3       | Done, merged.                                                                 |
+| J4, J12        | Done, merged, with J12b (an unknown peer is never trusted).                   |
+| J5 to J10      | Done, merged. Delivery to a real device untested.                             |
+| J11            | Done, merged. No VPS, domain, Caddy or nginx was available to run it on.      |
+| J13            | Not started: needs the owner's Apple team, a Mac with Xcode and devices.      |
+| J14            | Not started: on-device acceptance, needs the owner.                           |
+| K1             | Done, merged. No packaged desktop build run.                                  |
+| L1, L2, N1, P1 | Done, merged: import, inert mode, rehearsal, three-step cutover.              |
+| M1             | Done, merged: `bdcode` binary, `bdcode.service`. No `cargo`, `patchelf` here. |
+| M2, M3         | Done, merged: docs, leftovers, no self-update, privacy milestone ticked.      |
+| P2             | Done, merged: mocker abort patched, every package's suite run once.           |
+| Q1             | Done, merged: the first app pass's defects.                                   |
+| T1             | Done, merged.                                                                 |
 
-On `bd/release-1` at `8e26c71df5`'s parent, `vp run check:changed main --timeout 3600` passed:
-144 test files, 3,005 tests.
+Every item marked "merged" is on `bd/release-1`. Nothing is on `main` and nothing is pushed. What
+is left is the owner's: reviewing the branch (guide 11.1), decisions D1 to D5, the paid evals, a
+release build with `cargo` and `patchelf`, the device builds and acceptance, the Hermes
+acceptance, and the cutover itself.
 
 Rules for every worker: one writer per worktree; `vp test run <files>`, `vp run typecheck` and
 `scripts/check-fork-invariants.sh` before reporting; local commits only, no push and no pull
