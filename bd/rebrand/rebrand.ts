@@ -1081,6 +1081,47 @@ const ANCHORS: Anchor[] = [
     '"$HOME/.t3/runtime/versions/$V/t3"',
     `"$HOME/.t3/runtime/versions/$V/${id.cliBinary}"`,
   ),
+  // The SSH runner also reuses a bdcode already on the remote host, at exactly the version it
+  // would download; it finds it by name and by what `--version` prints.
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'T3_SYSTEM_EXECUTABLE="$(command -v t3 2>/dev/null || true)"',
+    'T3_SYSTEM_EXECUTABLE="$(command -v ' + id.cliBinary + ' 2>/dev/null || true)"',
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    '[ "$T3_SYSTEM_VERSION" = "t3 v$T3_ARCHIVE_VERSION" ]; then',
+    '[ "$T3_SYSTEM_VERSION" = "' + id.cliBinary + ' v$T3_ARCHIVE_VERSION" ]; then',
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.test.ts"],
+    'echo "t3 v${installed}"; exit ${status} ;; *) echo "host t3 $*" ;; esac\\n`',
+    'echo "' +
+      id.cliBinary +
+      ' v${installed}"; exit ${status} ;; *) echo "host ' +
+      id.cliBinary +
+      ' $*" ;; esac\\n`',
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.test.ts"],
+    '"reuses a host t3 only at exactly the requested version: installed $installed, status $status"',
+    '"reuses a host ' +
+      id.cliBinary +
+      ' only at exactly the requested version: installed $installed, status $status"',
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.test.ts"],
+    'assert.equal(result.stdout, "host t3 serve\\n");',
+    'assert.equal(result.stdout, "host ' + id.cliBinary + ' serve\\n");',
+  ),
+  // The runner's error names the release it could not download: BD Code's own (ADR-0004).
+  ...inFiles(
+    ["packages/ssh/src/tunnel.test.ts"],
+    'assert.include(result.stderr, "https://github.com/MiaAI-Lab/m3code/releases/download");',
+    'assert.include(result.stderr, "https://github.com/' +
+      id.releasesRepository +
+      '/releases/download");',
+  ),
   // The service launcher repoints a unit by rewriting the executable's path in it, and CI's
   // smoke test extracts the archive and runs what it finds: both name the same file.
   ...inFiles(
