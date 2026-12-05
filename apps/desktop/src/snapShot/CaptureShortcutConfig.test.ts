@@ -23,7 +23,10 @@ const target = () => ({ desktop: "niri" as const, path, appId });
 beforeEach(async () => {
   directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-capture-config-"));
   path = NodePath.join(directory, "config.kdl");
+  // The fixture's mode is masked by the caller's umask on creation, so set it after: the test
+  // is that `apply` keeps a config file's permissions, whatever the umask is.
   await NodeFSP.writeFile(path, "binds {\n    Mod+Q { quit; }\n}\n", { mode: 0o640 });
+  await NodeFSP.chmod(path, 0o640);
   tools.validateNiri.mockReset().mockResolvedValue(undefined);
   tools.hyprlandBindings.mockReset().mockResolvedValue([]);
   tools.reloadHyprland.mockReset().mockResolvedValue(undefined);

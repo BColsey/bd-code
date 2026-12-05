@@ -322,6 +322,18 @@ const ANCHORS: Anchor[] = [
     'const DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";',
     `const DESKTOP_DEVELOPMENT_SCHEME = "${id.devUrlScheme}";`,
   ),
+  // The synthetic Origin the comment names is built from those schemes (getDesktopOrigin).
+  ...inFiles(
+    ["apps/desktop/src/window/RemoteRequestHeaders.ts"],
+    lines(
+      " * Strips Electron's synthetic `Origin` (`t3code://app`) and `Sec-Fetch-*` headers on outbound",
+      " * main-window requests so origin-checking reverse proxies treat Desktop like native T3 clients.",
+    ),
+    lines(
+      ` * Strips Electron's synthetic \`Origin\` (\`${id.urlScheme}://app\`) and \`Sec-Fetch-*\` headers on outbound`,
+      ` * main-window requests so origin-checking reverse proxies treat Desktop like native ${id.productName} clients.`,
+    ),
+  ),
   {
     file: "apps/desktop/scripts/electron-launcher.mjs",
     from: lines(
@@ -402,6 +414,7 @@ const ANCHORS: Anchor[] = [
     to: lines(
       'import { loadRepoEnv } from "../../scripts/lib/public-config.ts";',
       `import { BD_BUILD_ENV_PREFIX } from "../../bd/rebrand/identity.ts";`,
+      `import { ANDROID_ALERT_CHANNEL_ID } from "../../bd/push/payload.ts";`,
       "",
       "type AppVariant",
     ),
@@ -1792,7 +1805,15 @@ const SWEEPS: Sweep[] = [
     to: id.linuxDesktopStem,
   },
   {
-    scope: ["apps/mobile/app.config.ts", "apps/mobile/app.config.test.ts"],
+    // The bundle id, in the app config, its plugins' fixtures, and every script or skill that
+    // launches the dev or showcase build by package name.
+    scope: [
+      "apps/mobile/app.config.ts",
+      "apps/mobile/app.config.test.ts",
+      "apps/mobile/plugins/",
+      "scripts/",
+      ".agents/skills/test-t3-mobile/",
+    ],
     from: "com.m3tools.m3code",
     to: id.appId,
   },

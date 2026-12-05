@@ -7,29 +7,38 @@ import * as PlatformError from "effect/PlatformError";
 
 import { clearStaleGpuCaches, resolveUserDataPath } from "./DesktopUserData.ts";
 
-it.effect.each(["t3code", "T3 Code (Alpha)"])(
-  "preserves Windows credential keys from %s without copying browser databases",
-  (sourceName) =>
+// BD Code adopts no earlier profile (DesktopUserData.ts: `legacy` names the current directory), so
+// it must leave T3 Code's and the base fork's profiles exactly as it found them. The names are
+// upstream's on purpose: this is the case that must keep holding after an upstream merge.
+it.effect.each(["t3code", "T3 Code (Alpha)", "t3code-v2", "m3code"])(
+  "adopts no earlier profile on Windows and leaves %s as it found it",
+  (otherProfile) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-v2-profile-" });
-      const source = path.join(directory, sourceName);
-      const destination = path.join(directory, "t3code-v2");
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "bd-profile-" });
+      const source = path.join(directory, otherProfile);
+      const destination = path.join(directory, "bdcode");
       const state = '{"os_crypt":{"encrypted_key":"test-encrypted-key"}}';
-      yield* fs.makeDirectory(path.join(directory, "T3 Code (Alpha)"), { recursive: true });
       yield* fs.makeDirectory(path.join(source, "IndexedDB"), { recursive: true });
       yield* fs.writeFileString(path.join(source, "Local State"), state);
       yield* fs.writeFileString(path.join(source, "IndexedDB", "LOCK"), "V1 owns this database");
-      yield* resolveUserDataPath({
+      const resolved = yield* resolveUserDataPath({
         appDataDirectory: directory,
         isDevelopment: false,
         platform: "win32",
       });
-      assert.equal(yield* fs.readFileString(path.join(destination, "Local State")), state);
+      assert.equal(resolved, destination);
+      // Nothing was written into BD Code's profile, and the other profile is byte for byte as it was.
+      assert.isFalse(yield* fs.exists(path.join(destination, "Local State")));
       assert.equal(yield* fs.readFileString(path.join(source, "Local State")), state);
-      assert.isFalse(yield* fs.exists(path.join(destination, "IndexedDB")));
-      yield* fs.writeFileString(path.join(destination, "Local State"), "existing V2 state");
+      assert.equal(
+        yield* fs.readFileString(path.join(source, "IndexedDB", "LOCK")),
+        "V1 owns this database",
+      );
+      // A profile BD Code already has is kept, never replaced.
+      yield* fs.makeDirectory(destination, { recursive: true });
+      yield* fs.writeFileString(path.join(destination, "Local State"), "existing state");
       yield* resolveUserDataPath({
         appDataDirectory: directory,
         isDevelopment: false,
@@ -37,7 +46,7 @@ it.effect.each(["t3code", "T3 Code (Alpha)"])(
       });
       assert.equal(
         yield* fs.readFileString(path.join(destination, "Local State")),
-        "existing V2 state",
+        "existing state",
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

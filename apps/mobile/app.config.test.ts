@@ -68,6 +68,19 @@ describe("no host of T3's", () => {
   );
 
   it.each(["development", "preview", "production"])(
+    "APP_VARIANT=%s makes the agent-alerts channel the notifications plugin's default",
+    async (variant) => {
+      const config = await loadConfig(variant);
+      // The channel the app creates for agent alerts (bd/push/payload.ts), so an FCM alert that
+      // names no channel is not shown in the SDK's fallback channel.
+      expect(config.plugins).toContainEqual([
+        "expo-notifications",
+        expect.objectContaining({ defaultChannel: "agent-alerts" }),
+      ]);
+    },
+  );
+
+  it.each(["development", "preview", "production"])(
     "the resolved APP_VARIANT=%s config names neither t3.codes nor T3's team",
     async (variant) => {
       vi.stubEnv("APP_VARIANT", variant);

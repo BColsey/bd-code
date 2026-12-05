@@ -555,6 +555,10 @@ function ThreadRouteContent(
       : selectedThread?.linkOrigin
         ? gt("From {origin}", { origin: selectedThread.linkOrigin.label })
         : null,
+    // A thread an outside agent or another thread started through MCP names who did.
+    selectedThread?.startedBy
+      ? gt("Started by {name}", { name: selectedThread.startedBy.label })
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");

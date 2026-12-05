@@ -1,3 +1,5 @@
+import { parseManifestV2Fields, type ManifestV2Fields } from "../../bd/plugin-policy/manifest.ts";
+
 export const M3_PLUGIN_SLOTS = ["sidebar-tab", "right-panel", "thread-toolbar", "modal"] as const;
 
 export type M3PluginSlot = (typeof M3_PLUGIN_SLOTS)[number];
@@ -30,7 +32,7 @@ export type M3PluginRuntime =
       readonly healthPath?: string;
     };
 
-export interface M3PluginManifest {
+export interface M3PluginManifest extends ManifestV2Fields {
   readonly id: string;
   readonly name: string;
   readonly version: string;
@@ -158,9 +160,12 @@ export function validatePluginManifest(
       ]
     : [];
 
+  const v2 = parseManifestV2Fields(rec, runtime);
+  if (!v2.ok) return v2;
   return {
     ok: true,
     manifest: {
+      ...v2.fields,
       id,
       name,
       version,

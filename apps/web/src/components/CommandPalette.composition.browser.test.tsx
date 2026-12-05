@@ -64,6 +64,7 @@ vi.mock("../hooks/useHandleNewThread", () => ({
     handleNewThread: async () => undefined,
   }),
   useNewThreadHandler: () => async () => undefined,
+  createNewThreadHandler: () => async () => null,
 }));
 vi.mock("../hooks/useOpenPanelPullRequestUrl", () => ({ useOpenPanelPullRequestUrl: () => null }));
 vi.mock("../connection/useDesktopLocalBootstraps", () => ({ useDesktopLocalBootstraps: () => [] }));

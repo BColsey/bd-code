@@ -98,6 +98,7 @@ describe("V2 preview upgrade", () => {
         [137, "WorkflowRunIndexes"],
         [138, "WorkflowRunTags"],
         [140, "BoardMessages"],
+        [142, "BdCoordinatorPolicy"],
         [143, "PushDevices"],
       ]);
       assert.deepStrictEqual(yield* runMigrations(), []);
@@ -240,6 +241,7 @@ describe("V2 preview upgrade", () => {
         [137, "WorkflowRunIndexes"],
         [138, "WorkflowRunTags"],
         [140, "BoardMessages"],
+        [142, "BdCoordinatorPolicy"],
         [143, "PushDevices"],
       ]);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),

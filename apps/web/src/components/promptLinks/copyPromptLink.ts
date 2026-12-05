@@ -17,12 +17,17 @@ import { type ComposerThreadTarget, useComposerDraftStore } from "~/composerDraf
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { configuredHostedAppUrl } from "~/hostedPairing";
 import { draftModelSelectionApplies } from "~/lib/chatThreadActions";
+import { currentShareableOrigin } from "~/components/settings/ConnectionsSettings.logic";
 
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
 
-/** A shareable link to a prompt on the configured web app, or null when there is none or the prompt cannot fit in one. */
+/**
+ * A shareable link to a prompt, on the configured web app when the build names one and otherwise on
+ * this page's own address, or null when neither can be reached from another device or the prompt
+ * cannot fit in one. The same gate as the pairing link (currentShareableOrigin).
+ */
 export function promptLinkFor(
   prompt: string,
   context?: {
@@ -30,9 +35,10 @@ export function promptLinkFor(
     readonly provider: string | null;
     readonly model: string | null;
   },
+  currentHref: string = window.location.href,
 ): string | null {
   const trimmed = isAttachmentOnlyBootstrapPrompt(prompt) ? "" : prompt.trim();
-  const origin = configuredHostedAppUrl();
+  const origin = configuredHostedAppUrl() ?? currentShareableOrigin(currentHref);
   if (!origin || trimmed.length === 0 || trimmed.length > PROMPT_LINK_MAX_PROMPT_LENGTH)
     return null;
   return buildNewThreadLink({ prompt: trimmed, ...context, origin });

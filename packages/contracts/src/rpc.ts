@@ -70,6 +70,11 @@ import {
 } from "./providerSetup.ts";
 import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
+import {
+  BD_COORDINATOR_WS_METHODS,
+  WsBdCoordinatorDecideMergeRpc,
+  WsBdCoordinatorThreadStatusRpc,
+} from "./bdCoordinator.ts";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
 import { IsoDateTime, NonNegativeInt, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
@@ -780,6 +785,7 @@ export const WS_METHODS = {
   pushDeviceRegister: "pushDevice.register",
   pushDeviceUnregister: "pushDevice.unregister",
   pushDeviceList: "pushDevice.list",
+  ...BD_COORDINATOR_WS_METHODS,
 } as const;
 
 const WsServerUpsertKeybindingRpc = Rpc.make(WS_METHODS.serverUpsertKeybinding, {
@@ -2577,6 +2583,8 @@ export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthori
 ) {}
 
 export const WsRpcGroup = RpcGroup.make(
+  WsBdCoordinatorThreadStatusRpc,
+  WsBdCoordinatorDecideMergeRpc,
   WsIssuesListRpc,
   WsIssuesDetailRpc,
   WsIssuesCommentsRpc,

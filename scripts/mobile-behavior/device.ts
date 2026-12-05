@@ -29,7 +29,7 @@ export class DeviceError extends Schema.TaggedError<DeviceError>()("DeviceError"
   message: Schema.String,
 }) {}
 
-export const APP_ID = "com.m3tools.m3code.dev";
+export const APP_ID = "io.github.bcolsey.bdcode.dev";
 export const SCHEME = "bdcode-dev";
 
 export interface ProbeState {

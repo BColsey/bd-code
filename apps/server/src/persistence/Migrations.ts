@@ -127,6 +127,7 @@ import Migration136 from "./Migrations/136_WorkflowSkippedRuns.ts";
 import Migration137 from "./Migrations/137_WorkflowRunIndexes.ts";
 import Migration138 from "./Migrations/138_WorkflowRunTags.ts";
 import Migration140 from "./Migrations/140_BoardMessages.ts";
+import Migration142 from "./Migrations/142_BdCoordinatorPolicy.ts";
 import Migration143 from "./Migrations/143_PushDevices.ts";
 
 const migrationEntries = [
@@ -251,7 +252,8 @@ const migrationEntries = [
   [137, "WorkflowRunIndexes", Migration137],
   [138, "WorkflowRunTags", Migration138],
   [140, "BoardMessages", Migration140],
-  // 141 and 142 are reserved by other release-1 workstreams.
+  [142, "BdCoordinatorPolicy", Migration142],
+  // 141 is reserved by another release-1 workstream.
   [143, "PushDevices", Migration143],
 ] as const;
 
