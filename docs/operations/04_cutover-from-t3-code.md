@@ -128,6 +128,23 @@ the peak is twice the index, and half the database allows an index of a quarter 
 refusal names numbers that are too strict once you know what the migrations build, pass
 `--growth-fraction`. Otherwise free space first.
 
+The copy costs the live install something too, and the rehearsal says what before it starts.
+`bdcode import` copies a database that has a write-ahead log in one step, as of one moment: a
+stepped copy never finishes under a server writing many times a second, because SQLite restarts
+it from the first page whenever the source changes between steps. One step holds a read snapshot
+on the source for the whole copy, and while it does the server's checkpoints cannot recycle its
+`-wal`, which grows at the server's write rate until the copy ends (measured with a writer at
+10,000 commits a second: 584 MB in the 6 s a 1 GB copy took; the copy itself ran at 150 to
+175 MB/s). Afterwards the server's next checkpoint backfills the log and its next log reset
+truncates it to the server's `journal_size_limit`, 128 MiB; only the service stopping deletes it.
+The `Source log:` line prints the log's size now, the free space on the source's filesystem, the
+copy's estimated duration at 100 MB/s (the slowest seen) and the growth a 100 MiB/s writer (the
+most seen; `--wal-rate` changes it) would add, and the rehearsal refuses, before creating
+anything, when that would leave the source's disk under 4 GB. With no `-wal` beside the source
+there is no server to hold and nothing to estimate, and the line says so. After the import the
+report prints the log's size again. The real cutover runs the same import with the service
+stopped and a closed database, which is a plain file copy.
+
 ### Reading the report
 
 The shape of the output, with illustrative numbers (the migration line is from a run against
@@ -135,6 +152,10 @@ this build):
 
 ```
 Disk on /home/ben: 83.0 GB free, 38.5 GB needed (25.7 GB to copy, 12.8 GB for the migrations at 0.5x the 25.6 GB database).
+Source log: 4.0 MB in /home/ben/.t3/userdata/statev2.sqlite-wal, so a server has it open. The copy holds one read snapshot on the database for about 257s (25.6 GB at 100 MB/s, the slowest seen), and the server's checkpoints cannot recycle the log meanwhile: it may grow by up to 25.7 GB at 100 MB/s, the most a writer has been seen to put there. Free on the source's disk: 83.0 GB, shared with the copy; after the copy and the growth: 31.6 GB (margin 4.0 GB).
+  Copying statev2.sqlite: 6710886 pages (25.6 GB) as of 2026-12-05T07:02:57.120Z, in one step; the source's -wal is 4.0 MB.
+  Copied 25.6 GB in 2m 55s. The copy held one read snapshot on the source, so the server's checkpoints could not recycle its -wal meanwhile: 4.0 MB to 1.1 GB. Its next checkpoint recycles the log and its next log reset truncates it to the server's journal_size_limit.
+  The source's -wal after the import: 1.1 GB; the copy never wrote to it.
 Scheduled tasks in the copy: 29 found, 12 disabled (...); none enabled.
 Also neutralised in the copy: 3 armed usage-limit recoveries disarmed (...); 2 threads' pull request watches cleared (...); 1 peer links removed (...).
 Left as they are: 4 runs in flight and 2 queued, as the live server had them; the inert mode recovers none, and the marker keeps this home inert however it is started.
@@ -157,6 +178,10 @@ Report
 Look for:
 
 - **Disk**: `needed` below `free`.
+- **Source log**: the live server's `-wal` now, and `after the copy and the growth` above the
+  margin; a refusal here names the numbers and `--wal-rate`. The two lines from the import name
+  the moment the copy is as of, how long it took and how much the live `-wal` grew meanwhile; a
+  large growth is the server's write rate for those minutes, recycled by its next checkpoint.
 - **Scheduled tasks**: every enabled task of the source in the `disabled` list, then `none enabled`.
   A copy that kept one would fire it beside the live service.
 - **Also neutralised**: the arms, watches and links the copy carried; each would have sent

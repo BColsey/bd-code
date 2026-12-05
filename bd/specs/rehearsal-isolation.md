@@ -251,7 +251,54 @@ first load, into a step with a report and no side effects, and makes the burst d
 what fell due, or not) an explicit one. The rehearsal already does everything before the
 "stop" of that sequence on a copy.
 
-## 6. What remains possible
+## 6. The copy of a live database
+
+`bdcode import` copies the source with node:sqlite's `backup()` in one step of every page. The
+alternative, the stepped copy Node makes by default (`rate` 100 pages, then the next step on the
+next event-loop turn), does not finish against the live server: SQLite takes the source's read
+lock only for each step and, when another connection has written in between, restarts the copy from
+page 1 on the next step (sqlite.org/c3ref/backup_finish.html; `sqlite3BackupRestart` in the
+vendored 3.54.1 sets `iNext = 1` from `pager_reset`, which runs when the step's new read
+transaction sees the log header change). Node's `rate` must be a positive int32, so SQLite's own
+negative "all remaining pages" is not reachable; `2³¹ − 1` is the equivalent.
+
+Measured on dev-r720's SSD with a 1 GB database in WAL mode (`ledger` of 262,144 rows, 4 KB each,
+and a counter), a writer in another process committing about 10,000 times a second (two pages a
+commit, `synchronous = NORMAL`), each run in its own process from a truncated log:
+
+| Copy                                      | Finished     | Duration | Restarts | Peak `-wal` on the source |
+| ----------------------------------------- | ------------ | -------- | -------- | ------------------------- |
+| default `rate` 100, writer running        | no, 20 s cap | —        | 24,098   | 5.6 MB                    |
+| `rate` 8192 (32 MB steps), writer running | no, 20 s cap | —        | 310      | 1.05 GB                   |
+| one step, writer running                  | yes          | 6.2 s    | 0        | 584 MB                    |
+| `VACUUM INTO` from a read-only connection | yes          | 6.9 s    | —        | 618 MB                    |
+| one step, no writer                       | yes          | 5.8 s    | 0        | —                         |
+| writer alone for the same time, no copy   | —            | —        | —        | 4.1 MB                    |
+
+The default copy never got past 1,200 pages (5 MB). One step is the fastest in both cases and the only
+one that finishes; `VACUUM INTO` is allowed on a read-only connection and gives the same snapshot
+for the same cost to the log, 12% slower and with every rowid-dependent table rewritten, so it is
+not used. Every copy that finished passed `integrity_check` and the fixture's checksum
+(`SUM(tag)` equal to the commit counter), and with the writer idle the source's database and log
+files were byte for byte unchanged by the import.
+
+What the one step costs the live install: it holds one read snapshot for the whole copy, and the
+server's PASSIVE checkpoints cannot backfill past it, so the log cannot reset (sqlite.org/wal.html
+§2.2 and §6) and grows at the server's write rate for the copy's duration: 584 MB in 6 s here, the
+writer's whole output. Without a copy the same writer's log stayed at 4 MB. Afterwards the
+server's next checkpoint (any commit that finds 1,000 pages in the log) backfills it, the next
+write resets it, and because the server sets `journal_size_limit` to 128 MiB that reset truncates
+the file to 128 MiB (measured: 531 MiB at the end of the copy, 128 MiB two seconds later with the
+writer running); only a TRUNCATE checkpoint or the last connection closing, as when the service
+stops, takes it to zero. So the bound is the server's write rate times the copy's duration, and
+the duration is the database over the disk's throughput, 150 to 175 MB/s here: about 3 minutes
+for 25.6 GB. `bd/cutover/common.ts` rounds these to a 100 MB/s floor for the duration and a
+100 MiB/s worst-case rate, and `rehearse.ts` refuses when the source's free space, less the growth
+and the copy when they share a disk, would fall under 4 GB (`--wal-rate` names a known rate). A
+copy that exceeds `--copy-timeout` (two hours) is abandoned with the numbers and its partial file
+removed; the one step cannot be interrupted, so the limit stops the wait, not the step.
+
+## 7. What remains possible
 
 - A worker upstream adds later that starts at construction and only touches the copy's
   database will run; the ledger will not show it, because nothing it does is refused. It cannot
