@@ -240,7 +240,7 @@ function LastRequestSection({ environmentId, threadId }: ThreadKey) {
                 </span>
               ))}
               <span className="text-muted-foreground">
-                <T>Measured by T3&apos;s gateway</T>
+                <T>Measured by BD Code&apos;s gateway</T>
               </span>
             </>
           }

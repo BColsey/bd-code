@@ -361,7 +361,7 @@ const make = Effect.gen(function* () {
     const protocol = GENERATION_PATHS[route];
     const listsModels = route === "models";
     if (!listsModels && protocol === undefined) {
-      return errorResponse(404, "not_found", "T3's gateway does not forward this route.");
+      return errorResponse(404, "not_found", "BD Code's gateway does not forward this route.");
     }
     if ((listsModels && request.method !== "GET") || (!listsModels && request.method !== "POST")) {
       return errorResponse(405, "method_not_allowed", "Method not allowed.");

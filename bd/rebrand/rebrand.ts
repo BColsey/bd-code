@@ -2160,6 +2160,174 @@ const ANCHORS: Anchor[] = [
     " [Tracking issue](https://github.com/pingdotgg/t3code/issues/24649)",
     "",
   ),
+
+  // Upstream's bare name left in what a person reads (the "T3 tools" field title, the resource
+  // monitor, CLI output, server errors and logs). Each names the product, so it follows identity.
+  ...inFiles(
+    ["apps/web/src/components/chat/McpAppFrame.tsx"],
+    'message: "T3 could not ask for approval here."',
+    `message: "${id.productName} could not ask for approval here."`,
+  ),
+  ...inFiles(
+    ["apps/web/src/components/chat/ThreadDetailsUsage.tsx"],
+    "<T>Measured by T3&apos;s gateway</T>",
+    `<T>Measured by ${id.productName}&apos;s gateway</T>`,
+  ),
+  ...inFiles(
+    ["apps/web/src/components/usage/UsageLocalCompute.tsx"],
+    "No requests through T3 in the last ",
+    `No requests through ${id.productName} in the last `,
+  ),
+  ...inFiles(
+    ["packages/client-runtime/src/state/inferencePresentation.ts"],
+    "`T3 sends up to ${config.maxConcurrency}`",
+    "`" + id.productName + " sends up to ${config.maxConcurrency}`",
+  ),
+  ...inFiles(
+    ["apps/mobile/src/features/pull-requests/pullRequestAgentTasks.ts"],
+    "using T3's pull request watch.",
+    `using ${id.productName}'s pull request watch.`,
+  ),
+  ...inFiles(
+    ["packages/provider-omp/src/settings.ts", "packages/provider-pi/src/settings.ts"],
+    'title: "T3 tools",',
+    `title: "${id.productName} tools",`,
+  ),
+  ...inFiles(
+    ["apps/server/src/project/ManagedProjectFolders.ts"],
+    "otherwise point T3CODE_HOME (or --base-dir) at a folder outside it.",
+    `otherwise point ${id.homeEnv} (or --base-dir) at a folder outside it.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/preview/PreviewBrowser.ts"],
+    "`T3 could not install its headless browser: ${this.detail} Try again.`",
+    "`" + id.productName + " could not install its headless browser: ${this.detail} Try again.`",
+  ),
+  ...inFiles(
+    ["apps/server/src/preview/PreviewBrowser.ts"],
+    "`T3 is installing its headless browser (${progress}). Try again in a minute.`",
+    "`" +
+      id.productName +
+      " is installing its headless browser (${progress}). Try again in a minute.`",
+  ),
+  ...inFiles(
+    ["apps/server/src/preview/PreviewBrowser.ts"],
+    "`T3's headless browser is not available on ${this.platform}-${this.arch}:",
+    "`" + id.productName + "'s headless browser is not available on ${this.platform}-${this.arch}:",
+  ),
+  ...inFiles(
+    ["apps/server/src/preview/PreviewBrowser.ts"],
+    "Check free disk space in T3's home directory.",
+    `Check free disk space in ${id.productName}'s home directory.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/preview/PreviewBrowser.ts"],
+    "Could not save the browser in T3's home directory.",
+    `Could not save the browser in ${id.productName}'s home directory.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/browser.ts"],
+    'Command.withDescription("Manage T3\'s headless browser on this host."),',
+    `Command.withDescription("Manage ${id.productName}'s headless browser on this host."),`,
+  ),
+  ...inFiles(
+    ["apps/server/src/inference/InferenceGateway.ts"],
+    '"T3\'s gateway does not forward this route."',
+    `"${id.productName}'s gateway does not forward this route."`,
+  ),
+  ...inFiles(
+    ["apps/server/src/environment/ServerEnvironmentLabel.ts"],
+    '?? "T3 environment"',
+    `?? "${id.productName} environment"`,
+  ),
+  ...inFiles(
+    ["apps/server/src/provider/CodexManagedRuntime.ts"],
+    "Restart T3 and retry.",
+    `Restart ${id.productName} and retry.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/provider/AcpRegistrySessions.ts"],
+    "Could not create a T3 thread for the ACP session.",
+    `Could not create a ${id.productName} thread for the ACP session.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/provider/antigravityAuthSupport.ts"],
+    "The T3 runtime path cannot be used to suppress Antigravity browser launches.",
+    `The ${id.productName} runtime path cannot be used to suppress Antigravity browser launches.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/ws.ts"],
+    "Delete the imported T3 thread before deleting its native ACP session.",
+    `Delete the imported ${id.productName} thread before deleting its native ACP session.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/provider/CodexAuthCallbackPage.ts"],
+    '<div class="brand"><strong>T3</strong> Code</div>',
+    `<div class="brand"><strong>${firstWord(id.productName)}</strong> ${id.productName.slice(firstWord(id.productName).length + 1)}</div>`,
+  ),
+  // The fork never links T3 Connect (bd/specs/relay-and-mobile.md, 1.4): without a relay, this
+  // line is what the server log shows on every start, and it names a feature BD Code does not have.
+  ...inFiles(
+    ["apps/server/src/relay/AgentAwarenessRelay.ts"],
+    '"agent activity publishing standby; waiting for T3 Connect link reconciliation"',
+    '"agent activity publishing to a relay is standby: no relay is configured. Phone notifications do not depend on it"',
+  ),
+  ...inFiles(
+    ["apps/server/src/relay/AgentAwarenessRelay.ts"],
+    '"agent activity publishing disabled by T3 Connect configuration"',
+    '"agent activity publishing to the relay is off in its configuration"',
+  ),
+  ...inFiles(
+    ["apps/server/src/binCli.ts"],
+    '"T3 Connect commands are unavailable: this build is missing T3 Connect public configuration."',
+    '"The connect commands are unavailable: BD Code has no T3 Connect. Reach this environment from other devices through its routes under Settings → Sharing & access, or through a relay of your own."',
+  ),
+  // `bdcode up` ships; its help used to offer a tunnel BD Code does not have.
+  ...inFiles(
+    ["apps/server/src/cli/up.ts"],
+    '"Allow access through T3 Connect with your T3 account. Turn off with --no-connect.",',
+    '"BD Code has no T3 Connect, so this flag only reports that. Other devices reach this machine over your network; see Settings → Sharing & access.",',
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/up.ts"],
+    "a new machine gets T3 Connect. A restart stops running agent turns.",
+    "a new machine gets local network access. A restart stops running agent turns.",
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/up.ts"],
+    '    { command: "bdcode up --connect", description: "Turn on T3 Connect. Keep other settings." },\n',
+    "",
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/up.ts"],
+    '"on · your T3 account"',
+    '"on · your T3 Connect account"',
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/up.ts"],
+    '"T3 Connect is unavailable in this build.",',
+    '"BD Code has no T3 Connect. Other devices reach this machine over your network; see Settings → Sharing & access.",',
+  ),
+  ...inFiles(
+    ["apps/server/src/binCli.ts"],
+    'Command.withDescription("T3 Connect is unavailable in builds without public configuration."),',
+    'Command.withDescription("Unavailable: BD Code has no T3 Connect."),',
+  ),
+  ...inFiles(
+    ["packages/contracts/src/guestShare.ts"],
+    'connect_unavailable: "Guest links need a running T3 Connect tunnel.",',
+    'connect_unavailable: "Guest links need this environment to have a relay address, and it has none.",',
+  ),
+  ...inFiles(
+    ["packages/contracts/src/t3ProjectFile.ts"],
+    'title: "T3 project file",',
+    `title: "${id.productName} project file",`,
+  ),
+  ...inFiles(
+    ["packages/contracts/src/t3ProjectFile.ts"],
+    '"When true, T3 stops this action\'s terminal and child processes when its thread settles.",',
+    `"When true, ${id.productName} stops this action's terminal and child processes when its thread settles.",`,
+  ),
 ];
 
 /**
@@ -2185,6 +2353,133 @@ const GENERATED: readonly Generated[] = [
 ];
 
 /** Token replacements limited to files where every occurrence is identity. */
+/** Files whose every "T3 home" is the data folder a person reads about, catalogs included. */
+const T3_HOME_FILES = [
+  "apps/web/src/components/settings/LabsSettingsPanel.tsx",
+  "apps/web/src/components/settings/StorageSettings.tsx",
+  "apps/server/src/serverOwnership.ts",
+  "apps/server/src/serviceLauncher.ts",
+  "apps/server/src/cli/service.ts",
+  "apps/server/src/cli/uninstall.ts",
+  "apps/server/src/cli/up.ts",
+  "apps/server/src/cli/policy.ts",
+  "apps/server/src/workflows/Workflows.ts",
+  "apps/server/src/project/ManagedProjectFolders.ts",
+  "apps/server/src/serviceLauncher.test.ts",
+  "apps/server/src/serverRuntimeState.test.ts",
+  "apps/server/src/cli/uninstall.test.ts",
+  "apps/desktop/src/app/DesktopApp.ts",
+  "apps/desktop/src/backend/DesktopBackendPool.ts",
+  "apps/desktop/src/backend/DesktopHomeOwner.ts",
+  "apps/web/src/i18n/translations/",
+  "apps/desktop/src/i18n/translations/",
+];
+
+/**
+ * Each locale's own words for the renamed strings, by catalog file: the phrases a translation used
+ * for upstream's name where the English changed, so a merge that brings upstream's catalogs back
+ * carries the fix again. Scoped to one file, where each phrase occurs once.
+ */
+const T3_TRANSLATIONS: Record<string, ReadonlyArray<readonly [string, string]>> = {
+  "apps/web/src/i18n/translations/de.json": [
+    ["T3-Home", `${id.productName}-Home`],
+    ["T3-Server", `${id.productName}-Server`],
+    ["als T3-Threads", `als ${id.productName}-Threads`],
+    ["T3 Desktop für", `${id.productName} Desktop für`],
+    ["T3-Prozess", `${id.productName}-Prozess`],
+    ["Systembedarf von T3", `Systembedarf von ${id.productName}`],
+    ["bekannte T3-Vorgänge", `bekannte ${id.productName}-Vorgänge`],
+  ],
+  "apps/web/src/i18n/translations/es.json": [
+    ["carpeta de inicio de T3", `carpeta de inicio de ${id.productName}`],
+    ["directorio T3 de este servidor", `directorio ${id.productName} de este servidor`],
+    ["servidor de T3", `servidor de ${id.productName}`],
+    ["como hilos de T3.", `como hilos de ${id.productName}.`],
+    ["Usa T3 para escritorio", `Usa ${id.productName} para escritorio`],
+    ["Proceso de T3", `Proceso de ${id.productName}`],
+    ["Huella del sistema de T3", `Huella del sistema de ${id.productName}`],
+    ["operaciones conocidas de T3", `operaciones conocidas de ${id.productName}`],
+  ],
+  "apps/web/src/i18n/translations/fr.json": [
+    ["répertoire T3 de ce serveur", `répertoire ${id.productName} de ce serveur`],
+    ["serveur T3", `serveur ${id.productName}`],
+    ["sous forme de fils T3.", `sous forme de fils ${id.productName}.`],
+    ["Utilisez T3 desktop pour", `Utilisez l'application ${id.productName} pour`],
+    ["Processus T3", `Processus ${id.productName}`],
+    ["Empreinte système de T3", `Empreinte système de ${id.productName}`],
+    ["opérations T3 connues", `opérations ${id.productName} connues`],
+  ],
+  "apps/web/src/i18n/translations/ja.json": [
+    ["T3 ホーム", `${id.productName} ホーム`],
+    ["T3 サーバー", `${id.productName} サーバー`],
+    ["T3 のスレッドとして", `${id.productName} のスレッドとして`],
+    ["T3 デスクトップを", `${id.productName} デスクトップを`],
+    ["T3 プロセス", `${id.productName} プロセス`],
+    ["T3 のシステム使用量", `${id.productName} のシステム使用量`],
+    ["既知の T3 の操作", `既知の ${id.productName} の操作`],
+  ],
+  "apps/web/src/i18n/translations/ko.json": [
+    ["T3 홈", `${id.productName} 홈`],
+    ["T3 서버", `${id.productName} 서버`],
+    ["T3 스레드로", `${id.productName} 스레드로`],
+    ["T3 데스크톱을", `${id.productName} 데스크톱을`],
+    ["T3 프로세스", `${id.productName} 프로세스`],
+    ["T3 시스템 사용량", `${id.productName} 시스템 사용량`],
+    ["알려진 T3 작업", `알려진 ${id.productName} 작업`],
+  ],
+  "apps/web/src/i18n/translations/pt-BR.json": [
+    ["servidor T3", `servidor ${id.productName}`],
+    ["pasta T3 deste servidor", `pasta ${id.productName} deste servidor`],
+    ["como threads do T3.", `como threads do ${id.productName}.`],
+    ["o T3 para desktop", `o ${id.productName} para desktop`],
+    ["Processo do T3", `Processo do ${id.productName}`],
+    ["Consumo do sistema T3", `Consumo do sistema ${id.productName}`],
+    ["operações conhecidas do T3", `operações conhecidas do ${id.productName}`],
+  ],
+  "apps/web/src/i18n/translations/ru.json": [
+    ["домашней папке T3", `домашней папке ${id.productName}`],
+    ["домашнюю папку T3", `домашнюю папку ${id.productName}`],
+    ["домашней папки T3", `домашней папки ${id.productName}`],
+    ["сервера T3", `сервера ${id.productName}`],
+    ["как треды T3.", `как треды ${id.productName}.`],
+    ["десктопный T3 для", `десктопное приложение ${id.productName} для`],
+    ["Процесс T3", `Процесс ${id.productName}`],
+    ["Ресурсы системы T3", `Ресурсы системы ${id.productName}`],
+    ["операции T3,", `операции ${id.productName},`],
+  ],
+  "apps/web/src/i18n/translations/sv.json": [
+    ["T3-hemmappen", `${id.productName}-hemmappen`],
+    ["T3-hemkatalog", `${id.productName}-hemkatalog`],
+    ["T3-servern", `${id.productName}-servern`],
+    ["som T3-trådar.", `som ${id.productName}-trådar.`],
+    ["T3-skrivbordsappen", `${id.productName}-skrivbordsappen`],
+    ["T3-process", `${id.productName}-process`],
+    ["T3:s systemavtryck", `${id.productName}s systemavtryck`],
+    ["kända T3-åtgärder", `kända ${id.productName}-åtgärder`],
+  ],
+  "apps/web/src/i18n/translations/zh.json": [
+    ["T3 主目录", `${id.productName} 主目录`],
+    ["T3 服务器", `${id.productName} 服务器`],
+    ["导入 T3 会话并继续", `导入 ${id.productName} 会话并继续`],
+    ["T3 桌面版", `${id.productName} 桌面版`],
+    ["T3 进程", `${id.productName} 进程`],
+    ["T3 系统资源占用", `${id.productName} 系统资源占用`],
+    ["已知的 T3 操作", `已知的 ${id.productName} 操作`],
+  ],
+  "apps/desktop/src/i18n/translations/de.json": [["T3-Home", `${id.productName}-Home`]],
+  "apps/desktop/src/i18n/translations/es.json": [
+    ["Este directorio de T3", `Este directorio de ${id.productName}`],
+  ],
+  "apps/desktop/src/i18n/translations/fr.json": [["Ce home T3", `Ce home ${id.productName}`]],
+  "apps/desktop/src/i18n/translations/ja.json": [["T3 ホーム", `${id.productName} ホーム`]],
+  "apps/desktop/src/i18n/translations/ko.json": [["T3 홈", `${id.productName} 홈`]],
+  "apps/desktop/src/i18n/translations/ru.json": [
+    ["Этот домашний каталог T3", `Этот домашний каталог ${id.productName}`],
+  ],
+  "apps/desktop/src/i18n/translations/sv.json": [["T3-hemkatalog", `${id.productName}-hemkatalog`]],
+  "apps/desktop/src/i18n/translations/zh.json": [["T3 主目录", `${id.productName} 主目录`]],
+};
+
 const SWEEPS: Sweep[] = [
   // The desktop app's first-launch command setup names the launcher in its messages, logs and
   // lookups; `@t3tools` imports are the only other `t3` in the file.
@@ -2343,6 +2638,149 @@ const SWEEPS: Sweep[] = [
     ],
     from: "t3code-dev",
     to: id.devUrlScheme,
+  },
+
+  // Upstream's bare name in copy a person reads, where one phrase covers every place it appears.
+  // The catalogs are in scope too: a swept English entry is what lets the catalog step carry each
+  // locale's translation to its new key, and a locale that kept the English words follows along.
+  ...([["T3 home", `${id.productName} home`]] as const).map(([from, to]): Sweep => ({
+    scope: T3_HOME_FILES,
+    from,
+    to,
+  })),
+  ...(
+    [
+      ["T3 server", `${id.productName} server`],
+      ["T3 Server", `${id.productName} Server`],
+    ] as const
+  ).map(([from, to]): Sweep => ({
+    scope: [
+      "apps/web/src/components/settings/DiagnosticsSettings.tsx",
+      "apps/web/src/connection/platform.ts",
+      "apps/web/src/components/settings/SavedEnvironmentRows.tsx",
+      "apps/server/src/process/processLauncherWorker.ts",
+      "apps/server/src/cloud/ConnectReachability.ts",
+      "apps/server/src/device/DeviceToolchain.ts",
+      "apps/server/src/diagnostics/ProcessDiagnostics.ts",
+      "apps/server/src/preview/PreviewBrowser.ts",
+      "apps/server/src/cli/browser.ts",
+      "apps/server/src/preview/PreviewBrowserHost.ts",
+      "apps/server/src/preview/PreviewBrowserHost.test.ts",
+      "apps/server/src/device/DeviceService.test.ts",
+      "packages/contracts/src/device.ts",
+      "packages/provider-muse/src/server/status.ts",
+      "packages/provider-muse/src/server/textGeneration.ts",
+      "packages/provider-muse/src/server/textGeneration.test.ts",
+      "packages/ssh/src/tunnel.ts",
+      "packages/ssh/src/tunnel.test.ts",
+      "apps/web/src/i18n/translations/",
+    ],
+    from,
+    to,
+  })),
+  // Web copy that names the product in a translated string: the source and every catalog, so the
+  // key follows the new English and each locale's own words follow too (see T3_TRANSLATIONS).
+  ...(
+    [
+      [
+        "T3 process",
+        `${id.productName} process`,
+        "apps/web/src/components/settings/ResourceMonitorDiagnostics.tsx",
+      ],
+      [
+        "T3 system footprint",
+        `${id.productName} system footprint`,
+        "apps/web/src/components/settings/ResourceMonitorDiagnostics.tsx",
+      ],
+      [
+        "known T3 operations",
+        `known ${id.productName} operations`,
+        "apps/web/src/components/settings/ResourceMonitorDiagnostics.tsx",
+      ],
+      [
+        "Use T3 desktop for automatic return",
+        `Use the ${id.productName} desktop app for automatic return`,
+        "apps/web/src/components/settings/CodexSetupSection.tsx",
+      ],
+      [
+        "Resume agent-owned conversations as T3 threads.",
+        `Resume agent-owned conversations as ${id.productName} threads.`,
+        "apps/web/src/components/settings/AcpSessionManagementSection.tsx",
+      ],
+    ] as const
+  ).map(([from, to, file]): Sweep => ({
+    scope: [file, "apps/web/src/i18n/translations/"],
+    from,
+    to,
+  })),
+  {
+    scope: ["apps/web/src/i18n/translations/"],
+    from: "Measured by T3's gateway",
+    to: `Measured by ${id.productName}'s gateway`,
+  },
+  // How each locale said the old name inside the strings above. One phrase, one meaning.
+  ...Object.entries(T3_TRANSLATIONS).flatMap(([file, pairs]): Sweep[] =>
+    pairs.map(([from, to]): Sweep => ({ scope: [file], from, to })),
+  ),
+  // The way out of a shared data folder names BD Code's own variable, as the user docs do.
+  {
+    scope: ["apps/desktop/src/backend/DesktopHomeOwner.ts", "apps/desktop/src/i18n/translations/"],
+    from: "set a separate T3CODE_HOME and pair",
+    to: `set a separate ${id.homeEnv} and pair`,
+  },
+  {
+    scope: [
+      "apps/server/src/cli/browser.ts",
+      "apps/server/src/cli/browser.test.ts",
+      "apps/server/src/preview/PreviewBrowserHost.ts",
+      "apps/server/src/preview/ServerBrowser.ts",
+    ],
+    from: "T3's browser",
+    to: `${id.productName}'s browser`,
+  },
+  {
+    scope: ["apps/server/src/device/SimlockDeviceHost.ts"],
+    from: "an answer T3 could not read",
+    to: `an answer ${id.productName} could not read`,
+  },
+  {
+    scope: ["packages/provider-acp/src/server/adapter.ts"],
+    from: "The active T3 runtime policy",
+    to: `The active ${id.productName} runtime policy`,
+  },
+  {
+    scope: ["packages/provider-pi/src/server/adapter.ts"],
+    from: "outside an active T3 turn",
+    to: `outside an active ${id.productName} turn`,
+  },
+  {
+    scope: [
+      "apps/server/src/provider/codexGateway.ts",
+      "packages/provider-opencode/src/server/gateway.ts",
+    ],
+    from: " (T3)`",
+    to: ` (${id.productName})\``,
+  },
+  {
+    scope: [
+      "apps/server/src/provider/codexGateway.test.ts",
+      "packages/provider-opencode/src/server/gateway.test.ts",
+    ],
+    from: '(T3)"',
+    to: `(${id.productName})"`,
+  },
+  {
+    scope: ["apps/server/src/preview/PreviewBrowser.test.ts"],
+    from: "T3 could not install its headless browser",
+    to: `${id.productName} could not install its headless browser`,
+  },
+  {
+    scope: [
+      "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+      "packages/provider-core/src/server/failure.ts",
+    ],
+    from: "T3 could not confirm",
+    to: `${id.productName} could not confirm`,
   },
 ];
 
