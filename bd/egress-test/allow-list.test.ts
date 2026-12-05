@@ -7,6 +7,7 @@ import {
   SETTING_LABELS,
   SETTING_NAMES,
   allowedHosts,
+  userActionEntries,
   settingLabel,
   settingsOn,
   userConfiguredEntries,
@@ -62,6 +63,28 @@ const userConfiguredRows = (): ReadonlyArray<{
     .map((line) => {
       const [request, trigger, setting] = cells(line);
       return { request: request ?? "", trigger: trigger ?? "", setting: setting ?? "" };
+    });
+};
+
+/** The rows of the table under "Requests a person starts": request, trigger. */
+const userActionRows = (): ReadonlyArray<{ request: string; trigger: string }> => {
+  const section = privacy
+    .split(/^## /m)
+    .find((part) => part.startsWith("Requests a person starts"));
+  assert.isDefined(section, "PRIVACY.md has no section for the requests a person starts");
+  const cells = (line: string) =>
+    line
+      .trim()
+      .slice(1, -1)
+      .split("|")
+      .map((cell) => cell.trim().replaceAll("`", ""));
+  return section
+    .split("\n")
+    .filter((line) => line.trim().startsWith("|"))
+    .slice(2)
+    .map((line) => {
+      const [request, trigger] = cells(line);
+      return { request: request ?? "", trigger: trigger ?? "" };
     });
 };
 
@@ -137,6 +160,29 @@ describe("allow-list and PRIVACY.md", () => {
       for (const setting of EVERY_STATE)
         assert.notInclude([...allowedHosts(allowList, setting)], entry.setting);
       assert.notProperty(entry, "host");
+    }
+  });
+
+  it("every request a person starts has a PRIVACY.md row naming its host and trigger, and every row an entry", () => {
+    const entries = userActionEntries(allowList);
+    assert.isAbove(entries.length, 0);
+    const rows = userActionRows();
+    assert.strictEqual(rows.length, entries.length);
+    for (const entry of entries) {
+      const row = rows.find((candidate) => candidate.trigger === entry.trigger);
+      assert.isDefined(
+        row,
+        `PRIVACY.md has no row under "Requests a person starts" for ${entry.purpose}`,
+      );
+      assert.include(row?.request ?? "", entry.host);
+    }
+  });
+
+  it("a request a person starts is allowed in no session run", () => {
+    for (const entry of userActionEntries(allowList)) {
+      for (const setting of EVERY_STATE)
+        assert.notInclude([...allowedHosts(allowList, setting)], entry.host);
+      assert.notProperty(entry, "setting");
     }
   });
 

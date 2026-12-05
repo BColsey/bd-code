@@ -1991,6 +1991,18 @@ const SWEEPS: Sweep[] = [
     from,
     to,
   })),
+  // Triage looks at BD Code's own repository, never another project's (bd/specs/privacy-closeout.md,
+  // item 2): the source the server clones, the playbook the agent fetches, the issues it searches
+  // and the tracker it files into. The playbook and its embedded copy must stay byte-identical.
+  {
+    scope: [
+      "apps/server/src/triage/",
+      ".github/triage/",
+      "apps/server/src/triage/TriageService.ts",
+    ],
+    from: "pingdotgg/t3code",
+    to: id.repository,
+  },
   // Device tooling launches the development build and opens its links.
   {
     scope: [

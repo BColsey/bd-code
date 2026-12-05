@@ -13,6 +13,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { BD_IDENTITY } from "../../../../bd/rebrand/identity.ts";
 import * as TriageService from "./TriageService.ts";
 import { pickSourceRef } from "./TriageService.ts";
 
@@ -59,6 +60,7 @@ const makeTriage = (
   Effect.gen(function* () {
     const git = yield* GitVcsDriver.GitVcsDriver;
     const commands: string[] = [];
+    const argLines: string[] = [];
     const triage = yield* Layer.build(TriageService.layer).pipe(
       Effect.map(Context.get(TriageService.TriageService)),
       Effect.provideService(GitVcsDriver.GitVcsDriver, {
@@ -66,6 +68,7 @@ const makeTriage = (
         execute: (input) => {
           const command = input.args[0] ?? "";
           commands.push(command);
+          argLines.push(input.args.join(" "));
           return answer(command).pipe(
             Effect.map((stdout) => ({
               exitCode: ChildProcessSpawner.ExitCode(0),
@@ -78,8 +81,29 @@ const makeTriage = (
         },
       }),
     );
-    return { triage, commands };
+    return { triage, commands, argLines };
   });
+
+it.effect("every git command names BD Code's own repository, never another project's", () =>
+  Effect.gen(function* () {
+    const { triage, argLines } = yield* makeTriage();
+    yield* triage.prepare({ client: {} });
+    assert.isNotEmpty(argLines);
+    const own = `https://github.com/${BD_IDENTITY.repository}`;
+    for (const line of argLines) {
+      assert.notInclude(line, "pingdotgg");
+      if (line.includes("github.com")) assert.include(line, own);
+    }
+    assert.include(
+      argLines.find((line) => line.startsWith("ls-remote")) ?? "",
+      `https://github.com/${BD_IDENTITY.repository}`,
+    );
+    assert.include(
+      argLines.find((line) => line.startsWith("remote")) ?? "",
+      `https://github.com/${BD_IDENTITY.repository}`,
+    );
+  }).pipe(Effect.provide(TestLayer)),
+);
 
 const readContext = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;

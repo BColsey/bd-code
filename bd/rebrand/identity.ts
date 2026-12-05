@@ -29,7 +29,12 @@ export const BD_IDENTITY = {
   previewUrlScheme: "bdcode-preview",
   mobileSlug: "bd-code",
 
-  /** Decided by the owner on 2026-11-28. Until it publishes releases, downloads fail. */
+  /**
+   * Decided by the owner on 2026-11-28: the `owner/name` of BD Code's own GitHub repository, which
+   * holds its source, its issues and its releases. Nothing in the product names another project's.
+   */
+  repository: "BColsey/bd-code",
+  /** The same repository's releases. Until it publishes releases, downloads fail. */
   releasesRepository: "BColsey/bd-code",
 
   gitIdentity: {

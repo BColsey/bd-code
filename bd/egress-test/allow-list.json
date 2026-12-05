@@ -47,7 +47,7 @@
     {
       "setting": "traceExportReceiver",
       "purpose": "OpenTelemetry (OTLP/HTTP) traces receiver the user entered in Settings",
-      "trigger": "Trace export is on: a receiver address is saved under Settings \u2192 Diagnostics. Clear it to stop; nothing is sent while it is empty",
+      "trigger": "Trace export is on: a receiver address is saved under Settings → Diagnostics. Clear it to stop; nothing is sent while it is empty",
       "source": "packages/bd-otel/src/TraceExport.ts"
     },
     {
@@ -55,6 +55,20 @@
       "purpose": "The relay the user runs, to which the machine's tunnel unit keeps one SSH connection",
       "trigger": "A relay tunnel unit is installed and running on the machine (bdcode-relay-<name>.service; see Your own relay). Stop the unit to stop; nothing is sent while it is stopped",
       "source": "bd/relay/render.ts"
+    }
+  ],
+  "userActions": [
+    {
+      "host": "github.com",
+      "purpose": "BD Code's own repository (BColsey/bd-code): the source a triage session clones for its version, and the playbook and issues the triage agent reads",
+      "trigger": "A person starts a triage session (bdcode triage, or Triage an issue in a client): the server clones BD Code's source at its version; the agent then fetches the playbook, searches issues in BD Code's repository, with the problem's search terms, and files one only after the user approves the text",
+      "source": "apps/server/src/triage/TriageService.ts"
+    },
+    {
+      "host": "github.com",
+      "purpose": "BD Code's own release archive and SHA256SUMS, for the npm launcher and the install scripts",
+      "trigger": "A person runs npx t3 or npm i -g t3 (the npm launcher installs the version its package names), or scripts/install.sh or install.ps1; T3CODE_RELEASE_BASE_URL selects a mirror",
+      "source": "scripts/npm-launcher/t3.mjs"
     }
   ]
 }

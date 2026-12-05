@@ -56,11 +56,16 @@ an agent tool. The desktop app carries no update feed, `bdcode update` only expl
 service install` uses the release already on disk, and the SSH runner installs only the archive
 the desktop app uploads. The guard script holds each of these.
 
-The two ways a **person** installs BD Code do make a request, by hand, outside the app:
+## Requests a person starts
 
-| Request                                                                                 | Trigger                                                                                                                              | Setting                                                                   |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `github.com`, for the release archive and `SHA256SUMS` under `BColsey/bd-code/releases` | Running `npx t3` or `npm i -g t3` (the npm launcher installs the version its package names), or `scripts/install.sh` / `install.ps1` | None; it is your install step. `T3CODE_RELEASE_BASE_URL` selects a mirror |
+These happen only because a person started them by hand. None is in the scripted session, and
+`bd/egress-test/allow-list.json` lists them under `userActions`, allowed in no run; a test compares
+this table with that list in both directions.
+
+| Request                                                                                                    | Trigger                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `github.com`: BD Code's own release archive and `SHA256SUMS`, for the npm launcher and the install scripts | A person runs `npx t3` or `npm i -g t3` (the npm launcher installs the version its package names), or `scripts/install.sh` or `install.ps1`; `T3CODE_RELEASE_BASE_URL` selects a mirror                                                                                                                   |
+| `github.com`: BD Code's own repository, its source, playbook and issues, for triage                        | A person starts a triage session (`bdcode triage`, or Triage an issue in a client): the server clones BD Code's source at its version; the agent then fetches the playbook, searches issues in BD Code's repository, with the problem's search terms, and files one only after the user approves the text |
 
 ## The rest
 

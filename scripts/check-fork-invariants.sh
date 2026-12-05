@@ -244,6 +244,14 @@ if git grep -qF 'security@t3.codes' -- SECURITY.md .github/SECURITY.md; then
   echo "SECURITY.md sends reports to T3 Code's team; BD Code's policy is .github/SECURITY.md"; bad=1
 fi
 
+# Triage looks at BD Code's own repository, never another project's (bd/specs/privacy-closeout.md,
+# item 2): the source the server clones, the playbook the agent fetches, the issues it searches
+# and the tracker it files into. The playbook and its embedded copy stay byte-identical.
+# Tests that forbid the name write it in their own assertion, so they are not matched.
+if git grep -n 'pingdotgg' -- apps/server/src/triage .github/triage ':!*.test.ts'; then
+  echo "Triage names another project's repository; it is BD Code's own (identity.repository):"; bad=1
+fi
+
 # BD Code has no hosted app (bd/specs/relay-and-mobile.md, J1). Links name the environment's own
 # address or no host, so upstream's must not come back where links are built, and the constant that
 # carried its default must not come back anywhere.

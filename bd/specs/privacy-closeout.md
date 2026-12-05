@@ -6,8 +6,10 @@ that closes milestone 1 on `bd/release-1`.
 
 ## Status
 
-- [ ] 1. Self-update: every download path found, stubbed, tested and guarded (ADR-0009). Table below.
-- [ ] 2. `triage` reaches T3's repository: verify, fix, PRIVACY.md, allow-list.
+- [x] 1. Self-update: every download path found, stubbed, tested and guarded (ADR-0009), commit
+      `7afae82d93`. Table in ADR-0009 and in the task report.
+- [x] 2. `triage` names BD Code's own repository (identity `repository`, through the rename tool's
+      sweep); PRIVACY.md's "Requests a person starts" and `allow-list.json`'s `userActions` agree.
 - [ ] 3. Install hints point at T3: fix through the rename tool.
 - [ ] 4. SSH runner installs under `~/.t3`: fix through the rename tool, with tests.
 - [ ] 5. `X-Forwarded-Host` honoured regardless of proxy trust: fix, with attack tests.
@@ -15,4 +17,4 @@ that closes milestone 1 on `bd/release-1`.
 - [ ] 7. Done-when evidence: egress session, PRIVACY.md, guard coverage, boxes ticked.
 - [ ] 8. Provider update checks: confirm the code and PRIVACY.md agree.
 
-Next: item 1.
+Next: item 3, the install hints.

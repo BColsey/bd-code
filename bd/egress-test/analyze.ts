@@ -61,14 +61,27 @@ export const UserConfiguredEntry = Schema.Struct({
 });
 export type UserConfiguredEntry = typeof UserConfiguredEntry.Type;
 
+/** A request a person starts by hand, outside the scripted session; its host is allowed in no run. */
+export const UserActionEntry = Schema.Struct({
+  host: Schema.String,
+  purpose: Schema.String,
+  trigger: Schema.String,
+  source: Schema.String,
+});
+export type UserActionEntry = typeof UserActionEntry.Type;
+
 export const AllowList = Schema.Struct({
   entries: Schema.Array(AllowListEntry),
   userConfigured: Schema.optionalKey(Schema.Array(UserConfiguredEntry)),
+  userActions: Schema.optionalKey(Schema.Array(UserActionEntry)),
 });
 export type AllowList = typeof AllowList.Type;
 /** The user-configured requests, as a list even when the file has none. */
 export const userConfiguredEntries = (allowList: AllowList): ReadonlyArray<UserConfiguredEntry> =>
   allowList.userConfigured ?? [];
+/** The requests a person starts by hand, as a list even when the file has none. */
+export const userActionEntries = (allowList: AllowList): ReadonlyArray<UserActionEntry> =>
+  allowList.userActions ?? [];
 
 /** The hosts a run allows besides loopback: the entries whose setting is on, and the ungated ones. */
 export const allowedHosts = (allowList: AllowList, setting: Setting): ReadonlySet<string> => {
