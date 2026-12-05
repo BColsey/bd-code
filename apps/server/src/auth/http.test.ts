@@ -26,6 +26,7 @@ import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import { makeDpopKey } from "./dpop.testkit.ts";
 import * as ServerSecretStore from "./ServerSecretStore.ts";
+import { inProcessWebHandler } from "./serverRequest.testkit.ts";
 import * as AuthHttp from "./http.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 
@@ -91,8 +92,12 @@ it.effect("sets the selected browser session cookies through the HTTP route", ()
       Effect.sync(
         () =>
           [
-            HttpRouter.toWebHandler(layerRoutes, { disableLogger: true }),
-            HttpRouter.toWebHandler(layerRoutes, { disableLogger: true }),
+            inProcessWebHandler(
+              HttpRouter.toWebHandler(layerRoutes, { disableLogger: true }),
+            ),
+            inProcessWebHandler(
+              HttpRouter.toWebHandler(layerRoutes, { disableLogger: true }),
+            ),
           ] as const,
       ),
       ([environmentA, environmentB]) =>

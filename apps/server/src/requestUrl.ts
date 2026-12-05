@@ -14,6 +14,7 @@ export const requestUrl = (request: HttpServerRequest.HttpServerRequest): Option
     isForwardedHttps({
       remoteAddress: Option.getOrUndefined(request.remoteAddress),
       headers: request.headers,
+      source: request.source,
     }) && request.protocol !== "https"
       ? request.modify({ protocol: "https" })
       : request,

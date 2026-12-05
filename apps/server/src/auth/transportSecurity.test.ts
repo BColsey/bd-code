@@ -13,6 +13,7 @@ import {
 const request = (headers: Record<string, string>, remoteAddress?: string) => ({
   headers: Headers.fromInput(headers),
   remoteAddress: remoteAddress === undefined ? Option.none() : Option.some(remoteAddress),
+  source: {},
 });
 
 describe("classifyRequestTransport", () => {
@@ -95,6 +96,29 @@ describe("classifyRequestTransport", () => {
     expect(classifyRequestTransport(request({}, "192.168.1.20"))).toBe("lan-or-proxy");
     expect(classifyRequestTransport(request({}, "203.0.113.9"))).toBe("lan-or-proxy");
     expect(classifyRequestTransport(request({}))).toBe("lan-or-proxy");
+  });
+
+  // A socket closed before its address was read, or a listener without addresses, names no peer.
+  // That is not this machine, and nothing the request says about itself makes it one.
+  it("a request that names no peer is remote, whatever it claims, and Private transports only refuses it", () => {
+    const unknown = request({
+      "x-forwarded-for": "127.0.0.1",
+      "x-forwarded-proto": "https",
+      "cf-connecting-ip": "127.0.0.1",
+      "cf-ray": "8f1b",
+    });
+    expect(classifyRequestTransport(unknown)).toBe("lan-or-proxy");
+    expect(transportAllowedByPolicy(classifyRequestTransport(unknown), "private-e2ee-only")).toBe(
+      false,
+    );
+    expect(
+      transportPolicyRefusal(classifyRequestTransport(unknown), "private-e2ee-only")?.status,
+    ).toBe(403);
+    expect(
+      classifyRequestTransport(
+        request({ "x-forwarded-for": "100.72.10.4" }, "not-an-address"),
+      ),
+    ).toBe("lan-or-proxy");
   });
 
   it("private transports are loopback and Tailscale only", () => {
