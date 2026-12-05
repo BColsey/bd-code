@@ -170,8 +170,13 @@ export const makePreviewInstall = Effect.fn("cutoverTestKit.makePreviewInstall")
   return { home, userdata, database } satisfies PreviewInstall;
 });
 
-/** A stand-in for the installed `bdcode`: records its argv and does enough of each command. */
-const BDCODE_STUB = `#!/usr/bin/env node
+/**
+ * A stand-in for the installed `bdcode`: records its argv and does enough of each command; its
+ * shebang is this node, as the containment's PATH holds nothing else. With --inert (or
+ * BDCODE_INERT=1) it logs the mode's lines and writes a self-test ledger like the real server,
+ * unless a `serve-not-inert` marker beside it makes it ignore the mode.
+ */
+const BDCODE_STUB = `#!${process.execPath}
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
@@ -205,6 +210,17 @@ if (command === "serve") {
   const mode = existsSync(file("serve-exit")) ? "exit" : existsSync(file("serve-no-listen")) ? "no-listen" : "listen";
   process.on("SIGTERM", () => { record(["SIGTERM", process.pid]); process.exit(0); });
   if (mode === "exit") { console.error("stub serve exiting"); process.exit(3); }
+  const inert = (rest.includes("--inert") || process.env["BDCODE_INERT"] === "1") && !existsSync(file("serve-not-inert"));
+  if (inert) {
+    console.error("[stub] WARN: INERT MODE: this BD Code server recovers, resumes and starts nothing, starts no process, leaves loopback for nothing, writes nothing outside its home, and refuses requests that start work. Enabled by flag (stub).");
+    console.error("[stub] WARN: Inert mode: the legacy import, runtime recovery, delegated-task recovery, the effect worker and the agent awareness relay are not started.");
+    console.error("[stub] INFO: V2 orchestration recovery completed { skipped: 'inert' }");
+    const at = new Date().toISOString(), pid = process.pid;
+    const entry = (kind, target) => JSON.stringify({ at, pid, phase: "self-test", kind, target, stack: ["at selfTest (stub)"] });
+    mkdirSync(join(baseDir, "userdata", "logs"), { recursive: true });
+    writeFileSync(join(baseDir, "userdata", "logs", "inert-ledger.jsonl"),
+      [entry("process", "true"), entry("filesystem", "/tmp/bd-inert-selftest-x"), entry("network", "example.com:80")].join("\\n") + "\\n");
+  }
   const ready = () => {
     writeFileSync(join(baseDir, "userdata", "server-runtime.json"), JSON.stringify({
       version: 1, pid: process.pid, port, origin: \`http://127.0.0.1:\${port}\`, startedAt: new Date().toISOString(),

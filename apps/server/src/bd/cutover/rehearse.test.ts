@@ -117,6 +117,8 @@ describe("bdcode cutover rehearse", () => {
             "127.0.0.1",
           ]);
           assert.isTrue(served?.[5] === "--port" && Number(served[6]) > 0);
+          assert.strictEqual(served?.[7], "--inert");
+          assert.isTrue(exists(NodePath.join(scratch, "bd-inert-home")));
           const sigterm = calls.find((call) => call[0] === "SIGTERM");
           assert.isDefined(sigterm);
           assert.isFalse(isAlive(Number(sigterm?.[1])));
@@ -143,9 +145,56 @@ describe("bdcode cutover rehearse", () => {
           assert.include(printed, "the process this script spawned");
           assert.include(printed, "stopped.");
           assert.include(printed, "latest 61_PeerLinks");
+          assert.include(printed, "Secrets are copied (--with-secrets)");
+          assert.include(
+            printed,
+            "Also neutralised in the copy: 0 armed usage-limit recoveries disarmed",
+          );
+          assert.include(printed, "Left as they are: 0 runs in flight and 0 queued");
+          assert.include(printed, "Containment in force:");
+          assert.include(printed, "three ways on");
+          assert.include(
+            printed,
+            "Inert mode: guards proven at start by 3 refusals (1 process, 1 filesystem, 1 network)",
+          );
+          assert.include(printed, "Refused while the server ran: nothing.");
+          assert.include(printed, "Sentinel outside the scratch home:");
+          assert.include(printed, "Inert: yes.");
+          assert.include(printed, "their use was refused by the mode");
           assert.notInclude(printed, "WARNING");
         }).pipe(Effect.provide(testLayer(stubs, home))),
       ),
+  );
+
+  it.live("fails after the start when the server ran without the mode: no ledger, no proof", () =>
+    withFixture(({ home, install, stubs }) =>
+      Effect.gen(function* () {
+        // The stub ignores --inert: no ledger is written, so the rehearsal cannot prove anything.
+        NodeFS.writeFileSync(NodePath.join(stubs.dir, "serve-not-inert"), "");
+        const scratch = NodePath.join(home, "not-inert");
+        const exit = yield* Effect.exit(run(scratchArgs(stubs, install, scratch, ["--keep"])));
+        const failure = String(failureOf(exit));
+        assert.include(failure, "proving the rehearsal inert");
+        assert.include(failure, "did not run in the inert mode");
+        const sigterm = stubs.bdcodeCalls().find((call) => call[0] === "SIGTERM");
+        assert.isDefined(sigterm);
+        assert.isFalse(isAlive(Number(sigterm?.[1])));
+        assert.isFalse(exists(NodePath.join(scratch, "userdata", "logs", "inert-ledger.jsonl")));
+      }).pipe(Effect.provide(testLayer(stubs, home))),
+    ),
+  );
+
+  it.live("copies no secrets unless asked, and says so", () =>
+    withFixture(({ home, install, stubs }) =>
+      Effect.gen(function* () {
+        const scratch = NodePath.join(home, "no-secrets");
+        yield* run(scratchArgs(stubs, install, scratch, ["--keep"]));
+        const printed = yield* output;
+        assert.notInclude(printed, "Secrets are copied");
+        assert.include(printed, "not copied (no --with-secrets)");
+        assert.isFalse(exists(NodePath.join(scratch, "userdata", "secrets")));
+      }).pipe(Effect.provide(testLayer(stubs, home))),
+    ),
   );
 
   it.live("deletes the scratch home unless --keep, and only with its marker", () =>
