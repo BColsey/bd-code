@@ -12,6 +12,13 @@ export const INERT_FLAG = "inert";
 export const INERT_ENV = "BDCODE_INERT";
 export const INERT_MARKER = "bd-inert-home";
 
+/**
+ * Set by the cutover's release step on an inert server it starts and stops (`--runs interrupt`):
+ * when that server stops it writes what its own shutdown reconciliation writes, and no restart
+ * continuation, so nothing resumes on the first live start (bd/specs/rehearsal-isolation.md, section 5).
+ */
+export const INERT_INTERRUPT_ENV = "BDCODE_INERT_INTERRUPT";
+
 /** The ledger of refusals, under the server's logs folder. */
 export const LEDGER_FILE = "inert-ledger.jsonl";
 

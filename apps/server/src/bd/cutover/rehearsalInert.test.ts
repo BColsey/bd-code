@@ -263,8 +263,22 @@ describe("the cutover rehearsal against the real server", () => {
               const printed = yield* output;
 
               // The report proves the mode: guards proven, nothing refused, recovery skipped, no worker ran.
+              // The copy's settings carry a saved SSH device host (testKit), which an ordinary start
+              // probes with `ssh -G` while the device service is built; "nothing" proves that gate.
               assert.include(printed, "Inert: yes.");
               assert.include(printed, "Refused while the server ran: nothing.");
+              // The real import's record and the real server's log: fidelity before the start, each
+              // migration's time from the log's own timestamps, nothing changed after the start.
+              assert.include(printed, "Copy fidelity: exact.");
+              assert.match(
+                printed,
+                /Copy: [\d.]+ [KMG]?B in [\dms]+; the live -wal [\d.]+ [KMG]?B before, [\d.]+ [KMG]?B at its peak during the copy, [\d.]+ [KMG]?B after\./,
+              );
+              assert.match(
+                printed,
+                /Migrations' time: [\dms]+ for 60 migrations; slowest: \w+ [\dms]+, \w+ [\dms]+, \w+ [\dms]+\./,
+              );
+              assert.include(printed, "every counted table as it was.");
               assert.match(printed, /Inert mode: guards proven at start by \d+ refusals/);
               assert.include(printed, "Sentinel outside the scratch home:");
               assert.include(printed, "3 disabled (task-briefing, task-digest, task-webhook)");
@@ -304,6 +318,15 @@ describe("the cutover rehearsal against the real server", () => {
               const kinds = new Set(ledger.map((entry) => entry.kind));
               assert.includeDeepMembers([...kinds], ["process", "filesystem", "network"]);
               assert.isTrue(ledger.every((entry) => entry.phase === "self-test"));
+              assert.isFalse(ledger.some((entry) => entry.target.startsWith("ssh")));
+              const copiedSettings = JSON.parse(
+                NodeFS.readFileSync(NodePath.join(scratch, "userdata", "settings.json"), "utf8"),
+              ) as { deviceHosts: ReadonlyArray<{ id: string }> };
+              assert.deepStrictEqual(
+                copiedSettings.deviceHosts.map((host) => host.id),
+                ["lab"],
+                "the copy carries the saved SSH host the gate held",
+              );
               const log = NodeFS.readFileSync(
                 NodePath.join(scratch, "rehearse-server.log"),
                 "utf8",
@@ -607,6 +630,105 @@ describe("the cutover rehearsal against a copy of an install lost mid-work", () 
                 "running",
                 "and its run is in flight on the agent",
               );
+            }),
+          ),
+        ),
+      ).pipe(Effect.provide(testLayer)),
+  );
+});
+
+describe("an inert server the cutover's release step starts with BDCODE_INERT_INTERRUPT", () => {
+  it.live(
+    "writes what its own shutdown reconciliation writes when it stops, and no continuation: the runs are held, nothing starts",
+    () =>
+      Effect.scoped(
+        withLiveFixture().pipe(
+          Effect.flatMap(({ root, live }) =>
+            Effect.gen(function* () {
+              const copyAgentLog = NodePath.join(root, "copy-agent.calls");
+              const fired = yield* Effect.promise(() => firedSignal());
+              yield* Effect.addFinalizer(() => Effect.sync(() => fired.close()));
+              pointAgentAtFreshLog(live, copyAgentLog, fired);
+              const scratch = NodePath.join(root, "interrupted-copy");
+              const imported = yield* runProcess({
+                command: live.realCli,
+                args: ["import", "--from", live.install.home, "--base-dir", scratch],
+              });
+              assert.strictEqual(imported.code, 0, imported.stderr);
+              const port = yield* Effect.promise(freePort);
+              const logPath = NodePath.join(root, "interrupted-copy-server.log");
+              for (const dir of ["home", "tmp"]) {
+                NodeFS.mkdirSync(NodePath.join(scratch, "containment", dir), { recursive: true });
+              }
+              const server = yield* startRealServer({
+                args: [
+                  "serve",
+                  "--base-dir",
+                  scratch,
+                  "--host",
+                  "127.0.0.1",
+                  "--port",
+                  String(port),
+                  "--inert",
+                ],
+                cwd: scratch,
+                env: serverEnv(scratch, NODE_DIR, { BDCODE_INERT_INTERRUPT: "1" }),
+                logPath,
+              });
+              yield* Effect.addFinalizer(() => server.stop);
+              yield* awaitLog({
+                logPath,
+                text: "BD Code server is ready",
+                server,
+                timeout: Duration.minutes(3),
+              });
+              // Read while it runs: what the copy held before the stop, as the inventory reads it.
+              const copyDatabase = NodePath.join(scratch, "userdata", "statev2.sqlite");
+              const beforeStop = readLiveState(copyDatabase, [
+                live.inFlightThreadId,
+                live.armedThreadId,
+              ]);
+              assert.isDefined(beforeStop.inFlight, "the run was in flight while the server ran");
+              yield* server.stop;
+              const exited = yield* server.exited;
+              assert.isTrue(
+                Exit.isSuccess(yield* Effect.exit(server.exited)),
+                `exit ${String(exited)}`,
+              );
+              const log = NodeFS.readFileSync(logPath, "utf8");
+              const copy = readLiveState(copyDatabase, [live.inFlightThreadId, live.armedThreadId]);
+              yield* Effect.sync(() =>
+                process.stdout.write(
+                  `\n[interrupt on stop] ${JSON.stringify(describeCopy(live, copyDatabase, copyAgentLog), null, 1)}\n  ${recoveryLine(log)}\n`,
+                ),
+              );
+              // The shutdown reconciliation ran on the way out, and nothing started meanwhile.
+              assert.include(log, "V2 orchestration shutdown reconciliation completed");
+              assert.include(log, "BDCODE_INERT_INTERRUPT is set");
+              assert.deepStrictEqual(agentCalls(copyAgentLog), []);
+              assert.strictEqual(fired.hits(), 0);
+              // The run in flight and the queued turn are held for a person, the way a shutdown leaves
+              // them; the arm is the release step's to disarm, not the server's.
+              const inFlight = copy.runs.filter((run) => run.thread_id === live.inFlightThreadId);
+              assert.deepStrictEqual(
+                inFlight.map((run) => [run.ordinal, run.status, run.queue_held]),
+                [
+                  [1, "queued", 1],
+                  [2, "queued", 1],
+                ],
+              );
+              assert.isDefined(copy.armed, "the arm is left to the release step");
+              assert.deepStrictEqual(
+                copy.messages.map((message) => message.text),
+                beforeStop.messages.map((message) => message.text),
+              );
+              const ledger = readLedgerFile(
+                NodeFS.readFileSync(
+                  NodePath.join(scratch, "userdata", "logs", LEDGER_FILE),
+                  "utf8",
+                ),
+              );
+              assert.isTrue(ledger.every((entry) => entry.phase === "self-test"));
             }),
           ),
         ),

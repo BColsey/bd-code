@@ -168,34 +168,47 @@ mode (`node bd/cutover/rehearse.ts`). The live service kept running.
 - Start to ready, migrations included: 4 min 57 s. `61_PeerLinks` to `143_PushDevices`.
 - Counts, source to copy: projects 114 to 114, threads 1,898 to 1,898, scheduled tasks 30 to 30,
   sessions 58 to 58, attachment files 104 to 104. Messages 48,228 to 48,229 and thread items
-  389,106 to 389,108: the copy has more, which fits the live server writing between the source
-  count and the copy's snapshot, but that was not confirmed.
+  389,106 to 389,108: that rehearsal counted the live source before the copy, so a row the server
+  wrote in between read as a difference. The import now counts inside the snapshot it copies and
+  leaves the record beside the copy (rehearsal-isolation.md, section 6); the comparison is exact
+  and a difference fails.
 - Nothing outside the scratch home changed (938 sentinel entries), no connection left loopback,
   no client request was made.
-- The server tried to run `ssh -G` for a saved SSH environment twice; the process guard refused
-  it. That is a worker the inert mode does not park yet.
-- The copy held 3 runs in flight, 369 queued turns and 123 armed usage-limit recoveries. On the
-  real cutover the first start would act on all of them at once unless they are dealt with
-  first: see phase 3, step 3.
+- The server tried to run `ssh -G` for each saved SSH device host; the process guard refused it.
+  The device hosts reconcile is parked in the mode now, and the real-server test's fixture carries
+  such a host.
+- The copy held 3 runs in flight, 369 queued turns and 123 armed usage-limit recoveries. Phase 3
+  deals with them before the first live start: the import step prints them, and the release step
+  applies the owner's choice per category, nothing released by default.
 
 ## Phase 3: cut over
 
-Run from the owner's own SSH shell as a script. Agent threads run inside the service being
-stopped and cannot drive it.
+Run from the owner's own SSH shell as a script (`docs/operations/04_cutover-from-t3-code.md`,
+section 3). Agent threads run inside the service being stopped and cannot drive it. Three steps of
+`bd/cutover/cutover.ts`, each a dry run until `--execute`:
 
-1. Stop `t3code.service`, `hermes-t3-notify.timer` and `hermes-t3-briefing.timer`.
-2. Run the real import into `~/.bdcode`.
-3. Install the BD Code service on `10.0.0.218:3773`. Start it once with `--inert` and look at
-   what is waiting: armed usage-limit recoveries, queued turns, runs in flight, and scheduled
-   tasks whose time passed. The owner decides which to release; then start it for real.
-4. Check the scheduled tasks' next-run times, open three threads, send one message.
-5. Repoint `t3_bridge.py`, the digest script and the boot guard at `~/.bdcode` and `bdcode`.
-6. Re-pair browsers, mobile and the X570 peer link. The import does not carry `environment-id`,
-   so BD Code is a new environment.
-7. Start the hermes timers again.
+1. `import`: stop `t3code.service`, `hermes-t3-notify.timer` and `hermes-t3-briefing.timer`; run
+   the real import into `~/.bdcode`; write the `bd-inert-home` marker; start the home once in the
+   inert mode on a loopback port and stop it; print what it holds (runs in flight, queued turns,
+   armed usage-limit recoveries, enabled and overdue scheduled tasks, pull request watches, peer
+   links, pending effects), with the whole inventory in `~/.bdcode/cutover/inventory.json`.
+2. `release`: one choice per category, each defaulting to the safe option (recoveries `disarm`,
+   queued turns `hold`, runs in flight `interrupt` by the server's own shutdown reconciliation with
+   no continuation, tasks `skip-overdue` by the product's schedule calculation, peer links
+   `remove`), every change recorded in `~/.bdcode/cutover/release.json`. Nothing fires on the first
+   live start with the defaults; what is left for the owner by hand is listed in the runbook.
+3. `go-live`: refused until the two steps ran and `--remove-inert-marker` is passed; then the
+   marker goes, `bdcode service install` starts the service on `10.0.0.218:3773`, and the unit,
+   the port and the scheduled tasks are verified.
 
-Rollback, until phase 4: stop the BD Code service, start `t3code.service`. The import copies and
-never changes the source. Work done in BD Code after the cutover does not go back.
+Then, by hand: check the scheduled tasks' next-run times, open three threads, send one message;
+repoint `t3_bridge.py`, the digest script and the boot guard at `~/.bdcode` and `bdcode`; re-pair
+browsers, mobile and the X570 peer link (the import does not carry `environment-id`, so BD Code is
+a new environment); start the hermes timers again.
+
+Rollback, until phase 4, from any of the three steps: `bd/cutover/rollback.ts` stops the BD Code
+service if it is up, starts `t3code.service`. The import copies and never changes the source. Work
+done in BD Code after the cutover does not go back.
 
 Tag the commit `v1.0.0-release-1` once step 7 passes.
 

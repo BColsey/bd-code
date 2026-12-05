@@ -1,7 +1,8 @@
 /**
  * An install as a live one looks the moment its server is killed: built by driving the real server
  * on the preview fixture with a held ACP agent, so every row is the production code's own. It holds
- * a thread with a run in flight and a queued turn behind it, and a thread with an armed recovery.
+ * a thread with a run in flight and a queued turn behind it, a thread with an armed recovery, and an
+ * enabled interval task.
  */
 // @effect-diagnostics nodeBuiltinImport:off globalJsonInEffect:off -- The fixture's workspace, settings, stubs and reads of its database are plain node calls on files in a temporary folder the kit made; the server is started only on a home it made, on a loopback port it chose.
 import { assert } from "@effect/vitest";
@@ -65,6 +66,8 @@ export interface LiveInstall {
   readonly projectId: string;
   readonly inFlightThreadId: string;
   readonly armedThreadId: string;
+  /** An enabled interval task, created through the real API, as the live install's tasks were. */
+  readonly taskId: string;
   readonly agentLog: string;
   readonly egressLog: string;
   readonly serverLog: string;
@@ -272,6 +275,14 @@ export const makeLiveInstall = Effect.fn("cutover.liveInstall.make")(function* (
   assert.strictEqual(failure?.class, "usage_limit");
   yield* client.awaitArm(armedThreadId);
 
+  // An enabled interval task on the same agent, created the way the app creates one.
+  const taskId = yield* client.createScheduledTask({
+    projectId,
+    instanceId: HELD_INSTANCE,
+    title: "Hourly check",
+    text: "Run the hourly check.",
+  });
+
   // Lost the way a live server is: no shutdown, so nothing is terminalised, released or disarmed.
   yield* server.kill;
   const exited = yield* server.exited;
@@ -288,6 +299,7 @@ export const makeLiveInstall = Effect.fn("cutover.liveInstall.make")(function* (
     projectId: projectId!,
     inFlightThreadId,
     armedThreadId,
+    taskId: taskId!,
     agentLog,
     egressLog,
     serverLog,

@@ -4,11 +4,11 @@ The plan is [bd/specs/release-1-cutover.md](../../bd/specs/release-1-cutover.md)
 phases 2, 3 and 4 are run. The scripts live in `bd/cutover/` and run from a checkout of the release
 commit that has `vp i` behind it (they need the workspace's `effect`; nothing else):
 
-| Script        | Does                                                                                                                                   |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `rehearse.ts` | Phase 2: copies the install into a scratch home, starts BD Code there in the inert mode, reports, proves nothing left the copy, stops. |
-| `cutover.ts`  | Phase 3: the switch. Dry run by default; `--execute` changes the machine.                                                              |
-| `rollback.ts` | Undoes the cutover from what it recorded. Dry run by default.                                                                          |
+| Script        | Does                                                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rehearse.ts` | Phase 2: copies the install into a scratch home, starts BD Code there in the inert mode, reports, proves nothing left the copy, stops.                                                                  |
+| `cutover.ts`  | Phase 3, in three steps: `import` (stop the old service, import, one inert start, the inventory), `release` (your choices, nothing by default), `go-live`. Dry run by default; `--execute` runs a step. |
+| `rollback.ts` | Undoes the cutover from what it recorded. Dry run by default.                                                                                                                                           |
 
 Every unit name, host, port and folder is an argument; nothing about one machine is baked in. The
 examples below use dev-r720's values: the old service `t3code.service` on `10.0.0.218:3773` with
@@ -147,7 +147,7 @@ stopped and a closed database, which is a plain file copy.
 
 ### Reading the report
 
-The shape of the output, with illustrative numbers (the migration line is from a run against
+The shape of the output, with illustrative numbers (the migration lines are from runs against
 this build):
 
 ```
@@ -155,23 +155,30 @@ Disk on /home/ben: 83.0 GB free, 38.5 GB needed (25.7 GB to copy, 12.8 GB for th
 Source log: 4.0 MB in /home/ben/.t3/userdata/statev2.sqlite-wal, so a server has it open. The copy holds one read snapshot on the database for about 257s (25.6 GB at 100 MB/s, the slowest seen), and the server's checkpoints cannot recycle the log meanwhile: it may grow by up to 25.7 GB at 100 MB/s, the most a writer has been seen to put there. Free on the source's disk: 83.0 GB, shared with the copy; after the copy and the growth: 31.6 GB (margin 4.0 GB).
   Copying statev2.sqlite: 6710886 pages (25.6 GB) as of 2026-12-05T07:02:57.120Z, in one step; the source's -wal is 4.0 MB.
   Copied 25.6 GB in 2m 55s. The copy held one read snapshot on the source, so the server's checkpoints could not recycle its -wal meanwhile: 4.0 MB to 1.1 GB. Its next checkpoint recycles the log and its next log reset truncates it to the server's journal_size_limit.
-  The source's -wal after the import: 1.1 GB; the copy never wrote to it.
-Scheduled tasks in the copy: 29 found, 12 disabled (...); none enabled.
-Also neutralised in the copy: 3 armed usage-limit recoveries disarmed (...); 2 threads' pull request watches cleared (...); 1 peer links removed (...).
-Left as they are: 4 runs in flight and 2 queued, as the live server had them; the inert mode recovers none, and the marker keeps this home inert however it is started.
-Containment in force: PATH .../bin (node's own directory: no provider executable is found); HOME, TMPDIR and XDG_CACHE_HOME inside the scratch home; BDCODE_INERT=1; network the host's (unshare --user --net is not permitted here (...)).
+  Counted the copy's rows inside the same snapshot in 1s 400ms; recorded in bd-import-snapshot.json beside the database, for the cutover to compare the copy against.
+Copy fidelity: exact. The import counted the source inside the read transaction whose snapshot it copied (as of 2026-12-05T07:02:57.120Z); the copy holds exactly those rows: projects 114, threads 1898, messages 48229, thread items 389108, scheduled tasks 30, sessions 58; messages with attachments 12.
+Scheduled tasks in the copy: 30 found, 12 disabled (...); none enabled.
+Also neutralised in the copy: 123 armed usage-limit recoveries disarmed (...); ...; 1 peer links removed (...).
+Left as they are: 3 runs in flight and 369 queued, as the live server had them; the inert mode recovers none, and the marker keeps this home inert however it is started.
+Containment in force: ...
 The server starts with --inert, the bd-inert-home marker in its home, and BDCODE_INERT=1 in its environment: three ways on, so a mistake in one cannot leave it live.
 Starting '...' serve --base-dir ... --host 127.0.0.1 --port 38609 --inert on 127.0.0.1:38609...
 Report
-  Time from start to ready, the migrations included: 10m 12s
-  Migrations: 61 applied, latest 61_PeerLinks -> 143 applied, latest 143_PushDevices
+  Time from start to ready, the migrations included: 4m 57s
+  Migrations: 61 applied, latest 61_PeerLinks -> 120 applied, latest 143_PushDevices; 60 run by this start.
+  Migrations' time: 4m 2s for 60 migrations; slowest: 112_AuthConnectDevices 41s 200ms, 075_ThreadSearchTrigramIndex 30s, 063_DropUnusedV1Projections 22s 900ms. (time to ready above includes them).
+  Copy: 25.6 GB in 2m 55s; the live -wal 4.0 MB before, 1.1 GB at its peak during the copy, 1.1 GB after.
   Server pid 181068 (the process this script spawned), http://127.0.0.1:38609; stopped.
-  Row counts, source (read-only) -> copy:
-    projects: 42 -> 42
-    ...
+  After the first start, against the snapshot the copy was taken as: every counted table as it was.
+  Attachment files: 104 in the copy; the source holds 104 now (live, so files may be added after the snapshot).
+  Scheduled tasks: copy 30 total, 0 enabled (all disabled before the start); the snapshot held 30 total, 12 enabled.
   Inert mode: guards proven at start by 36 refusals (3 process, 29 filesystem, 4 network); ledger .../userdata/logs/inert-ledger.jsonl.
   Refused while the server ran: nothing. No process, connection or write was attempted beyond what the mode allows.
   Sentinel outside the scratch home: 96 entries unchanged, 2 changed (...).
+  Settings: settings.json present (2 provider instances); keybindings.json present
+  Secrets: ...
+  Sessions: 58 rows (the snapshot held 58); signing key not in the copy.
+  ...
   Inert: yes.
 ```
 
@@ -179,9 +186,17 @@ Look for:
 
 - **Disk**: `needed` below `free`.
 - **Source log**: the live server's `-wal` now, and `after the copy and the growth` above the
-  margin; a refusal here names the numbers and `--wal-rate`. The two lines from the import name
-  the moment the copy is as of, how long it took and how much the live `-wal` grew meanwhile; a
-  large growth is the server's write rate for those minutes, recycled by its next checkpoint.
+  margin; a refusal here names the numbers and `--wal-rate`. The import's two lines name the
+  moment the copy is as of; the report's `Copy:` line gives the copy's duration with the live
+  `-wal` before, at its peak during the copy (sampled every half second while the import runs)
+  and after. A large growth is the server's write rate for those minutes, recycled by its next
+  checkpoint.
+- **Copy fidelity**: `exact`, with the counts. `bdcode import` begins a read transaction on the
+  source, counts the tables the cutover reports on inside it, and runs the backup on the same
+  connection, which copies that snapshot; so the copy must hold exactly those rows, and any
+  difference fails the rehearsal before anything starts. Nothing is counted on the live source
+  before or after the copy, which could not tell a row the server wrote meanwhile from a row the
+  copy lost.
 - **Scheduled tasks**: every enabled task of the source in the `disabled` list, then `none enabled`.
   A copy that kept one would fire it beside the live service.
 - **Also neutralised**: the arms, watches and links the copy carried; each would have sent
@@ -198,21 +213,21 @@ Look for:
   and are not the copy's doing; the ledger is the proof.
 - **Inert: yes.** Anything else, the rehearsal exited non-zero with the reasons.
 - **Migrations**: the left side is the live database's history (`61_PeerLinks` for the preview
-  build); the right side is the latest migration of this build after the first start.
-- **Time to ready**: the migrations plus the rest of startup, which is the outage the cutover
-  costs. For the split, the server log has the migration progress lines with timestamps.
+  build); the right side is the latest migration of this build after the first start, and how
+  many migrations this start ran.
+- **Migrations' time**: the total and the three slowest, read from the server log's own
+  timestamps (each `Upgrading database` line is written as its migration starts). **Time to
+  ready** is the outage the cutover costs, migrations included.
+- **After the first start**: every counted table as it was, or each table that changed with the
+  migrations this start ran that name it; one no migration names is a `WARNING`.
 - **Server pid**: `the process this script spawned`, then `stopped`.
-- **Row counts**: the same number on both sides for every line; no `<- differs` and no `WARNING`.
-  The source is live, so a thread or message written during the rehearsal can differ by one.
 - **Settings**: the provider instances, with no `WARNING: the server rejected settings.json`.
 - **Secrets** (with `--with-secrets`): the source's files came across; the server adds its own.
 - **Sessions and signing key**: the rows and `server-signing-key` are what the server needs to
   accept an existing cookie. Whether one does is a browser check after the cutover; the rehearsal
   cannot see a cookie.
-- **The unit name**: the last report line names where `bdcode service install` writes its unit
+- **The unit name**: the report's last line names where `bdcode service install` writes its unit
   (`bdcode.service`), to pass to the cutover as `--bd-unit`.
-- **Inert**: the ledger's self-test counts, the refusals while running, the sentinel and the
-  verdict, in that order; see above.
 
 The report counts rows; it cannot tell whether a transcript reads well. To look at three long
 ones, rehearse with `--keep`, then start the copy again with `bdcode --base-dir <scratch>` and
@@ -224,46 +239,105 @@ one difference: the compile cache then goes to `~/.cache` as on any start.
 
 ## 3. Cut over (phase 3)
 
-First the dry run, which prints every command and check and changes nothing:
+Three steps, run one after another from your own SSH shell. Each is a dry run until `--execute`,
+each records what it did in `~/.bdcode/cutover/state.json`, and `rollback.ts` undoes the cutover
+from any of them. Nothing is released by default: after `import` the home is inert however it is
+started, and `release` leaves nothing that fires on the first live start unless you say so.
 
 ```sh
-node bd/cutover/cutover.ts \
-  --bdcode ~/.local/bin/bdcode \
-  --from ~/.t3 --to ~/.bdcode \
-  --old-unit t3code.service \
-  --dependents hermes-t3-notify.timer,hermes-t3-briefing.timer \
-  --bd-unit bdcode.service \
-  --host 10.0.0.218 --port 3773 \
-  --with-secrets
+flags="--bdcode ~/.local/bin/bdcode --from ~/.t3 --to ~/.bdcode --old-unit t3code.service \
+  --dependents hermes-t3-notify.timer,hermes-t3-briefing.timer --bd-unit bdcode.service \
+  --host 10.0.0.218 --port 3773"
+node bd/cutover/cutover.ts import $flags --with-secrets            # prints every command and check
+node bd/cutover/cutover.ts import $flags --with-secrets --execute  # the step
 ```
 
-Read what it prints. BD Code's unit has its own name, `bdcode.service`, so the cutover stops and
-`disable`s the old `t3code.service` and leaves its file where it is; that is also why the old
-service does not come back on a reboot. Only when `--bd-unit` names the old unit as well, as an
-install that kept T3 Code's unit name would, does it keep the old unit file aside
+Every step takes the same flags (each checks them against what `state.json` recorded). BD Code's unit has its own name, `bdcode.service`, so the cutover
+stops and `disable`s the old `t3code.service` and leaves its file where it is; that is also why
+the old service does not come back on a reboot. Only when `--bd-unit` names the old unit as well,
+as an install that kept T3 Code's unit name would, does it keep the old unit file aside
 (`<to>/cutover/t3code.service.previous`, its drop-ins beside it) before `bdcode service install`
 writes its own; the dry run says which. Any other unit that reaches the old service, such as the
-survey's `gpu-t3-tunnel.service`, belongs in
-`--dependents` too: it is stopped with the timers and started again by the rollback.
+survey's `gpu-t3-tunnel.service`, belongs in `--dependents` too: it is stopped with the timers and
+started again by the rollback.
 
-Then, from your own SSH shell, the same with `--execute`. The steps:
+### 3.1 `import`: stop the old service, import, look at what waits
+
+With `--execute`:
 
 1. `systemctl --user stop` the old service and the dependents that are active.
 2. Keep the old unit file aside (shared name) or `disable` the old unit (other name).
-3. `bdcode import --from ~/.t3 --base-dir ~/.bdcode --with-secrets`. Skipped when `~/.bdcode/userdata`
-   already holds a database.
-4. `T3CODE_HOST` and `T3CODE_PORT` in `~/.bdcode/service.env`, which the service reads.
-5. `bdcode service install --base-dir ~/.bdcode`, which enables and starts the unit.
-6. Checks: the unit is active, a server answers on the host and port (its readiness record, then a
-   connection), the scheduled tasks came across with their count against the source.
+3. `bdcode import --from ~/.t3 --base-dir ~/.bdcode --with-secrets`. Skipped when
+   `~/.bdcode/userdata` already holds a database. The import leaves `bd-import-snapshot.json`
+   beside the database: the row counts it took inside the snapshot it copied.
+4. Writes the marker `bd-inert-home` into `~/.bdcode`: from here until go-live, the home is inert
+   however it is started.
+5. Starts the home once in the inert mode on a free loopback port (`--inert`, the marker and
+   `BDCODE_INERT=1`, three ways on), waits for its readiness record, stops it, and proves from the
+   ledger that it was inert. The migrations run here, as the outage's most uncertain part, with a
+   report and no side effects.
+6. Compares the copy with its snapshot record: any difference fails the step before anything
+   starts. Then reads the inventory from the home and prints it.
 
-Each step detects that it already ran, so a rerun after a failure continues. What ran is recorded
-in `~/.bdcode/cutover/state.json`. On a failure after step 1 the script prints the exact rollback
-commands and exits non-zero; it runs them itself only with `--rollback-on-failure`. The import
-copies and never changes the source, so until phase 4 the old service can come back as it was;
-work done in BD Code after the cutover does not go back.
+The inventory: runs in flight (by status), queued turns (how many already held for a person),
+armed usage-limit recoveries (how many past their reset), enabled scheduled tasks (how many
+overdue, with each task's next run), pull request watches, peer links and the outbox effects the
+first start would re-run. The first few of each come with the thread's title and project; the whole
+of it is in `~/.bdcode/cutover/inventory.json`. The step ends with the commands for the next one.
 
-When it prints `Cut over.`, the manual steps it lists remain:
+Roll back from here: `node bd/cutover/rollback.ts --to ~/.bdcode --execute` puts the old unit file
+back, re-enables the old unit and starts the old units again. The home stays inert.
+
+### 3.2 `release`: your choices, nothing released by default
+
+```sh
+node bd/cutover/cutover.ts release $flags                          # prints what each default would do
+node bd/cutover/cutover.ts release $flags --recoveries keep --execute
+```
+
+One flag per category, each defaulting to the safe option:
+
+| Flag           | Choices                               | Default        | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------- | ------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--recoveries` | `disarm` \| `keep`                    | `disarm`       | `disarm` sets each armed usage-limit recovery's `autoResume` to false, the row the neutraliser writes, so no thread is sent "Continue where you left off."; the arms are recorded so you can continue those threads by hand. `keep` lets the first start send it to every thread whose reset has passed.                                                                                                                                                        |
+| `--queued`     | `hold` \| `keep`                      | `hold`         | `hold` sets the product's own queue hold (`queueHeld`) on each queued turn not held yet. `keep` leaves them to the first start, whose recovery holds every queued turn for a person anyway, as after any restart. Neither choice dispatches a queued turn by itself.                                                                                                                                                                                            |
+| `--runs`       | `interrupt` \| `recover`              | `interrupt`    | `interrupt` starts the home once more in the inert mode with `BDCODE_INERT_INTERRUPT=1` and stops it: its own shutdown reconciliation marks each run in flight as "Server shut down" (cancelled) or holds it, and no restart continuation is written; pending `provider-runtime.continue` effects are cancelled. `recover` leaves the runs to the first start, which resumes or cancels each as a restart does, by the project's continue-after-update setting. |
+| `--tasks`      | `skip-overdue` \| `disable` \| `keep` | `skip-overdue` | `skip-overdue` moves each overdue task's next run to its next slot by the product's own schedule calculation (never a date worked out here), marked as a run the server missed, as the scheduler marks one after a downtime. `disable` disables every enabled task. `keep` lets the first start fire each overdue task within its first ticks.                                                                                                                  |
+| `--peer-links` | `remove` \| `keep`                    | `remove`       | `remove` deletes the `peer_environment_links` rows, recorded; they cannot authenticate the new environment until re-paired. `keep` leaves them.                                                                                                                                                                                                                                                                                                                 |
+
+With `--runs interrupt`, the shutdown reconciliation holds the queued turns as any shutdown does,
+so `--queued keep` changes nothing then. Every change is made to `~/.bdcode` only, through the
+rows production writes, and recorded in `~/.bdcode/cutover/release.json` with each row as it was;
+nothing is deleted that you might want back.
+
+With the defaults, what is left for you to do by hand after the cutover:
+
+- **Threads whose recovery was disarmed**: open each and send a message when you want it
+  continued. The list is in `release.json`.
+- **Queued turns and interrupted runs**: each waits for a person. Resume the queue, or send a
+  message, in each thread. An interrupted run carries a "Server shut down" notice in its transcript.
+- **One-time tasks whose time passed**: they have no next slot and will not run; run one by hand
+  if you still want it. Overdue interval and fixed-time tasks are at their next slot.
+- **Peer links**: re-pair the other machine (the import carries a new environment identity).
+
+Roll back from here as above; the release's changes stay in `~/.bdcode`, which the old service
+does not read.
+
+### 3.3 `go-live`: the marker off, the service on
+
+```sh
+node bd/cutover/cutover.ts go-live $flags --remove-inert-marker            # prints, changes nothing
+node bd/cutover/cutover.ts go-live $flags --remove-inert-marker --execute
+```
+
+It refuses until `import` and `release` are recorded, and without `--remove-inert-marker`, which
+says you have seen the inventory. Then it removes `bd-inert-home`, writes `T3CODE_HOST` and
+`T3CODE_PORT` into `~/.bdcode/service.env`, runs `bdcode service install --base-dir ~/.bdcode`
+(which enables and starts the unit), and checks: the unit is active, a server answers on the host
+and port (its readiness record, then a connection), the scheduled tasks are as many as the import
+copied. What ran is in `state.json`; a rerun after a failure continues.
+
+When it prints `Live.`, the manual steps it lists remain:
 
 - Repoint `t3_bridge.py`, `send_t3_project_digest.sh` and the `t3_boot_guard.py` drop-in at
   `~/.bdcode` and `bdcode`.
@@ -272,6 +346,11 @@ When it prints `Cut over.`, the manual steps it lists remain:
 - Start the dependents again: `systemctl --user start hermes-t3-notify.timer hermes-t3-briefing.timer`,
   once they point at BD Code.
 
+The first live start still does what the product does on any restart, whatever you released: pull
+request watches are read within five minutes, delegated child results are delivered to their
+parents, half-finished checkpoint captures are retried. A run that was waiting on a question is
+cancelled by an interrupt, not resumed; a new message asks again.
+
 ### Rolling back (until phase 4)
 
 ```sh
@@ -279,9 +358,12 @@ node bd/cutover/rollback.ts --to ~/.bdcode            # prints, changes nothing
 node bd/cutover/rollback.ts --to ~/.bdcode --execute
 ```
 
-It reads the record and stops BD Code's unit, puts the old unit file back where it was (and
-reloads systemd), re-enables the old unit if the cutover disabled it, and starts the old units
-again. Without a record, pass `--bd-unit`, `--old-unit` and `--dependents`.
+From any point of the cutover. It reads the record and stops BD Code's unit (only if it is
+active; before go-live it never was), puts the old unit file back where it was (and reloads
+systemd), re-enables the old unit if the cutover disabled it, and starts the old units again.
+Without a record, pass `--bd-unit`, `--old-unit` and `--dependents`. The import copies and never
+changes the source, so until phase 4 the old service can come back as it was; work done in BD Code
+after the cutover does not go back, and `~/.bdcode` stays inert if it is started by hand.
 
 ## 4. Remove the old service (phase 4, after a one-week soak)
 
@@ -299,24 +381,10 @@ A person does these, in order; nothing here is scripted.
    BD Code's storage cleanup removes no worktree and no checkpoint ref, for new threads as well as
    imported ones. The disk is near full, so watch free space during the soak.
 
-## The first start on the real data
-
-The rehearsal's copy is inert; `~/.bdcode` will not be. When the service first starts on the
-imported data, the same recoveries that the mode skips run for real: every run the old service
-had in flight is resumed (with `continueThreadsAfterServerUpdate` on for its project) or
-cancelled, every scheduled task whose time passed during the cutover fires within five seconds
-of the first start, every armed usage-limit recovery whose reset passed sends "Continue where you
-left off.", and pull request watches resume within five minutes. Which of these a person wants,
-and what the cutover script could offer (a start in the inert mode to inspect before going live,
-skipping what fell due), is in [bd/specs/rehearsal-isolation.md, section 5](../../bd/specs/rehearsal-isolation.md).
-If you want that inspection, after the import and before `bdcode service install`:
-
-```sh
-bdcode serve --inert --base-dir ~/.bdcode --host 127.0.0.1 --port 38610   # read the report, then Ctrl-C
-rm ~/.bdcode/bd-inert-home   # only once you have looked: while it exists, the home is inert however it starts
-```
-
 ## What the scripts cannot check
+
+- What the first live start does with work you chose to keep: that is the product's own restart
+  behaviour, described above.
 
 - Whether a copied session still signs in: the cookie lives in the browser.
 - That a transcript reads well; the report compares counts.

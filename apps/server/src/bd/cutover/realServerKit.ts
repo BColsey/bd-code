@@ -16,6 +16,7 @@ import {
   ProviderInstanceId,
   RunId,
   ThreadId,
+  WS_METHODS,
   WsRpcGroup,
 } from "@t3tools/contracts";
 import * as NodeWS from "@effect/platform-node/NodeWS";
@@ -334,6 +335,23 @@ export interface RpcClient {
   readonly awaitThreadStatus: (threadId: string, status: string) => Effect.Effect<void, unknown>;
   /** Resolves when the server arms the thread's usage-limit recovery to resume on its own. */
   readonly awaitArm: (threadId: string) => Effect.Effect<void, unknown>;
+  /** Creates an enabled interval task on the held agent through the real API; returns its id. */
+  readonly createScheduledTask: (input: {
+    readonly projectId: string;
+    readonly instanceId: string;
+    readonly title: string;
+    readonly text: string;
+  }) => Effect.Effect<string, unknown>;
+  /** The task list as the server sees it, from its subscription's first snapshot. */
+  readonly scheduledTasks: () => Effect.Effect<ReadonlyArray<TaskSummary>, unknown>;
+}
+
+/** The parts of a scheduled task the fixture reads and asserts on. */
+export interface TaskSummary {
+  readonly id: string;
+  readonly nextRunAt: string | null;
+  readonly enabled: boolean;
+  readonly runCount: number;
 }
 
 /** The parts of a thread projection the fixture reads and asserts on. */
@@ -507,6 +525,30 @@ export const wsClient = Effect.fn("realServer.wsClient")(function* (input: {
               item.event.payload.limitRecovery?.autoResume === true),
         ),
         takeFirst(`awaiting the arm on ${threadId}`),
+      ),
+    createScheduledTask: ({ projectId, instanceId, title, text }) =>
+      client[WS_METHODS.scheduledTasksUpsert]({
+        title,
+        prompt: text,
+        enabled: true,
+        schedule: { type: "interval", everyMs: 60_000 },
+        projectId: ProjectId.make(projectId),
+        workspaceStrategy: { type: "root" },
+        modelSelection: { instanceId: ProviderInstanceId.make(instanceId), model: "held" },
+        runtimeMode: DEFAULT_RUNTIME_MODE,
+        interactionMode: "default",
+      }).pipe(
+        Effect.map((result) => result.task.id),
+        Effect.mapError(failWith("scheduledTasks.upsert")),
+      ),
+    scheduledTasks: () =>
+      client[WS_METHODS.scheduledTasksSubscribe]({}).pipe(
+        Stream.take(1),
+        Stream.runCollect,
+        Effect.map(
+          (results) => (results[0]?.tasks as ReadonlyArray<TaskSummary> | undefined) ?? [],
+        ),
+        Effect.mapError(failWith("scheduledTasks.subscribe")),
       ),
   } satisfies RpcClient;
 });

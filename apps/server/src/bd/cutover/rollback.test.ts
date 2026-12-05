@@ -88,6 +88,17 @@ const cutoverArgs = (
 
 const calls = (stubs: Stubs) => stubs.systemctlCalls().map((call) => call.join(" "));
 
+/** The whole cutover, its three steps, as a person runs it before rolling back. */
+const cutOver = (fixture: Fixture, bdUnit: string = BD_UNIT) =>
+  Effect.gen(function* () {
+    yield* cutover(["import", ...cutoverArgs(fixture, ["--execute"], bdUnit)]);
+    yield* cutover(["release", ...cutoverArgs(fixture, ["--execute"], bdUnit)]);
+    yield* cutover([
+      "go-live",
+      ...cutoverArgs(fixture, ["--execute", "--remove-inert-marker"], bdUnit),
+    ]);
+  });
+
 const failureOf = (exit: Exit.Exit<void, unknown>) => {
   assert.isTrue(Exit.isFailure(exit));
   return Exit.isFailure(exit) ? Cause.squash(exit.cause) : undefined;
@@ -104,7 +115,7 @@ describe("bdcode cutover rollback", () => {
           const backup = NodePath.join(to, "cutover", `${OLD_UNIT}.previous`);
           // The shared-name path: T3 Code's unit name kept for BD Code's.
           stubBdUnit(stubs, OLD_UNIT);
-          yield* cutover(cutoverArgs(fixture, ["--execute"], OLD_UNIT));
+          yield* cutOver(fixture, OLD_UNIT);
           assert.include(readText(unitFile), `Environment=T3CODE_HOME=${to}`);
           const before = calls(stubs).length;
 
@@ -120,10 +131,13 @@ describe("bdcode cutover rollback", () => {
           );
           assert.include(dry, `would check: ${OLD_UNIT} is active`);
           assert.include(readText(unitFile), `Environment=T3CODE_HOME=${to}`);
-          assert.strictEqual(calls(stubs).length, before);
+          // The dry run's one call is the read-only probe that decides whether BD Code's unit is up.
+          assert.deepStrictEqual(calls(stubs).slice(before), [`--user is-active ${OLD_UNIT}`]);
+          const beforeExecute = calls(stubs).length;
 
           yield* rollback(["--to", to, "--execute"]);
-          assert.deepStrictEqual(calls(stubs).slice(before), [
+          assert.deepStrictEqual(calls(stubs).slice(beforeExecute), [
+            `--user is-active ${OLD_UNIT}`,
             `--user stop ${OLD_UNIT}`,
             "--user daemon-reload",
             `--user start ${OLD_UNIT} ${DEPENDENTS.join(" ")}`,
@@ -167,8 +181,9 @@ describe("bdcode cutover rollback", () => {
             DEPENDENTS.join(","),
             "--execute",
           ]);
+          // BD Code's unit was never loaded here, so it is probed and not stopped.
           assert.deepStrictEqual(calls(stubs), [
-            "--user stop bdcode.service",
+            "--user is-active bdcode.service",
             "--user disable bdcode.service",
             `--user start ${OLD_UNIT} ${DEPENDENTS.join(" ")}`,
             `--user is-active ${OLD_UNIT}`,

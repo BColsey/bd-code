@@ -68,6 +68,7 @@ import * as Stream from "effect/Stream";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 import * as HttpClient from "effect/http/HttpClient";
 
+import * as InertMode from "../bd/inert/InertMode.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { isLocalSshDeviceHost, remoteSshDeviceHosts } from "./localSshDeviceHost.ts";
 
@@ -1584,11 +1585,14 @@ export const make = Effect.gen(function* () {
     }
     return hosts;
   };
-  yield* reconcile(configuredHosts(yield* settings.getSettings));
-  yield* changes.pipe(
-    Stream.runForEach((value) => reconcile(configuredHosts(value))),
-    Effect.forkIn(scope),
-  );
+  // BD Code: the inert mode reconciles no device host; the first probe of a saved SSH host runs `ssh -G` (bd/inert/InertMode.ts).
+  if (!(yield* InertMode.InertMode).enabled) {
+    yield* reconcile(configuredHosts(yield* settings.getSettings));
+    yield* changes.pipe(
+      Stream.runForEach((value) => reconcile(configuredHosts(value))),
+      Effect.forkIn(scope),
+    );
+  }
   yield* Effect.addFinalizer(() =>
     Effect.forEach(configured.values(), (value) => Scope.close(value.scope, Exit.void), {
       discard: true,

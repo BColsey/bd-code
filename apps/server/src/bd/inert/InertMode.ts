@@ -5,6 +5,7 @@
  */
 import {
   INERT_FLAG,
+  INERT_INTERRUPT_ENV,
   INERT_LOG_LINE,
   INERT_MARKER,
   INERT_REFUSAL_MESSAGE,
@@ -64,6 +65,8 @@ export interface InertModeState {
   /** Counts parked background fibers that were not started. */
   readonly noteParked: () => void;
   readonly parked: () => number;
+  /** The cutover's release step: on stop, write what a shutdown writes, with no restart continuation. */
+  readonly interruptOnStop: boolean;
 }
 
 export const disabledMode: InertModeState = {
@@ -72,6 +75,7 @@ export const disabledMode: InertModeState = {
   home: undefined,
   noteParked: () => {},
   parked: () => 0,
+  interruptOnStop: false,
 };
 
 /**
@@ -318,12 +322,14 @@ export const prepare = Effect.fn("InertMode.prepare")(function* (
       }),
   });
   let parked = 0;
+  const interruptOnStop = config.inertInterrupt === true;
   const state: InertModeState = {
     enabled: true,
     source,
     home,
     noteParked: () => void (parked += 1),
     parked: () => parked,
+    interruptOnStop,
   };
   yield* Effect.sync(() => openLedger(ledgerPath));
   yield* Effect.try({
@@ -350,6 +356,11 @@ export const prepare = Effect.fn("InertMode.prepare")(function* (
   yield* Effect.logWarning(
     `${INERT_LOG_LINE} Enabled by ${source}; home ${home}; guards proven by ${selfTest} refusals; ledger ${ledgerPath}.`,
   );
+  if (interruptOnStop) {
+    yield* Effect.logWarning(
+      `Inert mode: ${INERT_INTERRUPT_ENV} is set, so when this server stops it writes what its own shutdown reconciliation writes, and no restart continuation.`,
+    );
+  }
   return state;
 });
 
