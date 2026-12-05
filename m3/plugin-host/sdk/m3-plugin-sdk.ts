@@ -87,6 +87,7 @@ export const M3_PLUGIN_SDK_SOURCE = `(function () {
       return sendCommand("plugin:ready", {});
     },
   };
+  window.BDPlugin = window.M3Plugin;
 
   sendCommand("plugin:ready", {}).catch(function () {});
 })();

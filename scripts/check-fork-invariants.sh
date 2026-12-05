@@ -105,6 +105,21 @@ for f in $(git grep -l 'self-hosted' -- .github/workflows); do
   fi
 done
 
+# Plugin host v2 (bd/specs/plugin-host-v2.md) reaches the M3 host through these hooks. Losing one
+# in a merge brings back installs without consent, or helpers with the server's environment.
+for hook in \
+  'apps/server/src/server.ts|from "./bd/pluginRoute.ts"' \
+  'apps/web/src/routes/_chat.tsx|from "../bd/plugins/BdPluginSlotHost"' \
+  'm3/plugin-host/manifest.ts|parseManifestV2Fields(rec, runtime)' \
+  'm3/plugin-host/sdk/m3-plugin-sdk.ts|window.BDPlugin = window.M3Plugin' \
+  'm3/plugin-host/server/PluginHostManager.ts|await this.sidecarGate?.(manifest, rootDir)' \
+  'm3/plugin-host/server/PluginHostManager.ts|spawnHelperProcess(manifest.id' \
+  'm3/plugin-host/server/PluginHostManager.ts|await stopHelperProcess(running.child)'; do
+  if ! grep -qF "${hook#*|}" "${hook%%|*}"; then
+    echo "${hook%%|*}: plugin host v2 hook missing: ${hook#*|}"; bad=1
+  fi
+done
+
 # Reports of a BD Code vulnerability go to BD Code, not to T3 Code's security team.
 if git grep -qF 'security@t3.codes' -- SECURITY.md .github/SECURITY.md; then
   echo "SECURITY.md sends reports to T3 Code's team; BD Code's policy is .github/SECURITY.md"; bad=1
