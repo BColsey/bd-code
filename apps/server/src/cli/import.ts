@@ -1,5 +1,7 @@
 import { BD_IDENTITY } from "@bdcode/kit/rebrand/identity";
 import * as Console from "effect/Console";
+import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -14,7 +16,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import { IMPORT_HOLD_FILE, writeImportHold } from "../bd/checkpointProtection.ts";
 import { expandHomePath, resolveBaseDir } from "../os-jank.ts";
-import { baseDirFlag } from "./config.ts";
+import { baseDirFlag, DurationFromString } from "./config.ts";
 import { configuredHome } from "./home.ts";
 import { resolveCliCommand } from "./invocation.ts";
 
@@ -25,6 +27,28 @@ const LEGACY_DATABASE = "state.sqlite";
 const COPIED_DIRECTORIES = ["attachments", "themes"] as const;
 const COPIED_FILES = ["settings.json", "keybindings.json"] as const;
 const SECRETS_DIRECTORY = "secrets";
+
+/**
+ * Every page in one step: node:sqlite takes a positive int, and SQLite's own "all remaining
+ * pages" is a negative count.
+ */
+const ALL_PAGES = 2 ** 31 - 1;
+const PROGRESS_INTERVAL = "10 seconds" as const;
+const DEFAULT_COPY_TIMEOUT = Duration.hours(2);
+
+export class ImportCopyTimeoutError extends Schema.TaggedError<ImportCopyTimeoutError>()(
+  "ImportCopyTimeoutError",
+  {
+    source: Schema.String,
+    timeout: Schema.String,
+    copiedBytes: Schema.Number,
+    totalBytes: Schema.Number,
+  },
+) {
+  override get message(): string {
+    return `The copy of ${this.source} did not finish within ${this.timeout}: ${formatBytes(this.copiedBytes)} of ${formatBytes(this.totalBytes)} copied. Nothing under the source was changed. Stop the server that writes to it and import again, or pass --copy-timeout with more time.`;
+  }
+}
 
 export class ImportSourceWithoutDatabaseError extends Schema.TaggedError<ImportSourceWithoutDatabaseError>()(
   "ImportSourceWithoutDatabaseError",
@@ -66,12 +90,24 @@ export interface ImportInput {
   readonly from: string;
   readonly baseDir: Option.Option<string>;
   readonly withSecrets: boolean;
+  readonly copyTimeout: Duration.Duration;
 }
 
 interface Database {
   readonly name: string;
   readonly path: string;
 }
+
+const formatBytes = (bytes: number): string => {
+  const units = ["B", "KB", "MB", "GB", "TB"] as const;
+  let value = Math.max(0, bytes);
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+};
 
 const exists = Effect.fn("cli.import.exists")(function* (path: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -93,26 +129,87 @@ const findDatabase = Effect.fn("cli.import.findDatabase")(function* (userdata: s
   return Option.none<Database>();
 });
 
-/** Opens the source read-only; the backup reads its write-ahead log, so a live install copies consistently. */
-const backupDatabase = (source: string, destination: string) =>
-  Effect.tryPromise({
-    try: async () => {
-      const database = new NodeSqlite.DatabaseSync(source, { readOnly: true });
-      try {
-        await NodeSqlite.backup(database, destination);
-      } finally {
-        database.close();
-      }
-    },
-    catch: (cause) => new ImportFailedError({ step: `copy the database from ${source}`, cause }),
-  });
-
 /** Bytes in a file; 0 when it does not exist or is empty. */
 const sizeOf = Effect.fn("cli.import.sizeOf")(function* (path: string) {
   const fs = yield* FileSystem.FileSystem;
   return yield* fs.stat(path).pipe(
     Effect.map((info) => Number(info.size)),
     Effect.orElseSucceed(() => 0),
+  );
+});
+
+/** Opens the source read-only; the backup reads its write-ahead log, so a live install copies consistently. */
+const backupDatabase = Effect.fn("cli.import.backupDatabase")(function* (
+  source: string,
+  destination: string,
+  timeout: Duration.Duration,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const walBefore = yield* sizeOf(`${source}-wal`);
+  const asOf = yield* DateTime.now;
+  const started = DateTime.toEpochMillis(asOf);
+  // Read before the copy starts, so the total is the one the copy reports against.
+  const { pages, bytes: totalBytes } = yield* Effect.try({
+    try: () => {
+      const database = new NodeSqlite.DatabaseSync(source, { readOnly: true });
+      try {
+        const pages = Number(database.prepare("PRAGMA page_count").get()?.page_count);
+        const pageSize = Number(database.prepare("PRAGMA page_size").get()?.page_size);
+        return { pages, bytes: pages * pageSize };
+      } finally {
+        database.close();
+      }
+    },
+    catch: (cause) => new ImportFailedError({ step: `read ${source}`, cause }),
+  });
+  yield* Console.log(
+    `Copying ${path.basename(source)}: ${pages} pages (${formatBytes(totalBytes)}) as of ${DateTime.formatIso(asOf)}, in one step; the source's -wal is ${formatBytes(walBefore)}.`,
+  );
+  const copy = Effect.gen(function* () {
+    // The copy runs on the thread pool; this reports the destination's growth while it does.
+    yield* Effect.gen(function* () {
+      yield* Effect.sleep(PROGRESS_INTERVAL);
+      const copied = yield* sizeOf(destination);
+      yield* Console.log(
+        `  ${formatBytes(copied)} of ${formatBytes(totalBytes)} copied (${Math.floor((100 * copied) / totalBytes)}%).`,
+      );
+    }).pipe(Effect.forever, Effect.ignore, Effect.forkScoped);
+    yield* Effect.tryPromise({
+      try: async () => {
+        const database = new NodeSqlite.DatabaseSync(source, { readOnly: true });
+        try {
+          // One step of every page. Stepped, SQLite restarts the copy from page 1 whenever another
+          // connection writes to the source between steps, and a server writing many times a second
+          // never lets it finish; one step holds one read snapshot for the whole copy instead.
+          await NodeSqlite.backup(database, destination, { rate: ALL_PAGES });
+        } finally {
+          database.close();
+        }
+      },
+      catch: (cause) => new ImportFailedError({ step: `copy the database from ${source}`, cause }),
+    });
+  });
+  // Abandoned: the step in progress runs to its end on the thread pool, writing into the removed file.
+  const deadline = Effect.sleep(timeout).pipe(
+    Effect.andThen(sizeOf(destination)),
+    Effect.flatMap((copied) =>
+      Effect.fail(
+        new ImportCopyTimeoutError({
+          source,
+          timeout: Duration.format(timeout),
+          copiedBytes: copied,
+          totalBytes,
+        }),
+      ),
+    ),
+    Effect.tapError(() => fs.remove(destination, { force: true }).pipe(Effect.ignore)),
+  );
+  yield* Effect.raceFirst(copy, deadline);
+  const elapsed = Duration.millis(DateTime.toEpochMillis(yield* DateTime.now) - started);
+  const walAfter = yield* sizeOf(`${source}-wal`);
+  yield* Console.log(
+    `Copied ${formatBytes(totalBytes)} in ${Duration.format(elapsed)}. The copy held one read snapshot on the source, so the server's checkpoints could not recycle its -wal meanwhile: ${formatBytes(walBefore)} to ${formatBytes(walAfter)}. Its next checkpoint recycles the log and its next log reset truncates it to the server's journal_size_limit.`,
   );
 });
 
@@ -125,9 +222,10 @@ const sizeOf = Effect.fn("cli.import.sizeOf")(function* (path: string) {
 const copyDatabase = Effect.fn("cli.import.copyDatabase")(function* (
   source: string,
   destination: string,
+  timeout: Duration.Duration,
 ) {
   if ((yield* sizeOf(`${source}-wal`)) === 0) return yield* copyFile(source, destination);
-  yield* backupDatabase(source, destination);
+  yield* backupDatabase(source, destination, timeout);
 });
 
 const copyFile = Effect.fn("cli.import.copyFile")(function* (source: string, destination: string) {
@@ -199,7 +297,11 @@ const runImport = Effect.fn("cli.import.run")(function* (input: ImportInput) {
 
   const copied: Array<string> = [];
   if (sourceDatabase.value.name === V2_DATABASE) {
-    yield* copyDatabase(sourceDatabase.value.path, path.join(destinationUserdata, V2_DATABASE));
+    yield* copyDatabase(
+      sourceDatabase.value.path,
+      path.join(destinationUserdata, V2_DATABASE),
+      input.copyTimeout,
+    );
     copied.push(`userdata/${V2_DATABASE}`);
   } else {
     // Only the legacy database and its write-ahead log: the first launch makes statev2.sqlite from them.
@@ -260,6 +362,13 @@ export const importCommand = Command.make("import", {
     ),
     Flag.withDefault(false),
   ),
+  copyTimeout: Flag.String("copy-timeout").pipe(
+    Flag.withSchema(DurationFromString),
+    Flag.withDescription(
+      `How long the database copy may take (default ${Duration.format(DEFAULT_COPY_TIMEOUT)}). One page-copy of the source as of one moment, so it finishes under a running server; a copy that exceeds this is abandoned with a message, since it holds a read snapshot on the source for its whole duration and the source's -wal grows meanwhile.`,
+    ),
+    Flag.withDefault(DEFAULT_COPY_TIMEOUT),
+  ),
 }).pipe(
   Command.withDescription(
     `Copy another install's threads into this ${BD_IDENTITY.productName} data folder. Nothing is moved, and an existing database here is never replaced.`,
@@ -269,6 +378,7 @@ export const importCommand = Command.make("import", {
       from: flags.from,
       baseDir: flags.baseDir,
       withSecrets: flags.withSecrets,
+      copyTimeout: flags.copyTimeout,
     }),
   ),
 );
