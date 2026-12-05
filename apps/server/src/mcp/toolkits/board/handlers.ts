@@ -3,6 +3,8 @@ import {
   type BoardMessage,
   type BoardStorageError,
   OrchestratorMcpFailure,
+  type ProviderInstanceId,
+  type ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
@@ -15,20 +17,28 @@ import { BoardToolkit } from "./tools.ts";
 
 const READ_DEFAULT_LIMIT = 20;
 
+/** A thread's agent as the board names it: its id and provider instance, titled by its shell. */
+export const threadAuthor = Effect.fn("board.threadAuthor")(function* (
+  threads: typeof ThreadManagement.ThreadManagementService.Service,
+  caller: { readonly threadId: ThreadId; readonly providerInstanceId: ProviderInstanceId },
+) {
+  const shell = yield* threads.getThreadShell(caller.threadId).pipe(Effect.mapError(unavailable));
+  return {
+    kind: "thread",
+    threadId: caller.threadId,
+    providerInstanceId: caller.providerInstanceId,
+    name: shell?.title || caller.threadId,
+  } satisfies Board.BoardAuthor;
+});
+
 // The token or sign-in decides who posts; a linked environment's T3-Sender-Thread is its own claim.
 const author = Effect.fn("board.author")(function* () {
   const scope = yield* McpInvocationContext.McpInvocationContext;
   if (scope.thread !== undefined) {
-    const threads = yield* ThreadManagement.ThreadManagementService;
-    const shell = yield* threads
-      .getThreadShell(scope.thread.threadId)
-      .pipe(Effect.mapError(unavailable));
-    return {
-      kind: "thread",
+    return yield* threadAuthor(yield* ThreadManagement.ThreadManagementService, {
       threadId: scope.thread.threadId,
       providerInstanceId: scope.thread.providerInstanceId,
-      name: shell?.title || scope.thread.threadId,
-    } satisfies Board.BoardAuthor;
+    });
   }
   if (scope.client !== undefined) {
     return {

@@ -157,3 +157,15 @@ different providers, the bars and tables, a post arriving while open, a channel 
 a worker row opening its thread; narrow the window to phone width; tab through the page; the
 Checklist tab in a thread with a to-do list and in one without; the timeline label of a board
 call.
+
+### Posts without a model
+
+On a dev server (`vp run dev`), with a project open, run `window.t3dev.board()` in the browser
+console, or `window.t3dev.board({ workers: 2 })` for fewer threads. It calls `board.devSeed`
+(`apps/server/src/bd/board/DevBoardSeed.ts`), which creates that many real threads under the Replay
+(dev) provider, as the web client creates threads, and has each post a few lines to `general` and
+`release-1` through the real Board service, under its own thread credential. The page, opened at
+`/board`, shows them; a second call adds more. Only a server run from source seeds: a packaged
+server answers that it cannot, and the web client sets `window.t3dev.board` only when
+`import.meta.env.DEV` (`apps/web/src/bd/dev/DevBoardSeed.tsx`, beside `DevReplayHost`).
+`DevBoardSeed.test.ts` and `DevBoardSeed.browser.test.tsx` hold both gates.

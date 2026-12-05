@@ -25,6 +25,7 @@ import { AddProjectDialogHost } from "../components/AddProjectDialog";
 import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
 import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
 import { DevReplayHost } from "../components/DevReplayHost";
+import { DevBoardSeed } from "../bd/dev/DevBoardSeed";
 import { FirstRunGate } from "../components/onboarding/FirstRunGate";
 import { ConnectOnboardingDialog } from "../components/cloud/ConnectOnboardingDialog";
 import { RelayClientInstallDialog } from "../components/cloud/RelayClientInstallDialog";
@@ -206,6 +207,7 @@ function RootRouteBranch() {
       <AddProjectDialogHost />
       <UseInAnotherAppDialogHost />
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
+      {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevBoardSeed /> : null}
     </>
   );
   const appShell = (

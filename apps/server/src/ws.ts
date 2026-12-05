@@ -117,6 +117,7 @@ import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
+import * as DevBoardSeed from "./bd/board/DevBoardSeed.ts";
 import * as Board from "./board/Board.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
@@ -1978,6 +1979,7 @@ export const layerWsRpc = (
       const handlers = ServerWsRpcGroup.of({
         ...bdCoordinatorHandlers,
         ...(yield* Board.rpcHandlers),
+        ...(yield* DevBoardSeed.devBoardSeedHandlers),
         [WS_METHODS.issuesList]: (input) => issues.list(input),
         [WS_METHODS.issuesDetail]: (input) => issues.detail(input),
         [WS_METHODS.issuesComments]: (input) => issues.comments(input),
