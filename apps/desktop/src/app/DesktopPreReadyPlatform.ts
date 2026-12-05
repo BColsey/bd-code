@@ -59,7 +59,8 @@ const LinuxDesktopEntryConfig = Config.all({
   xdgDataHome: trimmedString("XDG_DATA_HOME"),
   launcherPath: trimmedString("T3CODE_DESKTOP_LAUNCHER_PATH"),
   appImagePath: trimmedString("APPIMAGE"),
-  // electron-updater sets this on the AppImage it relaunches after installing an update.
+  // Set on an AppImage that an earlier build's updater relaunched after installing; BD Code
+  // updates nothing itself (bd/adr/0009), and a launch from such an AppImage still repairs its entry.
   relaunchedByUpdater: trimmedString("APPIMAGE_SILENT_INSTALL"),
 });
 

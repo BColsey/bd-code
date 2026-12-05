@@ -34,7 +34,7 @@ one alone and stops. Set `T3CODE_CHANNEL=nightly` to install the nightly train, 
 | Start the server without a browser    | `bdcode serve`                                                                      |
 | Use it from your other devices        | `bdcode up` ([details](./remote-access.md))                                         |
 | Keep it running in the background     | `bdcode service install` ([details](./background-service.md))                       |
-| Move to the newest release            | `bdcode update`                                                                     |
+| Move to the newest release            | Install it by hand ([details](./updating.md))                                       |
 | Reclaim database space                | `bdcode doctor` ([details](./background-service.md#reclaim-database-space))         |
 | Remove it again                       | `bdcode uninstall`                                                                  |
 | Copy threads over from T3 Code        | `bdcode import --from ~/.t3` ([details](./thread-migration.md#coming-from-t3-code)) |
@@ -67,8 +67,8 @@ cd t3code && vp i && vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 
-`bdcode update` and the background service do not apply to a server run this way;
-update it with `git pull` and a rebuild.
+The background service does not apply to a server run this way; update it with
+`git pull` and a rebuild. BD Code has no self-update.
 
 ## Desktop app
 
@@ -128,7 +128,7 @@ Apply the change with `sudo nixos-rebuild switch`. For Home Manager, add
 Update a profile installation with `nix profile upgrade t3code`. For NixOS or
 Home Manager, update your configuration's nixpkgs input or channel and rebuild.
 Nix manages both the desktop app and the bundled
-`bdcode` command; use Nix to update them instead of the in-app updater or `bdcode update`.
+`bdcode` command; use Nix to update them. BD Code has no in-app updater.
 
 ### The `bdcode` command
 

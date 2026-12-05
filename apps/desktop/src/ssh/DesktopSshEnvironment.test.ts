@@ -1,7 +1,6 @@
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { CLI_RELEASE_BASE_URL_ENV } from "@t3tools/shared/cliRelease";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -30,18 +29,16 @@ const packagedEnvironment = DesktopEnvironment.DesktopEnvironment.pipe(
 );
 
 describe("resolveDesktopSshCliRunner", () => {
-  it.effect("downloads the remote runner from the release mirror", () =>
+  it.effect("names the version to upload and no address to download from (bd/adr/0009)", () =>
     Effect.gen(function* () {
       const environment = yield* packagedEnvironment;
 
       const runner = resolveDesktopSshCliRunner(environment, {
-        [CLI_RELEASE_BASE_URL_ENV]: "https://mirror.example.com/t3code",
+        T3CODE_RELEASE_BASE_URL: "https://mirror.example.com/t3code",
       });
 
-      assert.deepStrictEqual(runner, {
-        archiveVersion: "0.0.22",
-        releaseBaseUrl: "https://mirror.example.com/t3code",
-      });
+      assert.deepStrictEqual(runner, { archiveVersion: "0.0.22" });
+      assert.notProperty(runner, "releaseBaseUrl");
     }),
   );
 });

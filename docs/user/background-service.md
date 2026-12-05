@@ -8,34 +8,29 @@ do not need to keep a terminal open.
 Install the `bdcode` CLI first ([Install BD Code](./install.md#command-line)), then
 run these commands on the machine that will host BD Code:
 
-| Task                                  | Command                    |
-| ------------------------------------- | -------------------------- |
-| Set up access from your other devices | `bdcode up`                |
-| See how your other devices reach it   | `bdcode status`            |
-| Install and start                     | `bdcode service install`   |
-| Inspect status and log location       | `bdcode service status`    |
-| Move to a newer release               | `bdcode update`            |
-| Restart                               | `bdcode service restart`   |
-| Stop and remove from startup          | `bdcode service uninstall` |
+| Task                                  | Command                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Set up access from your other devices | `bdcode up`                                                                                       |
+| See how your other devices reach it   | `bdcode status`                                                                                   |
+| Install and start                     | `bdcode service install`                                                                          |
+| Inspect status and log location       | `bdcode service status`                                                                           |
+| Move to a newer release               | Install it, then `bdcode service install` and `bdcode service restart` ([details](./updating.md)) |
+| Restart                               | `bdcode service restart`                                                                          |
+| Stop and remove from startup          | `bdcode service uninstall`                                                                        |
 
 Uninstalling the service leaves your projects, threads, and settings intact.
 Running `bdcode service install` again repairs a service that `bdcode service status`
 reports as broken.
 
-`bdcode update` downloads the newest release on your channel and switches `bdcode`
-and the service to it. Restarting interrupts running agent turns, terminals,
-and remote clients, so it asks first; answer no and the service keeps running
-the old version until you run `bdcode service restart`. Pass `--yes` from a
-script. A server you started by hand is left running; stop and start it again
-to pick up the new version. Wait for any remote update already in progress
-before updating; to match a remote client's version, follow
-[Updating BD Code](./updating.md).
-
-Pass an exact version (`bdcode update 0.0.42`) to pin one, `--channel nightly` to
-switch trains, or `--allow-downgrade` to move backwards. `preview` is a
-maintainers' test train: its builds can be broken and are never offered as
-updates, so the installer and `bdcode update` ask for confirmation before
-installing one.
+BD Code does not update itself. To move the service to a new release, install the
+release on the machine (`T3CODE_VERSION=<version> sh scripts/install.sh`, or unpack
+the release archive under `~/.bdcode/runtime/versions/<version>/`), then run
+`bdcode service install` and `bdcode service restart`. `bdcode service install`
+uses the release already on disk and downloads nothing; `bdcode update` and
+`bdcode service update` explain this instead of updating. Restarting interrupts
+running agent turns, terminals, and remote clients, so it is a separate step you
+choose. A server you started by hand is left running; stop and start it again to
+pick up the new version. See [Updating BD Code](./updating.md).
 
 `bdcode uninstall` removes the background service, the `bdcode` launcher, and the
 downloaded versions after showing you the list and asking once. Your projects,

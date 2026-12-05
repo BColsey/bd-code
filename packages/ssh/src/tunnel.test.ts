@@ -228,7 +228,7 @@ describe("ssh tunnel scripts", () => {
       const fs = yield* FileSystem.FileSystem;
       const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ssh-launch-log-" });
       const target = { alias: "devbox", hostname: "devbox", username: null, port: null };
-      const stateDir = NodePath.join(home, ".t3", "ssh-launch", yield* remoteStateKey(target));
+      const stateDir = NodePath.join(home, ".bdcode", "ssh-launch", yield* remoteStateKey(target));
       const bin = NodePath.join(home, "bin");
       yield* fs.makeDirectory(stateDir, { recursive: true });
       yield* fs.makeDirectory(bin);
@@ -316,6 +316,7 @@ describe("ssh tunnel scripts", () => {
     assert.isNull(SshTunnel.remoteArchivePlatformKey("FreeBSD amd64"));
   });
 
+  const inheritedPath = process.env.PATH ?? "";
   it.effect("installs an uploaded archive without downloading", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -329,7 +330,15 @@ describe("ssh tunnel scripts", () => {
       yield* fs.makeDirectory(stage, { recursive: true });
       yield* fs.writeFileString(path.join(stage, "bdcode"), '#!/bin/sh\necho "fork $*"\n');
       yield* fs.chmod(path.join(stage, "bdcode"), 0o755);
-      const uploads = path.join(home, ".t3", "runtime", "uploads");
+      // A downloader on PATH would be used if the runner still fetched anything.
+      const bin = path.join(home, "bin");
+      yield* fs.makeDirectory(bin, { recursive: true });
+      yield* fs.writeFileString(
+        path.join(bin, "curl"),
+        "#!/bin/sh\necho 'download attempt' >&2\nexit 6\n",
+      );
+      yield* fs.chmod(path.join(bin, "curl"), 0o755);
+      const uploads = path.join(home, ".bdcode", "runtime", "uploads");
       yield* fs.makeDirectory(uploads, { recursive: true });
       const archivePath = path.join(uploads, archiveName);
       yield* spawner.string(
@@ -337,18 +346,16 @@ describe("ssh tunnel scripts", () => {
       );
       const sums = yield* spawner.string(ChildProcess.make("sha256sum", [archivePath]));
       yield* fs.writeFileString(`${archivePath}.sha256`, `${sums.split(" ")[0]}\n`);
-      const script = SshTunnel.buildRemoteT3RunnerScript({
-        archiveVersion: version,
-        releaseBaseUrl: "http://127.0.0.1:9/unreachable",
-      });
+      const script = SshTunnel.buildRemoteT3RunnerScript({ archiveVersion: version });
+      // A curl call would fail the launch (its shim exits 6), so success proves none was made.
       const stdout = yield* spawner.string(
         ChildProcess.make("sh", ["-c", script, "bdcode", "--version"], {
-          env: { HOME: home },
-          extendEnv: true,
+          env: { HOME: home, PATH: `${bin}:${inheritedPath}` },
+          extendEnv: false,
         }),
       );
       assert.strictEqual(stdout, "fork --version\n");
-      const installed = path.join(home, ".t3", "runtime", "versions", version);
+      const installed = path.join(home, ".bdcode", "runtime", "versions", version);
       assert.strictEqual(
         yield* fs.readFileString(path.join(installed, ".install-complete")),
         `${version}\n`,
@@ -359,41 +366,57 @@ describe("ssh tunnel scripts", () => {
   );
 
   it.each([
-    { host: "Darwin x86_64", system: "Darwin", machine: "x86_64", downloads: false },
-    { host: "Darwin arm64", system: "Darwin", machine: "arm64", downloads: true },
+    {
+      host: "Darwin x86_64",
+      system: "Darwin",
+      machine: "x86_64",
+      reason: "has no t3 release archive.",
+    },
+    {
+      host: "Darwin arm64",
+      system: "Darwin",
+      machine: "arm64",
+      reason: "was not uploaded to this host",
+    },
   ])(
-    "only downloads a release archive the host can run: $host",
-    ({ system, machine, downloads }) => {
-      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+    "downloads nothing for $host without an upload (bd/adr/0009)",
+    ({ system, machine, reason }) => {
+      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "bd-ssh-runner-"));
       try {
         const bin = NodePath.join(root, "bin");
         NodeFS.mkdirSync(bin);
-        NodeFS.mkdirSync(NodePath.join(root, "home"));
+        const home = NodePath.join(root, "home");
+        NodeFS.mkdirSync(home);
         NodeFS.writeFileSync(
           NodePath.join(bin, "uname"),
           `#!/bin/sh\ncase "$1" in -s) echo ${system} ;; -m) echo ${machine} ;; esac\n`,
           { mode: 0o755 },
         );
-        NodeFS.writeFileSync(
-          NodePath.join(bin, "curl"),
-          "#!/bin/sh\necho 'download attempt' >&2\necho 'curl: (6) Could not resolve host: github.com' >&2\nexit 6\n",
-          { mode: 0o755 },
-        );
+        // Any fetch would go through one of these; neither may run.
+        for (const tool of ["curl", "wget"]) {
+          NodeFS.writeFileSync(
+            NodePath.join(bin, tool),
+            "#!/bin/sh\necho 'download attempt' >&2\nexit 6\n",
+            { mode: 0o755 },
+          );
+        }
         const runner = NodePath.join(root, "run-t3.sh");
         NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
         const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
           encoding: "utf8",
-          env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
+          env: { HOME: home, PATH: `${bin}:${process.env.PATH ?? ""}` },
         });
         assert.notEqual(result.status, 0);
-        if (downloads) {
-          assert.include(result.stderr, "download attempt");
-          // A bare curl error does not tell the user that t3 itself could not be downloaded.
+        assert.notInclude(result.stderr, "download attempt");
+        assert.include(result.stderr, reason);
+        if (reason.includes("uploaded")) {
           assert.include(result.stderr, ARCHIVE.archiveVersion);
-          assert.include(result.stderr, "https://github.com/BColsey/bd-code/releases/download");
-        } else {
-          assert.notInclude(result.stderr, "download attempt");
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, "BD Code does not download itself");
+          assert.include(result.stderr, "scripts/install.sh");
+          // Nothing stays under the home: no runtime, no staging tree, no lock.
+          const versions = NodePath.join(home, ".bdcode", "runtime", "versions");
+          assert.isFalse(NodeFS.existsSync(NodePath.join(versions, ARCHIVE.archiveVersion)));
+          assert.deepEqual(NodeFS.existsSync(versions) ? NodeFS.readdirSync(versions) : [], []);
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });
@@ -489,10 +512,13 @@ describe("ssh tunnel scripts", () => {
         '#!/bin/sh\ncase "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac\n',
         { mode: 0o755 },
       );
+      // The desktop uploads the archive beside the home before launching (bd/adr/0009).
+      const uploads = NodePath.join(home, ".bdcode", "runtime", "uploads");
+      NodeFS.mkdirSync(uploads, { recursive: true });
+      NodeFS.copyFileSync(NodePath.join(release, archive), NodePath.join(uploads, archive));
       NodeFS.writeFileSync(
-        NodePath.join(bin, "curl"),
-        `#!/bin/sh\nfor last; do :; done\nfor a; do case "$a" in http*) src="${release}/\${a##*/}" ;; esac; done\nexec cat "$src" > "$last"\n`,
-        { mode: 0o755 },
+        NodePath.join(uploads, `${archive}.sha256`),
+        `${NodeFS.readFileSync(NodePath.join(release, "SHA256SUMS"), "utf8").split(" ")[0]}\n`,
       );
       const runner = NodePath.join(root, "run-t3.sh");
       NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
@@ -508,7 +534,7 @@ describe("ssh tunnel scripts", () => {
     }
   });
 
-  it("names missing tar before downloading the release archive", () => {
+  it("names missing tar before looking for the uploaded archive", () => {
     const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
     try {
       const bin = NodePath.join(root, "bin");
@@ -528,11 +554,6 @@ describe("ssh tunnel scripts", () => {
         '#!/bin/sh\ncase "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac\n',
         { mode: 0o755 },
       );
-      NodeFS.writeFileSync(
-        NodePath.join(bin, "curl"),
-        '#!/bin/sh\necho "download attempt" >&2\nexit 1\n',
-        { mode: 0o755 },
-      );
       const runner = NodePath.join(root, "run-t3.sh");
       NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
       const result = NodeChildProcess.spawnSync(NodePath.join(bin, "sh"), [runner, "--version"], {
@@ -541,7 +562,7 @@ describe("ssh tunnel scripts", () => {
       });
       assert.notEqual(result.status, 0);
       assert.include(result.stderr, "needs tar");
-      assert.notInclude(result.stderr, "download attempt");
+      assert.notInclude(result.stderr, "was not uploaded");
     } finally {
       NodeFS.rmSync(root, { recursive: true, force: true });
     }
@@ -1368,7 +1389,7 @@ describe("ssh tunnel scripts", () => {
 child.on("exit", (code) => process.exit(code ?? 1));`,
         );
         // A launch that died holding the lock must not block or double-admit later ones.
-        const launchLock = path.join(home, ".t3", "ssh-launch", ".launch.lock");
+        const launchLock = path.join(home, ".bdcode", "ssh-launch", ".launch.lock");
         yield* fs.makeDirectory(path.dirname(launchLock), { recursive: true });
         yield* fs.writeFileString(launchLock, "999999999\n");
         const targets = [
@@ -1386,7 +1407,7 @@ child.on("exit", (code) => process.exit(code ?? 1));`,
         ).pipe(Effect.provide(localRemoteShellLayer(home)));
 
         const ownerPid = Number(
-          yield* fs.readFileString(path.join(home, ".t3", "userdata", "server.lock")),
+          yield* fs.readFileString(path.join(home, ".bdcode", "userdata", "server.lock")),
         );
         assert.sameMembers(
           launches.map((launch) => launch.remoteServerKind),
@@ -1400,7 +1421,7 @@ child.on("exit", (code) => process.exit(code ?? 1));`,
           if (launch.remoteServerKind !== "managed") continue;
           const stateKey = yield* remoteStateKey(targets[index]!);
           const recordedPid = yield* fs.readFileString(
-            path.join(home, ".t3", "ssh-launch", stateKey, "pid"),
+            path.join(home, ".bdcode", "ssh-launch", stateKey, "pid"),
           );
           assert.equal(
             Number(recordedPid.trim()),
@@ -1503,7 +1524,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
         holderPort,
         sshAsLocalShell,
         staleId: staleId === "an unrelated process" ? holder.pid : tid,
-        stateDir: `${home}/.t3/ssh-launch/${yield* remoteStateKey(target)}`,
+        stateDir: `${home}/.bdcode/ssh-launch/${yield* remoteStateKey(target)}`,
       };
     });
 
@@ -1537,7 +1558,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
       // Reboot: our server is gone and its recorded PID now names something that
       // answers on the recorded port.
       process.kill(firstPid, "SIGKILL");
-      yield* fs.remove(`${home}/.t3/userdata/server-runtime.json`);
+      yield* fs.remove(`${home}/.bdcode/userdata/server-runtime.json`);
       yield* fs.writeFileString(`${stateDir}/pid`, `${staleId}\n`);
       yield* fs.writeFileString(`${stateDir}/port`, `${holderPort}\n`);
 
@@ -1602,7 +1623,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
           launcherId,
         ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, sshAsLocalShell));
       const runtimePid = fs
-        .readFileString(`${home}/.t3/userdata/server-runtime.json`)
+        .readFileString(`${home}/.bdcode/userdata/server-runtime.json`)
         .pipe(Effect.map((runtime) => Number(JSON.parse(runtime).pid)));
       const launchedPids: Array<number> = [];
       yield* Effect.addFinalizer(() =>
@@ -1679,7 +1700,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
             launcherId,
           ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, sshAsLocalShell));
         const runtimePid = fs
-          .readFileString(`${home}/.t3/userdata/server-runtime.json`)
+          .readFileString(`${home}/.bdcode/userdata/server-runtime.json`)
           .pipe(Effect.map((runtime) => Number(JSON.parse(runtime).pid)));
 
         assert.equal((yield* launch("a".repeat(32))).remoteServerKind, "managed");
@@ -1866,13 +1887,13 @@ const canBind = (port) =>
       const fs = yield* FileSystem.FileSystem;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-archive-launch-" });
       const home = `${root}/home`;
-      const stateDir = `${home}/.t3/ssh-launch/test-state`;
+      const stateDir = `${home}/.bdcode/ssh-launch/test-state`;
       const fakeT3 = `${root}/fake-t3.cjs`;
       yield* fs.makeDirectory(stateDir, { recursive: true });
       yield* fs.writeFileString(`${stateDir}/port`, `${yield* freeLoopbackPort}\n`);
       yield* fs.writeFileString(fakeT3, FAKE_T3);
       for (const version of versions) {
-        const runtimeDir = `${home}/.t3/runtime/versions/${version}`;
+        const runtimeDir = `${home}/.bdcode/runtime/versions/${version}`;
         yield* fs.makeDirectory(runtimeDir, { recursive: true });
         // The runner gets only HOME, so `node` would resolve on sh's default PATH, which may not have it.
         yield* fs.writeFileString(
@@ -1886,7 +1907,7 @@ const canBind = (port) =>
         .readFileString(`${stateDir}/pid`)
         .pipe(Effect.map((pid) => Number(pid.trim())));
       const readServerVersion = fs
-        .readFileString(`${home}/.t3/userdata/server-runtime.json`)
+        .readFileString(`${home}/.bdcode/userdata/server-runtime.json`)
         .pipe(Effect.map((raw) => (JSON.parse(raw) as { serverVersion: string }).serverVersion));
       // Launched servers outlive the script, so stop each PID it recorded.
       const launchedPids = new Set<number>();
@@ -1932,22 +1953,19 @@ const canBind = (port) =>
       }).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  // An NFS home can carry a ~/.t3 symlink whose target exists only on another host.
-  it.live.skipIf(windowsHost)("launches through a ~/.t3 symlink whose target is missing", () =>
+  // An NFS home can carry a ~/.bdcode symlink whose target exists only on another host.
+  it.live.skipIf(windowsHost)("launches through a ~/.bdcode symlink whose target is missing", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-dangling-home-" });
       const home = `${root}/home`;
       const target = `${root}/shared/bdcode`;
       yield* fs.makeDirectory(home, { recursive: true });
-      yield* fs.symlink(target, `${home}/.t3`);
+      yield* fs.symlink(target, `${home}/.bdcode`);
       const launch = `${root}/launch.sh`;
       yield* fs.writeFileString(
         launch,
-        SshTunnel.buildRemoteLaunchScript({
-          archiveVersion: "0.1.6",
-          releaseBaseUrl: "http://127.0.0.1:9",
-        }),
+        SshTunnel.buildRemoteLaunchScript({ archiveVersion: "0.1.6" }),
       );
       const result = yield* runScript(home, [launch, "test-state"]);
       assert.notInclude(result.stderr, "File exists");

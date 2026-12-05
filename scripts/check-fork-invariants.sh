@@ -96,10 +96,76 @@ if ! grep -qE '^  packages/bd-otel:$' pnpm-lock.yaml; then
   echo "packages/bd-otel is not registered: run vp i"; bad=1
 fi
 
-# Runtime downloads must not come from another project's releases: they share version numbers
-# with this fork, so `service install` would silently install that project's build.
-if git grep -qE '"(pingdotgg/t3code|MiaAI-Lab/m3code)"' -- packages/shared/src/cliRelease.ts; then
-  echo "packages/shared/src/cliRelease.ts: downloads must not name another project's releases"; bad=1
+# No self-update (bd/adr/0009; implementation guide 4.2, 4.7, 13 item 7). Nothing in BD Code
+# downloads BD Code or a replacement for it: not on a timer, at start-up, remotely or through an
+# agent tool. The update code is stubbed (guide 13 item 7: stub now, delete later), so each rule
+# pins the stub. The one download left is the npm launcher a person runs by hand (`npx t3`),
+# which installs exactly the version its package names from BD Code's own releases.
+# - No desktop updater dependency, patch or wrapper; the packaged app carries no update feed.
+updater='electron-updater'
+manifests=$(git ls-files -- 'package.json' '**/package.json' 'pnpm-workspace.yaml' ':!.repos/**')
+if printf '%s\n' "$manifests" | xargs grep -nE "\"?$updater" >/dev/null 2>&1; then
+  echo "The desktop updater dependency is back; BD Code does not update itself:"; bad=1
+fi
+if git ls-files -- 'patches/electron-updater*' | grep -q .; then
+  echo "patches/: the desktop updater patch is back"; bad=1
+fi
+if git ls-files -- 'apps/desktop/app-update.yml' 'apps/desktop/resources/app-update.yml' | grep -q .; then
+  echo "apps/desktop: an app-update.yml feed is back"; bad=1
+fi
+if ! git grep -qF 'buildConfig.publish = null;' -- scripts/build-desktop-artifact.ts || \
+   git grep -qE 'provider: "github"|resolveGitHubPublishConfig|resolveMockUpdateServerUrl' -- scripts/build-desktop-artifact.ts; then
+  echo "scripts/build-desktop-artifact.ts: the desktop build must publish no update feed (buildConfig.publish = null, no provider)"; bad=1
+fi
+if git ls-files -- scripts/mock-update-server.ts | grep -q .; then
+  echo "scripts/mock-update-server.ts: the mock update feed is back"; bad=1
+fi
+if git ls-files -- 'apps/desktop/src/electron/ElectronUpdater.ts' | grep -q . || \
+   git grep -qE 'from "electron-updater"|ElectronUpdater\.layer|setFeedURL|\.checkForUpdates\(|\.downloadUpdate\(|\.quitAndInstall\(' -- apps/desktop/src ':!*.test.ts'; then
+  echo "apps/desktop/src: the desktop updater is back:"; bad=1
+fi
+if ! git grep -qF 'BD Code does not check for or download updates' -- apps/desktop/src/updates/DesktopUpdates.ts; then
+  echo "apps/desktop/src/updates/DesktopUpdates.ts: the updater stub must say BD Code downloads no update"; bad=1
+fi
+# - The shared release module names archives, never an address or a repository.
+if git grep -qE 'github\.com|api\.github\.com|releases/download|REPOSITORY|REPOSITORY' -- packages/shared/src/cliRelease.ts; then
+  echo "packages/shared/src/cliRelease.ts: names a download address or a repository; it must name archives only"; bad=1
+fi
+if git grep -qE 'cliReleaseIndexPageUrl|CLI_RELEASES_PAGE_URL|cliReleaseAssetUrl|cliReleaseDownloadBaseUrl|CLI_RELEASE_BASE_URL_ENV|updateFeedFileName|npmReleaseDatabaseMigration' -- apps packages scripts ':!.repos' ':!scripts/check-fork-invariants.sh'; then
+  echo "A release-address helper from cliRelease.ts is back:"; bad=1
+fi
+# - The server stages a runtime from disk only; the CLI update and the remote update refuse.
+for f in apps/server/src/cloud/pinnedRuntime.ts apps/server/src/cli/update.ts apps/server/src/cloud/npmRelease.ts; do
+  if git grep -qE 'effect/http|FetchHttpClient|registry\.npmjs\.org' -- "$f"; then
+    echo "$f: reaches the network; a runtime comes from disk and a release lookup answers nothing"; bad=1
+  fi
+done
+if ! git grep -qF 'BD Code does not download itself' -- apps/server/src/cloud/pinnedRuntime.ts; then
+  echo "apps/server/src/cloud/pinnedRuntime.ts: the install must say BD Code does not download itself"; bad=1
+fi
+if ! git grep -qF 'BD Code does not update itself' -- apps/server/src/cli/update.ts apps/server/src/cloud/selfUpdate.ts; then
+  echo "the CLI update and the remote self-update must refuse: BD Code does not update itself"; bad=1
+fi
+if git grep -qE 'ensurePinnedRuntimeInstalled|runStagedServicePreflight|effect/http' -- apps/server/src/cloud/selfUpdate.ts apps/server/src/cli/update.ts; then
+  echo "the CLI update or the remote self-update stages a runtime again"; bad=1
+fi
+if ! git grep -qF 'return null;' -- apps/server/src/cloud/selfUpdate.ts; then
+  echo "apps/server/src/cloud/selfUpdate.ts: must advertise no self-update capability"; bad=1
+fi
+# - The SSH runner installs only the archive the desktop uploads, under BD Code's own home, and
+#   never fetches (bd/specs/identity-runtime.md, rule 1: nothing writes under ~/.t3).
+if git grep -qE 't3_fetch|curl -fsSL|wget -q|releases/download|T3_RELEASE_BASE_URL' -- packages/ssh/src/tunnel.ts; then
+  echo "packages/ssh/src/tunnel.ts: the remote runner fetches again; it installs the uploaded archive only"; bad=1
+fi
+if git grep -nE '\$HOME/\.t3\b|~/\.t3\b|readlink \.t3\)' -- packages/ssh/src ':!*.test.ts'; then
+  echo "packages/ssh: the remote scripts touch ~/.t3; BD Code's home on the remote is ~/.bdcode"; bad=1
+fi
+# - The phone updates neither itself nor a host over the air.
+if ! grep -qE 'enabled: false,' apps/mobile/app.config.ts || ! grep -qE 'checkAutomatically: "NEVER"' apps/mobile/app.config.ts; then
+  echo "apps/mobile/app.config.ts: over-the-air updates must stay off"; bad=1
+fi
+if git grep -qE 'cliRelease|releases\.atom|api\.github\.com' -- apps/mobile/src/features/settings/environment-maintenance.ts; then
+  echo "apps/mobile: the phone looks up a release again"; bad=1
 fi
 
 # BD Code installs beside the two apps it descends from, so it cannot share their identity.

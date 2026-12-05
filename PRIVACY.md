@@ -48,6 +48,22 @@ Code: it asks Let's Encrypt (`acme-v02.api.letsencrypt.org`, and the staging dir
 retry) for the machine's certificate at first start and about every two months. Remove the relay
 set-up to stop it ([Your own relay](docs/user/own-relay.md)).
 
+## Updates of BD Code itself
+
+There are none (bd/adr/0009). Nothing in the app checks for, downloads or installs BD Code or a
+replacement for it: not on a timer, not at start-up, not at another device's request, not through
+an agent tool. The desktop app carries no update feed, `bdcode update` only explains, `bdcode
+service install` uses the release already on disk, and the SSH runner installs only the archive
+the desktop app uploads. The guard script holds each of these.
+
+The two ways a **person** installs BD Code do make a request, by hand, outside the app:
+
+| Request                                                                                 | Trigger                                                                                                                              | Setting                                                                   |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `github.com`, for the release archive and `SHA256SUMS` under `BColsey/bd-code/releases` | Running `npx t3` or `npm i -g t3` (the npm launcher installs the version its package names), or `scripts/install.sh` / `install.ps1` | None; it is your install step. `T3CODE_RELEASE_BASE_URL` selects a mirror |
+
+## The rest
+
 The complete list of outbound requests is a later task (implementation guide 4.6): the traffic a
 user's own tools and providers make, and every request a user action can trigger. Until then,
 `docs/user/network-calls.md` describes the rest.

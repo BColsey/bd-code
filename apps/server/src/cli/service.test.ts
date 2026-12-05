@@ -222,7 +222,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
             ),
           ),
         );
-        expect(output).toContain(`t3@${packageJson.version}`);
+        expect(output).toContain(`bdcode ${packageJson.version}`);
         expect(output).toContain(script);
         expect(installOptions).toEqual([]);
       }),
@@ -235,7 +235,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
       hint: "service install",
       args: [],
     },
-    { label: "a newer service", status: newerServiceStatus, hint: "update", args: ["999.0.0"] },
     {
       label: "a stopped service",
       status: { ...status, problems: ["service-stopped"] as const },
@@ -274,6 +273,35 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
         ),
       );
       expect(lines.join("\n")).toContain(`\`${next.command}\``);
+    }),
+  );
+
+  it.effect("status of a newer service says to install that release by hand, never to update", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "bdcode-service-cli-test-" });
+      vi.spyOn(BootService, "layer").mockReturnValue(
+        Layer.succeed(BootService.BootService, makeTestService(newerServiceStatus).service),
+      );
+
+      const lines = yield* Command.runWith(serviceCommand, { version: packageJson.version })([
+        "status",
+        "--base-dir",
+        baseDir,
+      ]).pipe(
+        Effect.andThen(TestConsole.logLines),
+        Effect.provideService(HostProcess.Environment, {}),
+        Effect.provide(
+          Layer.mergeAll(
+            ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
+            Layer.fresh(TestConsole.layer),
+          ),
+        ),
+      );
+      const output = lines.join("\n");
+      expect(output).toContain("install bdcode 999.0.0 by hand to match it");
+      // BD Code does not update itself (bd/adr/0009), so no status names the old update command.
+      expect(output).not.toContain("bdcode update");
     }),
   );
 

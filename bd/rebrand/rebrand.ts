@@ -259,11 +259,8 @@ const ANCHORS: Anchor[] = [
     from: 'const DESKTOP_APP_ID = "com.t3tools.t3code";',
     to: `const DESKTOP_APP_ID = "${id.appId}";`,
   },
-  {
-    file: "packages/shared/src/cliRelease.ts",
-    from: 'const CLI_RELEASE_REPOSITORY = "MiaAI-Lab/m3code";',
-    to: `const CLI_RELEASE_REPOSITORY = "${id.releasesRepository}";`,
-  },
+  // packages/shared/src/cliRelease.ts carries no release repository any more (bd/adr/0009): the
+  // guard script refuses one, so there is nothing here to rename.
 
   // The Windows installer asks the user to close a running copy of this app, not of another one.
   {
@@ -789,7 +786,25 @@ const ANCHORS: Anchor[] = [
   ...inFiles(
     ["apps/server/src/cloud/servicePreflight.ts"],
     "\\`which -a t3\\` lists no older t3 (such as an npm or nvm install) first, then run \\`~/.local/bin/t3 service install\\`",
-    `\\\`which -a ${id.cliBinary}\\\` lists no older t3 (such as an npm or nvm install) first, then run \\\`~/.local/bin/${id.cliBinary} service install\\\``,
+    `\\\`which -a ${id.cliBinary}\\\` lists no older ${id.cliBinary} (such as an npm or nvm install) first, then run \\\`~/.local/bin/${id.cliBinary} service install\\\``,
+  ),
+  // The user doc on updating names BD Code's releases page, from identity.
+  ...inFiles(
+    ["docs/user/updating.md"],
+    "https://github.com/pingdotgg/t3code/releases",
+    `https://github.com/${id.releasesRepository}/releases`,
+  ),
+  // The recovery step names the script in the release, never a hosted installer (bd/adr/0009:
+  // BD Code has none, and the step once pointed at another project's).
+  ...inFiles(
+    ["apps/server/src/cloud/servicePreflight.ts"],
+    "On the server machine, install this exact CLI: \\`curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=${version} sh\\`.",
+    "On the server machine, install release ${version} by hand: run \\`scripts/install.sh\\` from the release with T3CODE_VERSION=${version}, or unpack the release archive under <home>/runtime/versions/${version}/.",
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/servicePreflight.ts"],
+    "Updating the desktop app does not update this CLI, and \\`t3 service update\\` only repairs the service with whichever CLI runs it.",
+    "BD Code does not update itself: install the release by hand, then run `bdcode service install` to repair the service with it.",
   ),
   ...inFiles(
     ["apps/server/src/triage/triagePrompt.ts"],
@@ -880,11 +895,6 @@ const ANCHORS: Anchor[] = [
   ),
   ...inFiles(
     ["apps/server/src/cloud/pinnedRuntime.ts"],
-    "  // Strip the archive's stem directory so the executable lands at <versionDir>/t3.",
-    `  // Strip the archive's stem directory so the executable lands at <versionDir>/${id.cliBinary}.`,
-  ),
-  ...inFiles(
-    ["apps/server/src/cloud/pinnedRuntime.ts"],
     "/** Whether `candidate` is a version's own executable, `<versionsDir>/<version>/t3[.exe]`. */",
     `/** Whether \`candidate\` is a version's own executable, \`<versionsDir>/<version>/${id.cliBinary}[.exe]\`. */`,
   ),
@@ -963,16 +973,7 @@ const ANCHORS: Anchor[] = [
     '"Could not move the t3 command to the updated version"',
     `"Could not move the ${id.cliBinary} command to the updated version"`,
   ),
-  ...inFiles(
-    ["apps/server/src/cli/update.ts"],
-    '      shimPath: path.join(directory, "t3.cmd"),',
-    `      shimPath: path.join(directory, "${id.cliBinary}.cmd"),`,
-  ),
-  ...inFiles(
-    ["apps/server/src/cli/update.ts"],
-    '.toLowerCase() === "t3.cmd") {',
-    `.toLowerCase() === "${id.cliBinary}.cmd") {`,
-  ),
+  // apps/server/src/cli/update.ts is a stub with no executable or unit name in it (bd/adr/0009).
   ...inFiles(
     ["apps/server/src/cli/install.ts"],
     "/** `<T3 home>/runtime/versions/<version>/t3`: the layout the install scripts and npm launcher share. */",
@@ -1076,10 +1077,67 @@ const ANCHORS: Anchor[] = [
     `"$T3_RUNTIME_DIR/${id.cliBinary}"`,
   ),
   ...inFiles(["packages/ssh/src/tunnel.ts"], '"$T3_STAGING/t3"', `"$T3_STAGING/${id.cliBinary}"`),
+  // The SSH runner's home on the remote host is BD Code's own (bd/specs/identity-runtime.md,
+  // rule 1): nothing it writes goes under ~/.t3, so a T3 Code install there is left alone.
   ...inFiles(
     ["packages/ssh/src/tunnel.ts"],
     '"$HOME/.t3/runtime/versions/$V/t3"',
-    `"$HOME/.t3/runtime/versions/$V/${id.cliBinary}"`,
+    `"$HOME/${id.dataDir}/runtime/versions/$V/${id.cliBinary}"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'T3_RUNTIME_DIR="$HOME/.t3/runtime/versions/$T3_ARCHIVE_VERSION"',
+    `T3_RUNTIME_DIR="$HOME/${id.dataDir}/runtime/versions/$T3_ARCHIVE_VERSION"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'DEFAULT_SERVER_HOME="$HOME/.t3"',
+    `DEFAULT_SERVER_HOME="$HOME/${id.dataDir}"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'STATE_DIR="$HOME/.t3/ssh-launch/$STATE_KEY"',
+    `STATE_DIR="$HOME/${id.dataDir}/ssh-launch/$STATE_KEY"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'STATE_DIR="$HOME/.t3/ssh-launch/@@T3_STATE_KEY@@"',
+    `STATE_DIR="$HOME/${id.dataDir}/ssh-launch/@@T3_STATE_KEY@@"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'if [ -L "$HOME/.t3" ] && [ ! -e "$HOME/.t3" ]; then',
+    `if [ -L "$HOME/${id.dataDir}" ] && [ ! -e "$HOME/${id.dataDir}" ]; then`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    '(cd "$HOME" && mkdir -p "$(readlink .t3)")',
+    `(cd "$HOME" && mkdir -p "$(readlink ${id.dataDir})")`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'mkdir -p "$HOME/.t3/runtime/versions"',
+    `mkdir -p "$HOME/${id.dataDir}/runtime/versions"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'T3_LOCK="$HOME/.t3/runtime/versions/.$T3_ARCHIVE_VERSION.install.lock"',
+    `T3_LOCK="$HOME/${id.dataDir}/runtime/versions/.$T3_ARCHIVE_VERSION.install.lock"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'T3_STAGING="$(mktemp -d "$HOME/.t3/runtime/versions/.staging-XXXXXX")"',
+    `T3_STAGING="$(mktemp -d "$HOME/${id.dataDir}/runtime/versions/.staging-XXXXXX")"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'T3_UPLOAD="$HOME/.t3/runtime/uploads/$T3_ARCHIVE"',
+    `T3_UPLOAD="$HOME/${id.dataDir}/runtime/uploads/$T3_ARCHIVE"`,
+  ),
+  ...inFiles(
+    ["packages/ssh/src/tunnel.ts"],
+    'd="$HOME/.t3/runtime/uploads"',
+    `d="$HOME/${id.dataDir}/runtime/uploads"`,
   ),
   // The SSH runner also reuses a bdcode already on the remote host, at exactly the version it
   // would download; it finds it by name and by what `--version` prints.
@@ -1114,13 +1172,11 @@ const ANCHORS: Anchor[] = [
     'assert.equal(result.stdout, "host t3 serve\\n");',
     'assert.equal(result.stdout, "host ' + id.cliBinary + ' serve\\n");',
   ),
-  // The runner's error names the release it could not download: BD Code's own (ADR-0004).
+  // The SSH test's home on the remote is BD Code's (bd/specs/identity-runtime.md, rule 1).
   ...inFiles(
     ["packages/ssh/src/tunnel.test.ts"],
-    'assert.include(result.stderr, "https://github.com/MiaAI-Lab/m3code/releases/download");',
-    'assert.include(result.stderr, "https://github.com/' +
-      id.releasesRepository +
-      '/releases/download");',
+    'NodePath.join(home, ".t3", "ssh-launch", yield* remoteStateKey(target))',
+    `NodePath.join(home, "${id.dataDir}", "ssh-launch", yield* remoteStateKey(target))`,
   ),
   // The service launcher repoints a unit by rewriting the executable's path in it, and CI's
   // smoke test extracts the archive and runs what it finds: both name the same file.
@@ -1224,11 +1280,6 @@ const ANCHORS: Anchor[] = [
     "export const serviceTaskName = (domain: string, userName: string) => `t3code-${domain}-${userName}`;",
     `export const serviceTaskName = (domain: string, userName: string) => \`${id.cliBinary}-\${domain}-\${userName}\`;`,
   ),
-  ...inFiles(
-    ["apps/server/src/cli/update.ts"],
-    '    return Option.isSome(cgroup) && cgroup.value.includes("/t3code.service");',
-    `    return Option.isSome(cgroup) && cgroup.value.includes("/${id.cliBinary}.service");`,
-  ),
   // The evals rebuild the device prompt from this checkout, whose heading now names this app.
   ...inFiles(
     ["evals/mcp-tool-use/run.test.ts"],
@@ -1306,7 +1357,7 @@ const ANCHORS: Anchor[] = [
   ...inFiles(
     ["apps/server/src/cloud/pinnedRuntime.ts"],
     "/** The executable a `t3.cmd` shim written by the install script or `t3 update` runs. */",
-    `/** The executable a shim written by the install script or \`${id.cliBinary} update\` runs. */`,
+    "/** The executable a shim written by the install script runs. */",
   ),
   // The fork's own `bdcode import` is registered beside the other commands.
   ...inFiles(
@@ -1429,7 +1480,8 @@ const ANCHORS: Anchor[] = [
   {
     file: "apps/server/src/serverOwnership.ts",
     from: "try \\`t3 update\\` and let it restart (or run \\`t3 service restart\\` if the update is already installed). If the older launcher cannot update, run \\`t3 service uninstall\\`, then reinstall with \\`t3 service install\\` from a current CLI.",
-    to: `try \\\`${id.cliBinary} update\\\` and let it restart (or run \\\`${id.cliBinary} service restart\\\` if the update is already installed). If the older launcher cannot update, run \\\`${id.cliBinary} service uninstall\\\`, then reinstall with \\\`${id.cliBinary} service install\\\` from a current CLI.`,
+    // BD Code does not update itself (bd/adr/0009): the step installs the release by hand.
+    to: `install the current release by hand (BD Code does not update itself), then run \\\`${id.cliBinary} service install\\\` and \\\`${id.cliBinary} service restart\\\`. If the older launcher cannot be repaired, run \\\`${id.cliBinary} service uninstall\\\`, then reinstall with \\\`${id.cliBinary} service install\\\` from a current CLI.`,
   },
   ...inFiles(
     ["scripts/build-npm-launcher.ts"],
