@@ -275,6 +275,10 @@ const harness: Effect.Effect<
     Layer.succeed(Apns.ApnsSender, { send: apns.send } as Apns.ApnsSender["Service"]),
     Layer.succeed(Fcm.FcmSender, { send: fcm.send } as Fcm.FcmSender["Service"]),
     Layer.succeed(Credentials.PushCredentials, {
+      setApns: unused,
+      clearApns: unused,
+      setFcm: unused,
+      clearFcm: unused,
       apns: Effect.suspend(() => {
         counters.credentialReads += 1;
         return Ref.get(stored).pipe(Effect.map((s) => (s.apns ? apnsKey : null)));

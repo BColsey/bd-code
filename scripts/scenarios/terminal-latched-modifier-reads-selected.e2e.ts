@@ -17,7 +17,7 @@ test(
       environmentId(`http://${MOBILE.host}:${MOBILE.serverPort}`),
     );
     await device.openLink(`t3code-dev://threads/${environment}/${threadId}/terminal`, {
-      app: "com.m3tools.m3code.dev",
+      app: "io.github.bcolsey.bdcode.dev",
     });
     await device.alert("accept").catch(() => {});
 

@@ -210,6 +210,13 @@ refused, whatever address it claims, since the server judges it by the client
 the proxy names rather than by the loopback connection the proxy makes. Turn
 the setting off to reach the machine through a public address.
 
+#### A relay of your own
+
+A relay you run on your own VPS reaches the machine from phones on mobile data, without Tailscale
+on the phone, and gives outside agents a public address. It never decrypts the connection, and
+its kit renders a proxy front that sends the headers above. See
+[Your own relay](./own-relay.md) for what you need, the set-up, and how to turn it off.
+
 ## Desktop-managed SSH
 
 In the desktop app, open **Settings → Environments → Add environment**, choose

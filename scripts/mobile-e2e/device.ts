@@ -8,7 +8,7 @@ import * as Schema from "effect/Schema";
 import type { Snapshot } from "./checks.ts";
 import type { Pose } from "./poses.ts";
 
-export const BUNDLE_ID = "com.m3tools.m3code.dev";
+export const BUNDLE_ID = "io.github.bcolsey.bdcode.dev";
 
 export interface RunResult {
   readonly code: number;

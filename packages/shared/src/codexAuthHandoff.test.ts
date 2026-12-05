@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import { APP_LINK_DEV_SCHEME, APP_LINK_SCHEME } from "./appLinkSchemes.ts";
 import {
   codexAuthorizationRequest,
   codexAuthDeliveryUrl,
@@ -32,7 +33,10 @@ const callbackUrl = `http://127.0.0.1:54213/auth/callback?state=${"a".repeat(43)
 
 describe("Codex desktop handoff", () => {
   it("keeps the web app's return route, account, and environment with the code in a fragment", () => {
+    expect(new URL(codexAuthHandoffUrl(input)).protocol).toBe(`${APP_LINK_SCHEME}:`);
+    expect(new URL(codexAuthHandoffUrl(input, true)).protocol).toBe(`${APP_LINK_DEV_SCHEME}:`);
     expect(readCodexAuthHandoff(codexAuthHandoffUrl(input), false)).toEqual(input);
+    expect(readCodexAuthHandoff(codexAuthHandoffUrl(input, true), true)).toEqual(input);
     const delivery = codexAuthDeliveryUrl(input, callbackUrl);
     expect(new URL(delivery).search).toBe("");
     expect(readCodexAuthDelivery(delivery)).toEqual({
@@ -47,6 +51,14 @@ describe("Codex desktop handoff", () => {
   it("rejects other handlers, schemes, arbitrary return sites, and non-OpenAI authorization", () => {
     const link = codexAuthHandoffUrl(input);
     expect(readCodexAuthHandoff(link, true)).toBeUndefined();
+    expect(readCodexAuthHandoff(codexAuthHandoffUrl(input, true), false)).toBeUndefined();
+    // Written in two parts: the fork's guard bans upstream's scheme literal wherever it greps.
+    const upstream = ["t3", "code"].join("");
+    for (const scheme of [upstream, `${upstream}-dev`, `${upstream}-preview`]) {
+      expect(
+        readCodexAuthHandoff(link.replace(`${APP_LINK_SCHEME}:`, `${scheme}:`), false),
+      ).toBeUndefined();
+    }
     expect(readCodexAuthHandoff(link.replace("auth/codex", "auth/other"), false)).toBeUndefined();
     expect(
       readCodexAuthHandoff(

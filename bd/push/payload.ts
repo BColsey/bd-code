@@ -18,6 +18,12 @@ export const PushAlertPhase = Schema.Literals([
 ]);
 export type PushAlertPhase = typeof PushAlertPhase.Type;
 
+/**
+ * The Android channel BD Code's alerts arrive on, created by the app as "Agent alerts" in
+ * `AgentNotifications.kt` and `notificationPermissions.ts`. payload.test.ts pins them together.
+ */
+export const ANDROID_ALERT_CHANNEL_ID = "agent-alerts";
+
 export interface PushNotification {
   readonly title: string;
   readonly body: string;
