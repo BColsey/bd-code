@@ -38,7 +38,7 @@ const T = "2026-12-01T00:00:00.000Z";
 const encodeSettings = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 /** Fills every NOT NULL column without a default, so the fixture survives the schema up to 61. */
-const insertMinimum = (
+export const insertMinimum = (
   database: NodeSqlite.DatabaseSync,
   table: string,
   values: Readonly<Record<string, string | number | null>>,

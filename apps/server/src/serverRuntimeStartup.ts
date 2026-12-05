@@ -599,24 +599,26 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         : importPendingTranscripts
     ).pipe(forkParked);
 
-    yield* forkParked(
-      Effect.gen(function* () {
-        if (serverConfig.startupPresentation === "headless") {
-          yield* Effect.logDebug("startup phase: headless access info");
-          const accessInfo = yield* issueHeadlessServeAccessInfo();
-          yield* runStartupPhase(
-            "headless.output",
-            Console.log(formatHeadlessServeOutput(accessInfo)),
-          );
-        } else {
-          yield* Effect.logDebug("startup phase: browser open check");
-          const startupBrowserTarget = yield* resolveStartupBrowserTarget;
-          if (serverConfig.mode !== "desktop") {
-            yield* announceStartupPairingUrl(startupBrowserTarget);
-          }
-          yield* runStartupPhase("browser.open", maybeOpenBrowser(startupBrowserTarget));
+    yield* Effect.gen(function* () {
+      if (serverConfig.startupPresentation === "headless") {
+        yield* Effect.logDebug("startup phase: headless access info");
+        const accessInfo = yield* issueHeadlessServeAccessInfo();
+        yield* runStartupPhase(
+          "headless.output",
+          Console.log(formatHeadlessServeOutput(accessInfo)),
+        );
+      } else {
+        yield* Effect.logDebug("startup phase: browser open check");
+        const startupBrowserTarget = yield* resolveStartupBrowserTarget;
+        if (serverConfig.mode !== "desktop") {
+          yield* announceStartupPairingUrl(startupBrowserTarget);
         }
-      }),
+        yield* runStartupPhase("browser.open", maybeOpenBrowser(startupBrowserTarget));
+      }
+    }).pipe(
+      // BD Code: the inert mode still prints how to reach the server (a pairing link is a row in the
+      // copy); it opens no browser, since noBrowser is set there (bd/inert/InertMode.ts).
+      inert.enabled ? Effect.forkScoped : forkParked,
     );
 
     yield* Effect.logDebug("startup phase: waiting for http listener");
