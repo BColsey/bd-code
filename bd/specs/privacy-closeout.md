@@ -25,11 +25,16 @@ that closes milestone 1 on `bd/release-1`.
       through nested sandboxed frames. Split into three tests with every assertion kept, each
       under a second alone and under a 24-process CPU load. No per-test timeout (the project's
       rule is that the project timeout is the ceiling).
-- [ ] 7. Done-when evidence: egress session, PRIVACY.md, guard coverage, boxes ticked.
+- [x] 7. Done-when evidence: `node bd/egress-test/session.ts` on the final tree passes in all
+      three states (0 attempts off loopback); `allow-list.test.ts` passes (PRIVACY.md and the
+      allow-list agree both ways); the guard covers every section 4 rule (4.3's two-host rule
+      added); the four boxes in guide 4.7 are ticked with evidence. `vp run check:changed
+      bd/release-1 --timeout 5400` passed: format, lint, knip, typecheck (49 packages), 41 test
+      files (496 tests), react compiler.
 - [x] 8. Provider update checks: the code keeps M3 Code's quieter behaviour. No start-up or timer
       fetch; `registry.npmjs.org` and `releases.openai.com` are asked only when an enabled,
       installed provider shows its snapshot or a client watches an installation, behind
       `enableProviderUpdateChecks` (`maintenanceResolver.ts`, `ClaudeDriver.ts`, `CodexDriver.ts`).
       Guide 4.3 and 13 item 6 say so; PRIVACY.md says so beside the two rows.
 
-Next: item 7, the done-when evidence.
+Next: owner review (update stubs, the trusted-proxy change, the allow-list), then merge.

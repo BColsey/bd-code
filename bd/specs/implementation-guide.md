@@ -284,14 +284,21 @@ For reference, the modules Mia removed can be read from T3 Code: `git show t3/ma
 
 ### 4.7 Done when
 
-- [ ] Egress test passes in both setting states.
+- [x] Egress test passes in both setting states. Evidence: `node bd/egress-test/session.ts` on
+      `bd/release-1` with this milestone's changes, 2026-12-05: every setting off, Provider update
+      checks on and Push notifications on each PASS with 0 attempts off loopback.
 - [x] Nothing in BD Code downloads BD Code or a replacement for it on a timer, at start-up,
       remotely or through an agent tool; the npm launcher and the install scripts are a person's
       own install step (ADR-0009). Evidence: the tests beside each stub (`pinnedRuntime`,
       `selfUpdate`, `npmRelease`, `cli/update`, `DesktopUpdates`, `DesktopRemoteUpdates`,
       `ssh/tunnel`) and the guard script's "No self-update" rules, 2026-12-04.
-- [ ] `PRIVACY.md` matches the egress allow-list.
-- [ ] Guard script covers every rule above.
+- [x] `PRIVACY.md` matches the egress allow-list. Evidence: `bd/egress-test/allow-list.test.ts`
+      compares the hosts, triggers and settings both ways, and the "Requests a person starts"
+      table with `userActions`, both ways (18 tests, 2026-12-05).
+- [x] Guard script covers every rule above. Evidence: `scripts/check-fork-invariants.sh` exits 0
+      on 2026-12-05; its "No self-update" block holds 4.2, the provider-check host rule holds 4.3,
+      the telemetry bans hold 4.4, the hosted-app and baked-address rules hold 4.5, and the
+      allow-list tests it is run beside hold 4.6. `vp run check:changed bd/release-1` passed.
 
 ---
 

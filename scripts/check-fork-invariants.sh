@@ -273,6 +273,15 @@ if [ -n "$hits" ]; then
   echo "A user can follow these to another product's installer, repository or site:"; echo "$hits"; bad=1
 fi
 
+# Provider update checks (implementation guide 4.3) reach exactly two hosts, from three files,
+# behind Provider update checks: the npm registry for a provider CLI's latest version, during the
+# snapshot advisory and the Codex installation, and OpenAI's release channel for Codex. A fourth
+# file naming either is a new request that needs an owner's decision and a PRIVACY.md row first.
+provider_check_hosts=$(git grep -lnE 'registry\.npmjs\.org|releases\.openai\.com' -- apps/server/src packages/provider-core/src packages/provider-*/src ':!*.test.*' ':!apps/server/src/orchestration-v2/testkit/**' 2>/dev/null | grep -vE '^(packages/provider-core/src/server/maintenanceResolver\.ts|apps/server/src/provider/Drivers/CodexDriver\.ts|apps/server/src/provider/CodexInstallation\.ts)$')
+if [ -n "$provider_check_hosts" ]; then
+  echo "A provider update check reaches a new file; add it to PRIVACY.md and the allow-list or remove it:"; echo "$provider_check_hosts"; bad=1
+fi
+
 # Triage looks at BD Code's own repository, never another project's (bd/specs/privacy-closeout.md,
 # item 2): the source the server clones, the playbook the agent fetches, the issues it searches
 # and the tracker it files into. The playbook and its embedded copy stay byte-identical.
