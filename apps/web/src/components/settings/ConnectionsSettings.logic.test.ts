@@ -8,6 +8,7 @@ import {
   parseRemotePairingFields,
   resolveAccessEnvironmentId,
   resolveCurrentOriginPairingUrl,
+  currentShareableOrigin,
   resolveTailscaleServeBaseUrl,
   selectQrEndpointOption,
   togglePairingScopeSelection,
@@ -99,6 +100,19 @@ describe("pairing fields from the Add environment form", () => {
     expect(
       parseRemotePairingFields({ host: "192.168.1.50:3773", pairingCode: "one-time" }),
     ).toEqual({ host: "192.168.1.50:3773", pairingCode: "one-time" });
+  });
+});
+
+describe("currentShareableOrigin", () => {
+  it.each([
+    ["bdcode://app/settings/connections", null],
+    ["http://127.0.0.1:3774/settings", null],
+    ["http://localhost:5173/", null],
+    ["not a URL", null],
+    ["https://host.example.ts.net/settings", "https://host.example.ts.net"],
+    ["http://192.168.1.20:3773/", "http://192.168.1.20:3773"],
+  ])("from %s", (href, expected) => {
+    expect(currentShareableOrigin(href)).toBe(expected);
   });
 });
 

@@ -71,6 +71,18 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   `bd/rebrand/rebrand.ts`, applied with the tool, so an upstream merge re-applies them and the check
   fails loudly if the lines move. Recorded provider content keeps upstream's name; the replay already
   ignores `clientInfo.version`.
+- `apps/desktop/src/app/DesktopUserData.test.ts`, "preserves Windows credential keys from %s
+  without copying browser databases" (2 cases). It passed on the untouched base, where
+  `resolveUserDataPath` adopts the `T3 Code (Alpha)` profile into `t3code-v2` by copying `Local
+  State`, so Windows' DPAPI-wrapped cookies survive, and never a locked database. The rebrand
+  anchor sets `legacy` to BD Code's own directory ("BD Code has no earlier profile to adopt"),
+  which is right: this fork must not read T3's or the base fork's profile. With source and
+  destination the same path, that copy is unreachable here, and a literal rename of the test could
+  not even pass, since its own `IndexedDB` fixture would land on the destination. The test now
+  asserts what the code does: for each of `t3code`, `T3 Code (Alpha)`, `t3code-v2` and `m3code`,
+  the resolved path is `bdcode`, nothing is written there, the other profile's `Local State` and
+  `IndexedDB` are byte for byte as they were, and a `Local State` BD Code already has is kept.
+  The upstream names stay in the test on purpose, as the case that must hold after a merge.
 
 ## Fixed
 
@@ -89,6 +101,19 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   CI runner's entrypoint sets `umask 077` as hardening (this developer shell does too). Each now
   records the mode right after writing and asserts it is unchanged, which is what the test means:
   startup does not chmod its target. The file passes in full under `077` and `022`.
+- `apps/desktop/src/snapShot/CaptureShortcutConfig.test.ts`, "reads without writing, then applies
+  only the approved diff with a backup", and `HyprlandSnapShot.test.ts`, "installs offline at a
+  stable executable path and probes only capabilities". The same umask `077` as the
+  `AntigravityInstallation` entry above, on the untouched base too: the first asserted `0o640`
+  after a `writeFile` that the umask had masked to `0o600`, the second `0o755` after a `writeFile`
+  masked to `0o700`. They test different things, so they are fixed differently. The first means
+  "`apply` keeps a config file's permissions", so its fixture is now `chmod`ed to `0o640` after it
+  is written and the original assertion stands: with the code's own `chmod` removed, it fails under
+  `077`, so it is not vacuous. The second means "the helper got the mode the code asked for", which
+  Node masks by the caller's umask, so it now asserts `0o755 & ~process.umask()`: `0o755` under
+  CI's umask, `0o700` under `077`, and a failure if the code ever asks for less. Forcing `0o755`
+  with a `chmod` in the code would override the user's own umask for a per-user helper, so that was
+  not done. Both files pass under `002`, `022` and `077`.
 - The same build rejected `@img/sharp-libvips-linux-x64@1.3.4`, a prebuilt binary that sharp installs
   on Linux and that ships no license file; upstream's config has no override for it. The override
   points at `apps/web/licenses/LICENSE.sharp-libvips-linux-x64.md`, which reproduces the licensing

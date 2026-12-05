@@ -463,16 +463,32 @@ export function resolveAdvertisedEndpointPairingUrl(
   return resolveDesktopPairingUrl(endpoint.httpBaseUrl, credential, serverIdentityKey);
 }
 
+/**
+ * The page's own origin when a link built on it could be opened from another device, else null.
+ * The packaged desktop window loads from bdcode://app, which no other device can open, and a
+ * loopback page reaches only this machine. Pairing and prompt links share this gate.
+ */
+export function currentShareableOrigin(currentHref: string = window.location.href): string | null {
+  let url: URL;
+  try {
+    url = new URL(currentHref);
+  } catch {
+    return null;
+  }
+  if ((url.protocol !== "http:" && url.protocol !== "https:") || isLoopbackHostname(url.hostname)) {
+    return null;
+  }
+  return url.origin;
+}
+
 export function resolveCurrentOriginPairingUrl(
   credential: string,
   currentHref: string = window.location.href,
   serverIdentityKey?: string | null,
 ): string | null {
-  const url = new URL("/pair", currentHref);
-  // The packaged desktop window loads from bdcode://app, which no other device can open.
-  if ((url.protocol !== "http:" && url.protocol !== "https:") || isLoopbackHostname(url.hostname)) {
-    return null;
-  }
+  const origin = currentShareableOrigin(currentHref);
+  if (origin === null) return null;
+  const url = new URL("/pair", origin);
   const withToken = setPairingTokenOnUrl(url, credential);
   return serverIdentityKey
     ? setPairingServerKeyOnUrl(withToken, serverIdentityKey).toString()

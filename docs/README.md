@@ -25,8 +25,6 @@
 - [Secrets](./user/secrets.md)
 - [Remote access](./user/remote-access.md)
 - [Your own relay](./user/own-relay.md)
-- [Guest links](./user/guest-links.md)
-- [T3 Connect troubleshooting](./user/t3-connect-troubleshooting.md)
 - [Outside agents (MCP)](./user/outside-agents.md)
 - [Plugins](./user/plugins.md)
 - [Worker board](./user/board.md)

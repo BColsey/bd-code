@@ -140,10 +140,20 @@ fi
 
 # Client links use BD Code's schemes (relay-and-mobile.md, J2). The schemes come from
 # bd/rebrand/identity.ts through packages/shared/src/appLinkSchemes.ts, which the rename tool
-# generates; upstream's scheme must not come back where a client builds or accepts a link.
-if git grep -qF 't3code://' -- apps/mobile/src packages/shared/src apps/web/src; then
+# generates; upstream's scheme must not come back where a client builds or accepts a link. That
+# includes a literal split around a template boundary (`"t3code"}://`) and a protocol comparison
+# that stops at the colon (`"t3code:"`). The latter is checked in production code only: a test may
+# name "t3code:" as a provider's MCP tool-name prefix, which is not a scheme. Tests that forbid
+# the scheme write it in two parts.
+scheme_link='t3code(-dev)?["'"'"'`})]*://'
+scheme_protocol='["'"'"'`]t3code(-dev)?:["'"'"'`]'
+if git grep -qE "$scheme_link" -- apps/mobile/src packages/shared/src apps/web/src; then
   echo "Upstream's link scheme is back in client code:"
-  git grep -nF 't3code://' -- apps/mobile/src packages/shared/src apps/web/src; bad=1
+  git grep -nE "$scheme_link" -- apps/mobile/src packages/shared/src apps/web/src; bad=1
+fi
+if git grep -qE "$scheme_protocol" -- apps/mobile/src packages/shared/src apps/web/src ':!*.test.ts' ':!*.test.tsx'; then
+  echo "Upstream's link scheme is compared as a protocol in client code:"
+  git grep -nE "$scheme_protocol" -- apps/mobile/src packages/shared/src apps/web/src ':!*.test.ts' ':!*.test.tsx'; bad=1
 fi
 
 # One desktop app per data folder, and the OS's links reach the renderer (bd/specs/desktop-link-intake.md).
@@ -169,7 +179,7 @@ done
 if ! git grep -qE '\breceive\(' -- apps/desktop/src/app ':!*.test.ts' ':!apps/desktop/src/app/DesktopWebLinks.ts'; then
   echo "DesktopWebLinks.receive has no production caller: OS links never reach the renderer"; bad=1
 fi
-if git grep -qF 't3code://' -- apps/desktop/src/app/DesktopLinkIntake.ts; then
+if git grep -qE "$scheme_link|$scheme_protocol" -- apps/desktop/src/app/DesktopLinkIntake.ts; then
   echo "apps/desktop/src/app/DesktopLinkIntake.ts: the link intake must not name upstream's scheme"; bad=1
 fi
 
