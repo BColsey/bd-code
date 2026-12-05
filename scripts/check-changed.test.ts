@@ -149,12 +149,14 @@ describe("check:changed", () => {
     assert.deepStrictEqual(
       splitTests([
         "apps/server/src/ws.test.ts",
+        "apps/web/src/ChatView.browser.test.tsx",
         ".github/scripts/ci-changes.test.cjs",
         ".github\\scripts\\thread-transfer-report.test.cjs",
         "scripts/check-changed.test.ts",
       ]),
       {
         vitestTests: ["apps/server/src/ws.test.ts", "scripts/check-changed.test.ts"],
+        browserTests: ["apps/web/src/ChatView.browser.test.tsx"],
         nodeTests: [
           ".github/scripts/ci-changes.test.cjs",
           ".github\\scripts\\thread-transfer-report.test.cjs",
