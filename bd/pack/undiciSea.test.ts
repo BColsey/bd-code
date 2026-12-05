@@ -1,19 +1,22 @@
 // @effect-diagnostics nodeBuiltinImport:off -- the test reads the installed module the plugin redirects.
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeFS from "node:fs";
-import { createRequire } from "node:module";
+import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 
 import { undiciSeaPlugin } from "./undiciSea.ts";
 
 const resolve = (plugin: ReturnType<typeof undiciSeaPlugin>, source: string, importer?: string) => {
   const hook = plugin.resolveId;
+  if (hook === undefined) throw new Error("the plugin has no resolveId hook");
   const handler = typeof hook === "function" ? hook : hook.handler;
-  return handler.call({} as never, source, importer, {});
+  return handler.call({} as never, source, importer, { isEntry: false });
 };
 
 const platformNodeDist = NodePath.join(
-  NodePath.dirname(createRequire(import.meta.url).resolve("@effect/platform-node/package.json")),
+  NodePath.dirname(
+    NodeModule.createRequire(import.meta.url).resolve("@effect/platform-node/package.json"),
+  ),
   "dist",
 );
 

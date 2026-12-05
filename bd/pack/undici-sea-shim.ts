@@ -2,9 +2,9 @@
 // The real module re-exports `undici` with ESM imports, which a Node single-executable cannot
 // resolve. createRequire loads the copy staged in node_modules beside the executable, as
 // src/outboundHttp.ts does.
-import { createRequire } from "node:module";
+import * as NodeModule from "node:module";
 
-const undici = createRequire(import.meta.url)("undici") as typeof import("undici");
+const undici = NodeModule.createRequire(import.meta.url)("undici") as typeof import("undici");
 
 export default undici;
 
