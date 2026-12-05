@@ -22,49 +22,83 @@ const SHOWN = {
   threadTitle: "Fix the login bug",
 };
 
+const SAMPLE = "bd/plugin-samples/thread-companion";
+const NAME = "Thread companion";
+const PROMPT = "Summarise what this thread has done so far.";
+
+/** The sample installed and mounted with the operations the app would run; its panels are real. */
+async function mountedSample() {
+  await using stack = new AsyncDisposableStack();
+  const fixture = await startFixture();
+  stack.use(fixture);
+  const id = await fixture.installFrom(SAMPLE);
+  const panels = await mountPanels(fixture, [id], (api) => ({
+    context: () => SHOWN,
+    storageGet: (plugin, key) => api.storageGet(plugin.id, key),
+    storageSet: (plugin, key, value) => api.storageSet(plugin.id, key, value),
+  }));
+  stack.use(panels);
+  const owned = stack.move();
+  return {
+    id,
+    caller: expect.objectContaining({ id, apiVersion: 2 }),
+    panels,
+    [Symbol.asyncDispose]: () => owned.disposeAsync(),
+  };
+}
+
 describe("sample plugins", () => {
-  it("the hand-written sample runs every version 2 command and hears thread:selected", async () => {
-    await using fixture = await startFixture();
-    const id = await fixture.installFrom("bd/plugin-samples/thread-companion");
-    await using panels = await mountPanels(fixture, [id], (api) => ({
-      context: () => SHOWN,
-      storageGet: (plugin, key) => api.storageGet(plugin.id, key),
-      storageSet: (plugin, key, value) => api.storageSet(plugin.id, key, value),
-    }));
-    const { operations } = panels;
-    const name = "Thread companion";
-    const panel = panelOf(name);
+  // Each test keeps its round trips to the browser driver few: a click inside the sandboxed,
+  // cross-origin frame, then one read of the panel. One test with all of them took about a second
+  // alone and passed the 15-second ceiling in a full browser run, where every worker competes
+  // for the CPU (bd/specs/privacy-closeout.md, item 6).
+
+  it("the hand-written sample connects with its permissions and inserts its prompt", async () => {
+    await using sample = await mountedSample();
+    const { panels } = sample;
 
     // plugin:ready, theme:get, context:get and storage:get run as the panel loads.
-    await shows(name, "Fix the login bug in Billing");
+    await shows(NAME, "Fix the login bug in Billing");
     await shows(
-      name,
+      NAME,
       "Connected with: prompt:inject, threads:create, threads:send, files:open, events:thread, storage.",
     );
-    expect(operations.theme).toHaveBeenCalled();
+    expect(panels.operations.theme).toHaveBeenCalled();
 
-    const prompt = "Summarise what this thread has done so far.";
-    const caller = expect.objectContaining({ id, apiVersion: 2 });
-    await panel.getByRole("button", { name: "Insert into message box" }).click();
-    await shows(name, "Prompt is in the message box.");
-    expect(operations.injectPrompt).toHaveBeenCalledWith(caller, prompt);
+    await panelOf(NAME).getByRole("button", { name: "Insert into message box" }).click();
+    await shows(NAME, "Prompt is in the message box.");
+    expect(panels.operations.injectPrompt).toHaveBeenCalledWith(sample.caller, PROMPT);
+  });
 
-    await panel.getByRole("button", { name: "Start a thread" }).click();
-    await shows(name, "A new thread is open with the prompt.");
-    expect(operations.createThread).toHaveBeenCalledWith(caller, { text: prompt });
+  it("the sample starts a thread with its prompt, sends to it, and opens a file", async () => {
+    await using sample = await mountedSample();
+    const { caller, panels } = sample;
+    await shows(NAME, "Connected with:");
 
-    await panel.getByRole("button", { name: "Send to this thread" }).click();
-    await shows(name, "Sent.");
-    expect(operations.sendToThread).toHaveBeenCalledWith(caller, prompt);
+    await panelOf(NAME).getByRole("button", { name: "Start a thread" }).click();
+    await shows(NAME, "A new thread is open with the prompt.");
+    expect(panels.operations.createThread).toHaveBeenCalledWith(caller, { text: PROMPT });
 
-    await panel.getByLabelText("File in the thread's folder").fill("src/main.ts");
-    await panel.getByRole("button", { name: "Open file" }).click();
-    await shows(name, "File opened.");
-    expect(operations.openFile).toHaveBeenCalledWith(caller, { path: "src/main.ts" });
+    await panelOf(NAME).getByRole("button", { name: "Send to this thread" }).click();
+    await shows(NAME, "Sent.");
+    expect(panels.operations.sendToThread).toHaveBeenCalledWith(caller, PROMPT);
 
-    await panel.getByLabelText("Note, kept by BD Code for this plugin").fill("Check the cookies");
-    await panel.getByRole("button", { name: "Save note" }).click();
-    await shows(name, "Note saved.");
+    await panelOf(NAME).getByLabelText("File in the thread's folder").fill("src/main.ts");
+    await panelOf(NAME).getByRole("button", { name: "Open file" }).click();
+    await shows(NAME, "File opened.");
+    expect(panels.operations.openFile).toHaveBeenCalledWith(caller, { path: "src/main.ts" });
+  });
+
+  it("the sample keeps a note in BD Code's storage and hears thread:selected", async () => {
+    await using sample = await mountedSample();
+    const { id, panels } = sample;
+    await shows(NAME, "Connected with:");
+
+    await panelOf(NAME)
+      .getByLabelText("Note, kept by BD Code for this plugin")
+      .fill("Check the cookies");
+    await panelOf(NAME).getByRole("button", { name: "Save note" }).click();
+    await shows(NAME, "Note saved.");
     expect(await panels.api.storageGet(id, "note")).toBe("Check the cookies");
 
     panels.bridge.emit("thread:selected", () => ({
@@ -73,8 +107,8 @@ describe("sample plugins", () => {
       threadId: "thread-2",
       title: "Add rate limits",
     }));
-    await shows(name, "thread:selected: Add rate limits");
-    expect(await commands.bdPluginPanelText(name)).not.toContain("Fix the login bug in Billing");
+    await shows(NAME, "thread:selected: Add rate limits");
+    expect(await commands.bdPluginPanelText(NAME)).not.toContain("Fix the login bug in Billing");
   });
 
   it("a panel compiled from markdown loads through the same host", async () => {

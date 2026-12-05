@@ -20,8 +20,12 @@ that closes milestone 1 on `bd/release-1`.
       `peerView`): a stranger's header no longer vouches for its origin on a cookie-authenticated
       HTTP request or socket upgrade. Attack tests in `EnvironmentAuth.test.ts` fail on the old
       code (a full-scope session was returned) and pass now; guard rules added.
-- [ ] 6. Plugin sample browser test times out under load: find the cause.
+- [x] 6. Plugin sample browser test: the fixture is cheap (two loopback servers, a UDP socket,
+      a temp home); the cost was one `it` with about eighteen sequential browser-driver round trips
+      through nested sandboxed frames. Split into three tests with every assertion kept, each
+      under a second alone and under a 24-process CPU load. No per-test timeout (the project's
+      rule is that the project timeout is the ceiling).
 - [ ] 7. Done-when evidence: egress session, PRIVACY.md, guard coverage, boxes ticked.
 - [ ] 8. Provider update checks: confirm the code and PRIVACY.md agree.
 
-Next: item 6, the plugin sample browser test timeout.
+Next: item 7, the done-when evidence, then item 8.
