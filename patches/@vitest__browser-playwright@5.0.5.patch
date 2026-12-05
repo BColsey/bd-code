@@ -1,0 +1,32 @@
+diff --git a/dist/index.js b/dist/index.js
+index 3105ebe..48340e3 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1250,15 +1250,18 @@
+ 			clear: async (sessionId) => {
+ 				const page = this.getPage(sessionId);
+ 				const ids = sessionIds.get(sessionId) ?? new Set();
+-				const promises = Array.from(ids, (id) => {
+-					const key = predicateKey(sessionId, id);
+-					const predicate = idPredicates.get(key);
+-					if (predicate) {
+-						return page.context().unroute(predicate).finally(() => idPredicates.delete(key));
+-					}
+-					return null;
+-				});
+-				await Promise.all(promises).finally(() => sessionIds.delete(sessionId));
++				for (const id of ids) idPredicates.delete(predicateKey(sessionId, id));
++				sessionIds.delete(sessionId);
++				// BD Code patch (vitest-dev/vitest#11467): a file can end while a manual mock's
++				// factory is still resolving for a late import. Unrouting one by one left that
++				// route handler running; when its RPC into the closed tester rejected, Playwright's
++				// event listener had nothing to catch it and Vitest exited on an unhandled
++				// rejection. Playwright ignores errors from handlers removed with ignoreErrors; a
++				// factory that fails while its file still runs still rejects and is reported.
++				const context = page.context();
++				await context.unrouteAll({ behavior: "ignoreErrors" });
++				// The probe route is gone with the rest; the next register() arms it again.
++				this.armedContexts.delete(context);
+ 			}
+ 		};
+ 	}
