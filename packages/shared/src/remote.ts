@@ -178,7 +178,7 @@ export const setPairingTokenOnUrl = (url: URL, credential: string): URL => {
 };
 
 /** The server's pinned E2EE identity key carried beside the pairing token. */
-const getPairingServerKeyFromUrl = (url: URL): string | null => {
+export const getPairingServerKeyFromUrl = (url: URL): string | null => {
   const hashKey = readHashParams(url).get(PAIRING_SERVER_KEY_PARAM)?.trim() ?? "";
   if (hashKey.length > 0) return hashKey;
   const searchKey = url.searchParams.get(PAIRING_SERVER_KEY_PARAM)?.trim() ?? "";
@@ -223,10 +223,15 @@ export const readPairingAppLink = (value: string): string | null => {
   return url.searchParams.get(PAIRING_APP_LINK_PARAM)?.trim() || null;
 };
 
+/**
+ * A typed address and code carry no key of their own, so a caller that kept one from an earlier
+ * link (or from the saved environment) may name it; a link's own key always wins.
+ */
 export const resolveRemotePairingTarget = (input: {
   readonly pairingUrl?: string;
   readonly host?: string;
   readonly pairingCode?: string;
+  readonly serverIdentityKey?: string;
 }): ResolvedRemotePairingTarget => {
   const pairingUrl = input.pairingUrl?.trim() ?? "";
   if (pairingUrl.length > 0) {
@@ -281,9 +286,11 @@ export const resolveRemotePairingTarget = (input: {
     throw new RemotePairingCodeMissingError({ host: normalizedHost.host });
   }
 
+  const serverIdentityKey = input.serverIdentityKey?.trim() ?? "";
   return {
     credential: pairingCode,
     httpBaseUrl: toHttpBaseUrl(normalizedHost),
     wsBaseUrl: toWsBaseUrl(normalizedHost),
+    ...(serverIdentityKey ? { serverIdentityKey } : {}),
   };
 };

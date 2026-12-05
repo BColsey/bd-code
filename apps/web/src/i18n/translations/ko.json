@@ -484,6 +484,8 @@
   "dd3806aba39c3938": "오류",
   "8f891e9c552021b6": "추적 ID",
   "bc24c300d53d61c5": "{host}이(가) 저장된 경로 중 어디에서도 응답하지 않았습니다.",
+  "3fd387a2caea6d59": "{host} presented a different encryption key than the one saved for it, so the connection was refused. It is not the machine you paired with, or its key was replaced. Remove it and pair again with a new link.",
+  "e5892e5961362c0c": "Expected key {expected}; received {received}.",
   "b0dd3cd876937ca8": "연결 프로필 {connectionId}을(를) 사용할 수 없습니다.",
   "5ce46783e79ca9d1": "연결 자격 증명 {connectionId}을(를) 사용할 수 없습니다.",
   "149cbdf64d527706": "이 주소에서 이제 다른 BD Code 설치가 실행 중입니다({expected}이(가) 아닌 {actual}). 이 연결을 삭제한 후 다시 추가하세요.",
@@ -3320,6 +3322,248 @@
     },
     "과(와) 비교할 검토된 bd-coordinator 스킬 사본이 없습니다."
   ],
+  "888a9990c559c7a6": "BD Code가 {plugin}을(를) 닫았습니다",
+  "43230926335f43c5": "이 플러그인의 패널이 BD Code가 제공한 페이지를 벗어나려고 했습니다. 플러그인은 이런 방법으로 데이터를 외부로 보낼 수 있습니다. 설정에서 다시 열 때까지 닫힌 상태로 유지됩니다.",
+  "7d86229f9191af07": "{plugin} 닫기",
+  "77eaa7c1bacb845e": "패널의 주소를 제한할 수 없습니다.",
+  "a56dcbb68f00f948": "이 플러그인의 패널을 불러오지 못했습니다.",
+  "0ff04ce9de511fbf": "이 작업에는 이 컴퓨터에서 프로그램을 실행할 수 있는 세션이 필요합니다. 도우미 프로세스와 완전 신뢰 플러그인은 사용자 권한으로 코드를 실행합니다. ({reason})",
+  "398c7461c706e5e8": "BD Code가 플러그인을 읽지 못했습니다",
+  "53f67df2816275f4": "플러그인 설치",
+  "c1b7649ac731ed07": "플러그인",
+  "27dcae60ba950bd2": "소스",
+  "8adae9dc8cdf3564": "github:owner/repo, https 또는 ssh git 주소, 또는 이 컴퓨터의 폴더입니다. 무엇이든 설치되기 전에 플러그인이 무엇을 요청하는지 확인할 수 있습니다.",
+  "5c1ece8a22ec4ccf": "github:owner/repo 또는 /path/to/plugin",
+  "0c5c5d0cbc7aa199": "플러그인 소스",
+  "1ea7eaae97dd8731": "도우미 프로세스",
+  "404c561fdb38b6de": "일부 플러그인은 이 컴퓨터에서 사용자 권한으로 프로그램을 시작합니다. 이 설정이 꺼져 있는 동안에는 그중 어느 것도 실행되지 않습니다. 기본값은 꺼짐입니다.",
+  "4cb61f2a64ccc1c8": "도우미 프로세스 허용",
+  "ec45c38e332d03db": "{plugin} 켜기",
+  "08f54865b364957d": "업데이트",
+  "77bc7873d636e9b6": "허용",
+  "17876e1b158a7a86": [
+    "BD Code가 플러그인 목록을 읽지 못했습니다: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "582e155f909e9bc4": "플러그인 불러오는 중…",
+  "62e81fa586256fc5": "아직 플러그인이 없습니다. 위에서 설치하세요.",
+  "cb09a310db4aea6b": [
+    "아직 플러그인이 없습니다. 위에서 설치하세요. 플러그인은 ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "에 보관됩니다."
+  ],
+  "7ac4455553fe632a": "계속",
+  "407c1149e9dee6f9": "로컬 폴더를 복사하지 않고 연결 (플러그인 개발용, 파일을 검사하지 않음)",
+  "6424e3ddf542cd54": "닫힘: 페이지를 벗어나려고 함",
+  "adf80a5162623cff": [
+    "웹 주소: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "115c69de3202f664": "열기",
+  "e39a57514be028e9": "검토",
+  "101db0f3cd98abd8": "업데이트 확인",
+  "a3538ba5ca802bd7": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "을(를) 제거할까요?"
+  ],
+  "394405b85d9a5d31": "플러그인의 파일, 저장된 설정, 사용자의 동의가 이 컴퓨터에서 삭제됩니다.",
+  "4bde63c31abce047": "플러그인 제거",
+  "febcbf5c8292c97a": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "의 커밋 ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "에서"
+  ],
+  "55f4411ec45a44cb": [
+    "개발용으로 ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "에 연결되어 있습니다. 파일을 검사하지 않습니다."
+  ],
+  "37d4ff860ab967a4": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "에서 복사함"
+  ],
+  "6ca6aedd942842d5": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "(으)로 만듦"
+  ],
+  "248239286ca31ef2": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "을(를) 설치할까요?"
+  ],
+  "86bf206457365cce": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "을(를) ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "(으)로 업데이트할까요?"
+  ],
+  "c3dc401d407a6527": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "을(를) 현재 상태 그대로 허용할까요?"
+  ],
+  "36e108cbb692c363": [
+    "작성자: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "ff2f9ef03c173104": "아무 권한도 요청하지 않습니다.",
+  "31954a1bf4cb0a6f": "허용되는 작업:",
+  "24790dc071895314": "웹 요청을 보낼 수 있는 주소:",
+  "721c36dec558f87a": "실행하는 프로그램:",
+  "a27afe492c00f1d3": [
+    "설정되는 변수: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "bfec4a0f6a01090b": [
+    "소스: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "7ec97b1962fe8903": [
+    "소스: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ", 커밋 ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "067a6f55ac6678b2": "텍스트를 문자열로 보내세요.",
+  "d58a8edbf6f971da": "텍스트가 비어 있습니다.",
+  "28e3c1ccedd2c90a": "텍스트가 너무 깁니다.",
+  "90b49f07dd715e7a": "1~256자의 저장소 키를 보내세요.",
+  "cfd76665066a7f0c": "파일 경로를 보내세요.",
+  "ab03a8d063ee1c69": "줄 번호는 1 이상의 정수입니다.",
+  "f4c3817f2358b2f3": "알 수 없는 명령 \"{command}\"입니다.",
+  "3d23fc9840426f21": "명령이 실패했습니다.",
+  "6df123a7e7580a91": "패널",
+  "caa9baed3d406c40": "연결된 패널",
+  "fc67318b04e95a10": "도우미 프로세스",
+  "2865be36c8f147e6": "완전 신뢰",
+  "6282703287eaa5bf": "격리된 프레임에서 실행됩니다. 세션을 읽거나 웹 요청을 보낼 수 없습니다.",
+  "5dee45520fe6bd0b": "격리된 프레임에서 실행됩니다. 세션을 읽을 수 없으며, 여기에 나열된 주소로만 웹 요청을 보낼 수 있습니다.",
+  "464b3e72a4c1c504": "이 플러그인은 이 머신에서 사용자 권한으로 프로그램을 실행합니다.",
+  "fd9007c78a274188": "BD Code 내부에서 직접 실행되는 이전 방식의 플러그인입니다. 세션 읽기와 명령 실행을 포함해 BD Code에서 사용자가 할 수 있는 모든 작업을 할 수 있습니다. 작성자를 BD Code만큼 신뢰하는 경우에만 설치하세요.",
+  "0740cb82d1d30741": "데스크톱 앱과 버전 152 이상의 Chrome, Edge 및 기타 Chromium 브라우저에서는 BD Code가 격리된 프레임의 WebRTC를 차단합니다. Firefox, Safari 및 이전 브라우저에서는 패널이 여전히 자신이 선택한 서버로 WebRTC 연결을 열 수도 있습니다. 패널이 볼 수 있는 모든 것은 외부로 보낼 수도 있다고 간주하세요.",
+  "74a3f7d8ad2e923e": "메시지 읽기를 요청하지만 웹 주소가 없으므로, BD Code는 메시지를 보낸 시점만 알려 주고 메시지 내용은 절대 알려 주지 않습니다.",
+  "db6de06fefa9575f": "메시지 텍스트를 받는 패널은 이를 외부로 보낼 수 있습니다.",
+  "46ae726bc1cac825": "입력창에 텍스트 넣기",
+  "c43dc4ffc122ebaa": "프롬프트로 새 스레드 열기",
+  "957e8e9121a084b1": "화면에 표시된 스레드로 메시지 보내기",
+  "899f89956f3d9bb0": "스레드 폴더의 파일 열기",
+  "9516cf3bb68de4d4": "스레드 제목과 에이전트 상태 보기",
+  "f0b6e0a3096603cb": "사용자가 보내는 메시지 읽기",
+  "0876a0928b1981e8": "자체 설정 저장",
+  "12674f81821a6837": "도우미 프로그램 실행",
+  "334d247d519605be": "검토 대기 중",
+  "45dc926a06a11343": "BD Code 외부에서 파일이 변경됨",
+  "9f2ce9824d9f9975": "도우미 프로세스가 꺼져 있음",
+  "3d209e06888da466": "불러올 수 없음",
+  "ecd31902f27e7d2f": "텍스트에 숨겨진 문자가 있어 BD Code가 보내지 않습니다.",
+  "5fc35a986223cdba": "이 프롬프트에 숨겨진 문자가 있었습니다. 악성일 수 있습니다",
+  "e5e7af8cad2d867b": "{count, plural, other {BD Code가 {plugin}의 프롬프트에서 숨겨진 문자 {count}개를 제거했습니다. 보내기 전에 읽어 보세요.}}",
+  "0d9d44102a768d51": "{plugin}이(가) 프롬프트를 추가했습니다",
+  "53e806c10e9fc9fc": "보내기 전에 읽어 보세요.",
+  "1a9a3062a85c1d59": "{plugin}의 프롬프트가 준비되었습니다",
+  "87ef279e47b922e6": "이 스레드에 이미 초안이 있습니다. 플러그인의 프롬프트로 바꿀까요?",
+  "705e3a11003b3154": "초안 바꾸기",
+  "53074519f4fc79f9": "먼저 스레드를 여세요.",
+  "895843cb3472d90d": "먼저 프로젝트를 여세요.",
+  "d8068c27e333c9d6": "플러그인은 이 컴퓨터의 스레드로만 보낼 수 있습니다.",
+  "2a724a80c6c3118c": "스레드가 사용 중입니다. 멈추면 다시 시도하세요.",
+  "c0743baebf74733c": "BD Code가 메시지를 보내지 못했습니다.",
+  "fed529ff85d013e5": "`..` 없이 스레드 폴더 안의 경로를 보내세요.",
+  "20de2400b7474ea0": "플러그인 열기",
+  "f0398712f0ef1646": "{plugin} 열기",
   "87e3e1be8d076ca6": "이 환경에 연결할 수 없습니다. 다시 시도하세요.",
   "74a8fc3d3e10acaf": "이 로그인 링크가 불완전합니다",
   "820397d04d4ea2df": "이 페이지를 닫고 에이전트에서 로그인을 다시 시작하세요.",
@@ -3405,7 +3649,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "(이 페이지를 연 컴퓨터)"],
+      "c": [
+        " ",
+        "(이 페이지를 연 컴퓨터)"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3417,7 +3664,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· 실행하는 사람이 이 액세스 권한을 얻습니다"],
+      "c": [
+        " ",
+        "· 실행하는 사람이 이 액세스 권한을 얻습니다"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -5170,7 +5420,6 @@
   "761b45fc7b7d0cbe": "{model} on {server} kept repeating the same text, so BD Code stopped it and freed the server.",
   "14009eaf98173f0c": "{model} on {server} reasoned at length without answering, so BD Code stopped it and freed the server.",
   "5d63d00a06fddfbc": "{model} on {server} stopped sending anything, so BD Code stopped it and freed the server.",
-  "7ac4455553fe632a": "계속",
   "f5948facf9a10261": "{count, plural, other {백그라운드에서 스레드 {count}개 시작함}}",
   "d2a83704191622a6": "메시지를 보내지 못했습니다.",
   "c11072d4a6072902": "백그라운드 프롬프트를 보낼 수 없습니다",
@@ -6628,12 +6877,9 @@
   "7e9bfc5116140d9e": "프로젝트 없이 사용",
   "9ec1d1c17de50baa": "링크된 프롬프트를 열 수 없습니다",
   "cf59c61341f8616c": "프롬프트 링크를 복사할 수 없습니다",
-  "5fc35a986223cdba": "이 프롬프트에 숨겨진 문자가 있었습니다. 악성일 수 있습니다",
   "22a9320dc3c097a9": "링크에서 프롬프트 추가됨",
-  "53e806c10e9fc9fc": "보내기 전에 읽어 보세요.",
   "9505688fee3e75b0": "링크된 프롬프트 준비됨",
   "134c84b21621b3ff": "이 스레드에 이미 초안이 있습니다. 링크된 프롬프트로 바꿀까요?",
-  "705e3a11003b3154": "초안 바꾸기",
   "681d8a43fbd68348": "코드",
   "8468b65f3244463c": "테스트",
   "c063b69469f2ad17": "모의 객체",
@@ -8858,14 +9104,6 @@
       "v": "v"
     }
   ],
-  "a3538ba5ca802bd7": [
-    {
-      "i": 1,
-      "k": "_gt_value_1",
-      "v": "v"
-    },
-    "을(를) 제거할까요?"
-  ],
   "c424d877a3162380": "Its API key is deleted from this environment. Provider instances linked to it show a warning until you link them elsewhere, and servers that fall back to it stop doing so. The server itself is untouched.",
   "a32fc6c5a36b6a95": "Remove server",
   "d6ad43bc4b700a88": "지울 브라우저 프로필 데이터가 없습니다.",
@@ -10255,7 +10493,6 @@
   "5173c50b0a60847c": "업데이트 가능: {serverVersion} → {clientVersion}",
   "987c5623ba70f390": "경로",
   "80a2ef2c87f7f180": "{label} 서버",
-  "08f54865b364957d": "업데이트",
   "b426469630d60955": "{label} 끄기",
   "61207ca324e04bd5": "{label} 켜기",
   "7b94c564f855783b": "끄기",
@@ -10297,7 +10534,7 @@
   "1209677ce04d54e1": "Only accept private end-to-end-encrypted transports",
   "0c017c3f8043eaa6": "종단간 암호화",
   "c91057e77aaada53": "Remote sessions are protected by their transport. This host can also encrypt the stream itself (Tailscale, SSH, tunnels alike).",
-  "d19795bd29fffb06": "Updated clients encrypt the session itself and verify this fingerprint: {fingerprint}. The official mobile app still connects without it.",
+  "bddfdd414291a358": "Clients paired with a link from this host encrypt the session itself and verify this fingerprint: {fingerprint}. A client paired by hand connects without it.",
   "00d4350c6358d871": "Every remote session is encrypted and verifies this fingerprint: {fingerprint}. Clients without E2EE support are refused.",
   "30b6d49e18aec697": "원격 세션을 종단간으로 암호화",
   "2ca0869474e127b7": "종단 간 암호화가 꺼져 있습니다",
@@ -10774,7 +11011,6 @@
   "6a48fd0a37e725a1": "법적 고지",
   "a4c62f9830ae17c9": "How we handle your data.",
   "dfae5c1aecc3b828": "Notices for dependencies, assets, and optional tools used by BD Code.",
-  "e39a57514be028e9": "검토",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "최신",
@@ -13089,7 +13325,6 @@
   "672a3dae06b39402": "전용 페이지에서 열기",
   "7755500a4cde5066": "창 닫기",
   "b8dcbc93a2ca1861": "이 실행에 더 이상 포함되지 않습니다.",
-  "115c69de3202f664": "열기",
   "644eafa9048b62df": "{count, plural, =1 {1번째 시도} =2 {2번째 시도} =3 {3번째 시도} other {{count}번째 시도}}",
   "e39f89c909df4db0": "실행을 재개할 수 없습니다",
   "865f034346b82f47": "{title}을(를) 취소할까요? 에이전트가 중지되며 이 실행은 재개할 수 없습니다.",

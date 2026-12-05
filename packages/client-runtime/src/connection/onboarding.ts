@@ -43,6 +43,7 @@ import {
 } from "./model.ts";
 import * as Persistence from "../platform/persistence.ts";
 import * as EnvironmentRegistry from "./registry.ts";
+import { savedServerIdentityKey } from "./e2eePinning.ts";
 import { orchestrationProtocolCompatibilityError } from "./compatibility.ts";
 import { connectionRoutes, routeEntry, sshTargetKey } from "./routes.ts";
 
@@ -138,6 +139,11 @@ export const preparePairingRegistration = Effect.fn(
     return yield* differentMachineError(descriptor.label);
   }
   const connectionId = bearerConnectionId(descriptor.environmentId, target.httpBaseUrl);
+  // A link without a key must not make an environment that pinned one connect in plaintext: the
+  // route takes the key already saved for it, and a link's own key (a rotated one) still wins.
+  const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
+  const saved = (yield* SubscriptionRef.get(registry.entries)).get(descriptor.environmentId);
+  const serverIdentityKey = target.serverIdentityKey ?? savedServerIdentityKey(saved);
   const route = {
     target: new BearerConnectionTarget({
       environmentId: descriptor.environmentId,
@@ -151,12 +157,11 @@ export const preparePairingRegistration = Effect.fn(
       httpBaseUrl: target.httpBaseUrl,
       wsBaseUrl: target.wsBaseUrl,
       // Pinned from the pairing link so every later connect verifies it.
-      ...(target.serverIdentityKey ? { serverIdentityKey: target.serverIdentityKey } : {}),
+      ...(serverIdentityKey ? { serverIdentityKey } : {}),
     }),
   };
   // The registry checks again under its lease; this early check keeps a refused code unspent.
   if (input.expectedEnvironmentId === undefined) {
-    const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
     yield* registry.assertKnownAddress({ ...route, profile: Option.some(route.profile) });
   }
   const compatibilityError = orchestrationProtocolCompatibilityError(descriptor);
@@ -277,13 +282,11 @@ export const prepareBearerConnectionUpdate = Effect.fn(
   readonly credential: Option.Option<ConnectionCredential>;
 }) {
   const entry = Option.getOrNull(options.entry);
-  if (
-    entry === undefined ||
-    entry === null ||
-    entry.target._tag !== "BearerConnectionTarget" ||
-    Option.isNone(entry.profile) ||
-    !isBearerProfile(entry.profile.value)
-  ) {
+  const savedProfile =
+    entry != null && entry.target._tag === "BearerConnectionTarget"
+      ? Option.getOrUndefined(entry.profile)
+      : undefined;
+  if (entry === undefined || entry === null || !isBearerProfile(savedProfile)) {
     return yield* new ConnectionBlockedError({
       reason: "configuration",
       ...translatableDetail(msg("Only saved bearer environments can be edited.")),
@@ -315,7 +318,8 @@ export const prepareBearerConnectionUpdate = Effect.fn(
           : translatableDetail(msg("The environment URL is invalid."))),
       }),
   });
-  const connectionId = entry.target.connectionId;
+  const connectionId = savedProfile.connectionId;
+  // An edit changes the address and label, never the key the route pinned at pairing.
   return new BearerConnectionRegistration({
     target: new BearerConnectionTarget({
       environmentId: options.input.environmentId,
@@ -328,6 +332,9 @@ export const prepareBearerConnectionUpdate = Effect.fn(
       label,
       httpBaseUrl,
       wsBaseUrl: deriveWsBaseUrl(httpBaseUrl),
+      ...(savedProfile.serverIdentityKey
+        ? { serverIdentityKey: savedProfile.serverIdentityKey }
+        : {}),
     }),
     credential: credential.value,
   });

@@ -11,7 +11,7 @@ import { APP_DIR, MOBILE, MOBILE_T3_HOME } from "../e2e.config.ts";
 import { run, ScenarioError } from "./shell.ts";
 import { makeState, runPromise, type T3State } from "./t3.ts";
 
-const APP_ID = "com.m3tools.m3code.dev";
+const APP_ID = "io.github.bcolsey.bdcode.dev";
 const SCHEME = "bdcode-dev";
 
 export interface MobileT3 extends T3State {

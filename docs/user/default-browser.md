@@ -11,7 +11,7 @@ choose another browser there.
 Pull request links for a connected project open in the pull request view when opening pull
 request links in the app is enabled. Other links still open in the browser panel.
 
-HTML files you open from Finder open the same way. [Prompt links](prompt-links.md) to
-app.t3.codes open in the app as a draft.
+A `bdcode://` app link, such as a pairing link or a [prompt link](prompt-links.md), opens in
+the app.
 
 A link that launches BD Code waits until the app has connected to its environment, then opens.

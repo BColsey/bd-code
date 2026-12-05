@@ -1,0 +1,33 @@
+{
+  "id": "thread-companion",
+  "name": "Thread companion",
+  "version": "1.0.0",
+  "description": "A sample panel that uses every version 2 bridge command and lists the events it receives.",
+  "apiVersion": 2,
+  "slots": ["right-panel"],
+  "permissions": [
+    "prompt:inject",
+    "threads:create",
+    "threads:send",
+    "files:open",
+    "events:thread",
+    "storage"
+  ],
+  "subscriptions": [
+    "thread:selected",
+    "thread:updated",
+    "workspace:changed",
+    "agent:spawned",
+    "agent:status",
+    "message:sent"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "summarise",
+        "title": "Summarise this thread",
+        "prompt": "Summarise what this thread has done so far, in five bullet points."
+      }
+    ]
+  }
+}

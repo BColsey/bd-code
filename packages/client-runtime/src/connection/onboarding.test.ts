@@ -21,6 +21,7 @@ import {
   BearerConnectionCredential,
   BearerConnectionProfile,
   BearerConnectionRegistration,
+  type ConnectionCatalogEntry,
   PrimaryConnectionRegistration,
 } from "./catalog.ts";
 import * as Connectivity from "./connectivity.ts";
@@ -239,6 +240,31 @@ const registerSwitchedOffEnvironment = Effect.gen(function* () {
   return entries;
 });
 
+const registerPinnedEnvironment = Effect.gen(function* () {
+  const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
+  yield* registry.register(
+    new BearerConnectionRegistration({
+      target: new BearerConnectionTarget({
+        environmentId: PAIRED_ENVIRONMENT_ID,
+        connectionId: PAIRED_PROFILE.connectionId,
+        label: PAIRED_PROFILE.label,
+      }),
+      profile: new BearerConnectionProfile({ ...PAIRED_PROFILE, serverIdentityKey: "saved-key" }),
+      credential: new BearerConnectionCredential({ token: "old-token" }),
+    }),
+  );
+  return registry;
+});
+
+const pinnedKeyOf = (entry: ConnectionCatalogEntry | undefined, httpBaseUrl: string) => {
+  const route =
+    entry === undefined
+      ? undefined
+      : connectionRoutes(entry).find((candidate) => routeHttpBaseUrl(candidate) === httpBaseUrl);
+  const profile = route === undefined ? undefined : Option.getOrUndefined(route.profile);
+  return profile?._tag === "BearerConnectionProfile" ? profile.serverIdentityKey : undefined;
+};
+
 describe("connection onboarding", () => {
   it.effect("prepares a persisted bearer registration from pairing details", () =>
     Effect.gen(function* () {
@@ -414,6 +440,49 @@ describe("connection onboarding", () => {
       expect(entry === undefined ? [] : connectionRoutes(entry).map(routeHttpBaseUrl)).toEqual(
         expect.arrayContaining(["https://remote.example.test/", "https://lan.example.test/"]),
       );
+    }).pipe(Effect.provide(layerPairingOnboarding())),
+  );
+
+  it.effect("gives a route paired without a key the key already saved for the environment", () =>
+    Effect.gen(function* () {
+      const registry = yield* registerPinnedEnvironment;
+      const onboarding = yield* Onboarding.ConnectionOnboarding;
+
+      yield* onboarding.registerPairing({
+        host: "lan.example.test",
+        pairingCode: "pairing-token",
+        expectedEnvironmentId: PAIRED_ENVIRONMENT_ID,
+      });
+
+      const entry = (yield* SubscriptionRef.get(registry.entries)).get(PAIRED_ENVIRONMENT_ID);
+      expect(pinnedKeyOf(entry, "https://remote.example.test/")).toBe("saved-key");
+      expect(pinnedKeyOf(entry, "https://lan.example.test/")).toBe("saved-key");
+    }).pipe(Effect.provide(layerPairingOnboarding())),
+  );
+
+  it.effect("keeps the saved key when the same address is paired again by hand", () =>
+    Effect.gen(function* () {
+      const registry = yield* registerPinnedEnvironment;
+      const onboarding = yield* Onboarding.ConnectionOnboarding;
+
+      yield* onboarding.registerPairing(PAIRING_INPUT);
+
+      const entry = (yield* SubscriptionRef.get(registry.entries)).get(PAIRED_ENVIRONMENT_ID);
+      expect(pinnedKeyOf(entry, "https://remote.example.test/")).toBe("saved-key");
+    }).pipe(Effect.provide(layerPairingOnboarding())),
+  );
+
+  it.effect("takes the key a new link carries over the saved one", () =>
+    Effect.gen(function* () {
+      const registry = yield* registerPinnedEnvironment;
+      const onboarding = yield* Onboarding.ConnectionOnboarding;
+
+      yield* onboarding.registerPairing({
+        pairingUrl: "https://remote.example.test/pair#token=pairing-token&pk=rotated-key",
+      });
+
+      const entry = (yield* SubscriptionRef.get(registry.entries)).get(PAIRED_ENVIRONMENT_ID);
+      expect(pinnedKeyOf(entry, "https://remote.example.test/")).toBe("rotated-key");
     }).pipe(Effect.provide(layerPairingOnboarding())),
   );
 
@@ -651,7 +720,7 @@ describe("connection onboarding", () => {
     }),
   );
 
-  it.effect("updates bearer metadata while preserving the credential and identity", () =>
+  it.effect("updates bearer metadata while preserving the credential and the pinned key", () =>
     Effect.gen(function* () {
       const environmentId = EnvironmentId.make("environment-paired");
       const registration = yield* prepareBearerConnectionUpdate({
@@ -673,6 +742,7 @@ describe("connection onboarding", () => {
               label: "Old label",
               httpBaseUrl: "http://old.example.test/",
               wsBaseUrl: "ws://old.example.test/",
+              serverIdentityKey: "saved-key",
             }),
           ),
           enabled: true,
@@ -691,6 +761,7 @@ describe("connection onboarding", () => {
           label: "Renamed environment",
           httpBaseUrl: "http://100.65.180.100:3773/",
           wsBaseUrl: "ws://100.65.180.100:3773/",
+          serverIdentityKey: "saved-key",
         },
         credential: { token: "bearer-token" },
       });

@@ -484,6 +484,8 @@
   "dd3806aba39c3938": "Erro",
   "8f891e9c552021b6": "ID de rastreamento",
   "bc24c300d53d61c5": "{host} não respondeu em nenhuma rota salva.",
+  "3fd387a2caea6d59": "{host} presented a different encryption key than the one saved for it, so the connection was refused. It is not the machine you paired with, or its key was replaced. Remove it and pair again with a new link.",
+  "e5892e5961362c0c": "Expected key {expected}; received {received}.",
   "b0dd3cd876937ca8": "O perfil de conexão {connectionId} não está disponível.",
   "5ce46783e79ca9d1": "A credencial de conexão {connectionId} não está disponível.",
   "149cbdf64d527706": "Este endereço agora executa outra instalação do BD Code ({actual}, não {expected}). Remova esta conexão e adicione-a novamente.",
@@ -3324,6 +3326,252 @@
     },
     "."
   ],
+  "888a9990c559c7a6": "O BD Code fechou {plugin}",
+  "43230926335f43c5": "O painel dele tentou sair da página que o BD Code lhe deu, que é como um plugin poderia enviar dados para fora. Ele continua fechado até você abri-lo de novo nas Configurações.",
+  "7d86229f9191af07": "Fechar {plugin}",
+  "77eaa7c1bacb845e": "Não é possível restringir o endereço do painel.",
+  "a56dcbb68f00f948": "O painel deste plugin não carregou.",
+  "0ff04ce9de511fbf": "Isso exige uma sessão que possa executar programas neste computador. Processos auxiliares e plugins de confiança total executam código com suas permissões de usuário. ({reason})",
+  "398c7461c706e5e8": "O BD Code não conseguiu ler o plugin",
+  "53f67df2816275f4": "Instalar um plugin",
+  "c1b7649ac731ed07": "Plugins",
+  "27dcae60ba950bd2": "Origem",
+  "8adae9dc8cdf3564": "github:owner/repo, um endereço git https ou ssh, ou uma pasta neste computador. Você vê o que o plugin pede antes de qualquer coisa ser instalada.",
+  "5c1ece8a22ec4ccf": "github:owner/repo ou /path/to/plugin",
+  "0c5c5d0cbc7aa199": "Origem do plugin",
+  "1ea7eaae97dd8731": "Processos auxiliares",
+  "404c561fdb38b6de": "Alguns plugins iniciam um programa neste computador, com suas permissões de usuário. Enquanto isto estiver desativado, nenhum deles é executado. Desativado por padrão.",
+  "4cb61f2a64ccc1c8": "Permitir processos auxiliares",
+  "ec45c38e332d03db": "Ativar {plugin}",
+  "08f54865b364957d": "Atualizar",
+  "77bc7873d636e9b6": "Permitir",
+  "17876e1b158a7a86": [
+    "O BD Code não conseguiu ler a lista de plugins: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "582e155f909e9bc4": "Carregando plugins…",
+  "62e81fa586256fc5": "Nenhum plugin ainda. Instale um acima.",
+  "cb09a310db4aea6b": [
+    "Nenhum plugin ainda. Instale um acima. Os plugins ficam em ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "7ac4455553fe632a": "Continuar",
+  "407c1149e9dee6f9": "Vincular uma pasta local em vez de copiá-la (para desenvolvimento de plugins; os arquivos dela não são verificados)",
+  "6424e3ddf542cd54": "Fechado: tentou sair da própria página",
+  "adf80a5162623cff": [
+    "Endereços web: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "115c69de3202f664": "Abrir",
+  "e39a57514be028e9": "Revisar",
+  "101db0f3cd98abd8": "Verificar atualização",
+  "a3538ba5ca802bd7": [
+    "Remover ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "?"
+  ],
+  "394405b85d9a5d31": "Os arquivos dele, as configurações salvas e o seu consentimento são excluídos deste computador.",
+  "4bde63c31abce047": "Remover plugin",
+  "febcbf5c8292c97a": [
+    "De ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " no commit ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "55f4411ec45a44cb": [
+    "Vinculado a ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ", para desenvolvimento. Os arquivos dele não são verificados."
+  ],
+  "37d4ff860ab967a4": [
+    "Copiado de ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "6ca6aedd942842d5": [
+    "Criado com ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "248239286ca31ef2": [
+    "Instalar ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "?"
+  ],
+  "86bf206457365cce": [
+    "Atualizar ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " para ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "?"
+  ],
+  "c3dc401d407a6527": [
+    "Permitir ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " como está agora?"
+  ],
+  "36e108cbb692c363": [
+    "por ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "ff2f9ef03c173104": "Ele não pede nenhuma permissão.",
+  "31954a1bf4cb0a6f": "Ele poderá:",
+  "24790dc071895314": "Ele poderá fazer requisições web para:",
+  "721c36dec558f87a": "O programa que ele executa:",
+  "a27afe492c00f1d3": [
+    "Com estas variáveis definidas: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "bfec4a0f6a01090b": [
+    "Origem: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "7ec97b1962fe8903": [
+    "Origem: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " no commit ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "067a6f55ac6678b2": "Envie o texto como string.",
+  "d58a8edbf6f971da": "O texto está vazio.",
+  "28e3c1ccedd2c90a": "O texto é longo demais.",
+  "90b49f07dd715e7a": "Envie uma chave de armazenamento de 1 a 256 caracteres.",
+  "cfd76665066a7f0c": "Envie um caminho de arquivo.",
+  "ab03a8d063ee1c69": "Um número de linha é um número inteiro a partir de 1.",
+  "f4c3817f2358b2f3": "Comando desconhecido \"{command}\".",
+  "3d23fc9840426f21": "O comando falhou.",
+  "6df123a7e7580a91": "Painel",
+  "caa9baed3d406c40": "Painel conectado",
+  "fc67318b04e95a10": "Processo auxiliar",
+  "2865be36c8f147e6": "Confiança total",
+  "6282703287eaa5bf": "Roda em um frame isolado. Não pode ler suas sessões nem fazer requisições web.",
+  "5dee45520fe6bd0b": "Roda em um frame isolado. Não pode ler suas sessões e só pode fazer requisições web para os endereços listados aqui.",
+  "464b3e72a4c1c504": "Este plugin executa um programa nesta máquina com suas permissões de usuário.",
+  "fd9007c78a274188": "Um plugin antigo que roda dentro do próprio BD Code. Ele pode fazer tudo o que você pode fazer no BD Code, inclusive ler suas sessões e executar comandos. Instale-o só se você confiar no autor dele tanto quanto no BD Code.",
+  "0740cb82d1d30741": "No app para desktop e no Chrome, Edge e outros navegadores Chromium a partir da versão 152, o BD Code bloqueia o WebRTC vindo de frames isolados. No Firefox, no Safari e em navegadores mais antigos, um painel ainda poderia abrir uma conexão WebRTC com um servidor de sua escolha. Considere tudo o que um painel pode ver como algo que ele poderia enviar para fora.",
+  "74a3f7d8ad2e923e": "Ele pede para ler suas mensagens, mas não tem endereços web, então o BD Code avisa quando você envia uma mensagem e nunca o que a mensagem diz.",
+  "db6de06fefa9575f": "Um painel que recebe o texto das suas mensagens poderia enviá-lo para fora.",
+  "46ae726bc1cac825": "Colocar texto no editor de mensagens",
+  "c43dc4ffc122ebaa": "Abrir novas threads com um prompt",
+  "957e8e9121a084b1": "Enviar mensagens para a thread na tela",
+  "899f89956f3d9bb0": "Abrir arquivos da pasta da thread",
+  "9516cf3bb68de4d4": "Ver os títulos das threads e o status dos agentes",
+  "f0b6e0a3096603cb": "Ler as mensagens que você envia",
+  "0876a0928b1981e8": "Salvar as próprias configurações",
+  "12674f81821a6837": "Executar um programa auxiliar",
+  "334d247d519605be": "Aguardando sua revisão",
+  "45dc926a06a11343": "Os arquivos dele mudaram fora do BD Code",
+  "9f2ce9824d9f9975": "Os processos auxiliares estão desativados",
+  "3d209e06888da466": "Não pode ser carregado",
+  "ecd31902f27e7d2f": "O texto tem caracteres ocultos, então o BD Code não vai enviá-lo.",
+  "5fc35a986223cdba": "Este prompt tinha caracteres ocultos e pode ser malicioso",
+  "e5e7af8cad2d867b": "{count, plural, one {O BD Code removeu {count} caractere oculto do prompt de {plugin}. Leia-o antes de enviar.} other {O BD Code removeu {count} caracteres ocultos do prompt de {plugin}. Leia-o antes de enviar.}}",
+  "0d9d44102a768d51": "Prompt adicionado por {plugin}",
+  "53e806c10e9fc9fc": "Leia antes de enviar.",
+  "1a9a3062a85c1d59": "{plugin} tem um prompt pronto",
+  "87ef279e47b922e6": "Esta thread já tem um rascunho. Substituí-lo pelo prompt do plugin?",
+  "705e3a11003b3154": "Substituir rascunho",
+  "53074519f4fc79f9": "Abra uma thread primeiro.",
+  "895843cb3472d90d": "Abra um projeto primeiro.",
+  "d8068c27e333c9d6": "Os plugins só podem enviar para threads neste computador.",
+  "2a724a80c6c3118c": "A thread está ocupada. Tente novamente quando ela parar.",
+  "c0743baebf74733c": "O BD Code não conseguiu enviar a mensagem.",
+  "fed529ff85d013e5": "Envie um caminho dentro da pasta da thread, sem `..`.",
+  "20de2400b7474ea0": "Abrir plugins",
+  "f0398712f0ef1646": "Abrir {plugin}",
   "87e3e1be8d076ca6": "Não foi possível acessar este ambiente. Tente novamente.",
   "74a8fc3d3e10acaf": "Este link de login está incompleto",
   "820397d04d4ea2df": "Feche esta página e inicie o login novamente pelo seu agente.",
@@ -3409,7 +3657,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "no computador que abriu esta página"],
+      "c": [
+        " ",
+        "no computador que abriu esta página"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3421,7 +3672,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· quem executar recebe este acesso"],
+      "c": [
+        " ",
+        "· quem executar recebe este acesso"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -5186,7 +5440,6 @@
   "761b45fc7b7d0cbe": "{model} on {server} kept repeating the same text, so BD Code stopped it and freed the server.",
   "14009eaf98173f0c": "{model} on {server} reasoned at length without answering, so BD Code stopped it and freed the server.",
   "5d63d00a06fddfbc": "{model} on {server} stopped sending anything, so BD Code stopped it and freed the server.",
-  "7ac4455553fe632a": "Continuar",
   "f5948facf9a10261": "{count, plural, one {{count} thread iniciada em segundo plano} other {{count} threads iniciadas em segundo plano}}",
   "d2a83704191622a6": "Falha ao enviar as mensagens.",
   "c11072d4a6072902": "Não foi possível enviar um prompt em segundo plano",
@@ -6651,12 +6904,9 @@
   "7e9bfc5116140d9e": "Usar sem projeto",
   "9ec1d1c17de50baa": "Não foi possível abrir o prompt do link",
   "cf59c61341f8616c": "Não foi possível copiar o link do prompt",
-  "5fc35a986223cdba": "Este prompt tinha caracteres ocultos e pode ser malicioso",
   "22a9320dc3c097a9": "Prompt adicionado a partir de um link",
-  "53e806c10e9fc9fc": "Leia antes de enviar.",
   "9505688fee3e75b0": "Prompt do link pronto",
   "134c84b21621b3ff": "Esta thread já tem um rascunho. Substituí-lo pelo prompt do link?",
-  "705e3a11003b3154": "Substituir rascunho",
   "681d8a43fbd68348": "Código",
   "8468b65f3244463c": "Testes",
   "c063b69469f2ad17": "Mocks",
@@ -8892,15 +9142,6 @@
       "v": "v"
     }
   ],
-  "a3538ba5ca802bd7": [
-    "Remover ",
-    {
-      "i": 1,
-      "k": "_gt_value_1",
-      "v": "v"
-    },
-    "?"
-  ],
   "c424d877a3162380": "Its API key is deleted from this environment. Provider instances linked to it show a warning until you link them elsewhere, and servers that fall back to it stop doing so. The server itself is untouched.",
   "a32fc6c5a36b6a95": "Remove server",
   "d6ad43bc4b700a88": "Os dados do perfil do navegador não estão disponíveis para limpeza.",
@@ -10292,7 +10533,6 @@
   "5173c50b0a60847c": "Atualização disponível: {serverVersion} → {clientVersion}",
   "987c5623ba70f390": "Rotas",
   "80a2ef2c87f7f180": "servidor {label}",
-  "08f54865b364957d": "Atualizar",
   "b426469630d60955": "Desligar {label}",
   "61207ca324e04bd5": "Ligar {label}",
   "7b94c564f855783b": "Desligar",
@@ -10334,7 +10574,7 @@
   "1209677ce04d54e1": "Only accept private end-to-end-encrypted transports",
   "0c017c3f8043eaa6": "Criptografia de ponta a ponta",
   "c91057e77aaada53": "Remote sessions are protected by their transport. This host can also encrypt the stream itself (Tailscale, SSH, tunnels alike).",
-  "d19795bd29fffb06": "Updated clients encrypt the session itself and verify this fingerprint: {fingerprint}. The official mobile app still connects without it.",
+  "bddfdd414291a358": "Clients paired with a link from this host encrypt the session itself and verify this fingerprint: {fingerprint}. A client paired by hand connects without it.",
   "00d4350c6358d871": "Every remote session is encrypted and verifies this fingerprint: {fingerprint}. Clients without E2EE support are refused.",
   "30b6d49e18aec697": "Criptografar sessões remotas de ponta a ponta",
   "2ca0869474e127b7": "A criptografia de ponta a ponta está desativada",
@@ -10813,7 +11053,6 @@
   "6a48fd0a37e725a1": "Jurídico",
   "a4c62f9830ae17c9": "How we handle your data.",
   "dfae5c1aecc3b828": "Notices for dependencies, assets, and optional tools used by BD Code.",
-  "e39a57514be028e9": "Revisar",
   "7c0512387c3a42ea": "Estável",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Mais recente",
@@ -13139,7 +13378,6 @@
   "672a3dae06b39402": "Abrir na própria página",
   "7755500a4cde5066": "Fechar o painel",
   "b8dcbc93a2ca1861": "Esta execução não o lista mais.",
-  "115c69de3202f664": "Abrir",
   "644eafa9048b62df": "{count, plural, =1 {1ª tentativa} =2 {2ª tentativa} =3 {3ª tentativa} other {{count}ª tentativa}}",
   "e39f89c909df4db0": "Não foi possível retomar a execução",
   "865f034346b82f47": "Cancelar {title}? Os agentes param e a execução não pode ser retomada.",

@@ -11,7 +11,7 @@ import {
   submitServerAuthCredential,
 } from "../../environments/primary";
 import { readHostedPairingRequest } from "../../hostedPairing";
-import { resolveRemotePairingTarget } from "@t3tools/shared/remote";
+import { getPairingServerKeyFromUrl, resolveRemotePairingTarget } from "@t3tools/shared/remote";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
@@ -147,6 +147,11 @@ export function HostedPairingRouteSurface() {
     reportFailure: false,
   });
   const [request] = useState(readHostedPairingRequest);
+  // Read before the token is stripped from the address: the link's host key pins the saved route.
+  const [serverIdentityKey] = useState(() => {
+    const key = getPairingServerKeyFromUrl(new URL(window.location.href)) ?? "";
+    return key.trim() ? key : undefined;
+  });
   // The origin shows the scheme along with the host.
   const [origin] = useState(() => {
     if (!request) return null;
@@ -200,6 +205,7 @@ export function HostedPairingRouteSurface() {
     const result = await connectPairingEnvironment({
       host: request.host,
       pairingCode: request.token,
+      ...(serverIdentityKey ? { serverIdentityKey } : {}),
     });
     if (result._tag === "Success") {
       setStatus("paired");

@@ -1,0 +1,35 @@
+# BD Code relay tunnel for {{HOSTNAME}}: a systemd user unit for the environment host.
+# Rendered by bd/relay/render.ts from relay.json; change the answers and render again.
+#
+# It opens one remote forward on the relay, nothing else, and keeps it open. The relay's host key
+# must already be in the known-hosts file; an unknown or changed key stops the unit (docs/user/own-relay.md).
+
+[Unit]
+Description=BD Code relay tunnel for {{HOSTNAME}}
+# Restart forever: a relay reboot or a network change must not leave the tunnel down.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/ssh -NT -F none -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile={{KNOWN_HOSTS_FILE}} -o IdentitiesOnly=yes -i {{IDENTITY_FILE}} -R 127.0.0.1:{{PORT}}:127.0.0.1:{{CADDY_PORT}} -p {{SSH_PORT}} {{SSH_USER}}@{{RELAY_HOST}}
+Restart=always
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=default.target

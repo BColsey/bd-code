@@ -5,6 +5,7 @@ import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
+import { spawnHelperProcess, stopHelperProcess } from "../../../bd/plugin-host/helperProcess.ts";
 import { createBridgeEvent, type M3BridgeEventMessage } from "../bridgeProtocol.ts";
 import {
   sanitizePluginId,
@@ -34,6 +35,11 @@ interface RunningSidecar {
 export interface PluginHostOptions {
   /** Override base M3 home directory (defaults to M3CODE_HOME or ~/.m3). */
   readonly m3HomeDir?: string;
+  /** BD Code: a reason to refuse starting this sidecar, or undefined (bd/plugin-host). */
+  readonly sidecarGate?: (
+    manifest: M3PluginManifest,
+    rootDir: string,
+  ) => Promise<string | undefined>;
 }
 
 const EMPTY_STATE: PersistedPluginsState = { plugins: {} };
@@ -136,8 +142,10 @@ export class PluginHostManager {
   private readonly sidecars = new Map<string, RunningSidecar>();
   private readonly sidecarErrors = new Map<string, string>();
   private readonly eventSubscribers = new Set<(event: M3BridgeEventMessage) => void>();
+  private readonly sidecarGate: PluginHostOptions["sidecarGate"];
 
   constructor(options: PluginHostOptions = {}) {
+    this.sidecarGate = options.sidecarGate;
     this.m3HomeDir = options.m3HomeDir
       ? NodePath.resolve(options.m3HomeDir)
       : resolveDefaultM3Home();
@@ -191,20 +199,10 @@ export class PluginHostManager {
     if (existing && existing.child.exitCode === null && !existing.child.killed) {
       return existing;
     }
+    if ((await this.sidecarGate?.(manifest, rootDir)) !== undefined) return undefined;
 
     const port = await allocateLoopbackPort();
-    const child = NodeChildProcess.spawn(manifest.runtime.command, [...manifest.runtime.args], {
-      cwd: rootDir,
-      env: {
-        ...process.env,
-        ...manifest.runtime.env,
-        PORT: String(port),
-        M3_PLUGIN_PORT: String(port),
-        M3_PLUGIN_ID: manifest.id,
-        M3_PLUGIN_DIR: rootDir,
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    const child = spawnHelperProcess(manifest.id, manifest.runtime, rootDir, port);
 
     const running: RunningSidecar = {
       pluginId: manifest.id,
@@ -256,11 +254,7 @@ export class PluginHostManager {
     const running = this.sidecars.get(pluginId);
     if (!running) return;
     this.sidecars.delete(pluginId);
-    try {
-      running.child.kill("SIGTERM");
-    } catch {
-      // Ignore already exited processes.
-    }
+    await stopHelperProcess(running.child);
   }
 
   async shutdown(): Promise<void> {
