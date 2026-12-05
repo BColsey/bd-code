@@ -45,6 +45,20 @@ describe("deriveAuthClientMetadata", () => {
       } as never,
     });
     expect(direct.ipAddress).toBe("192.168.1.20");
+
+    // A request that names no peer is no proxy: what it says about its client is not recorded.
+    const unknown = deriveAuthClientMetadata({
+      request: { headers: { "x-forwarded-for": "127.0.0.1" }, source: {} } as never,
+    });
+    expect(unknown).not.toHaveProperty("ipAddress");
+    // The mapped form a proxy may write in hex is the IPv4 client.
+    const hexMapped = deriveAuthClientMetadata({
+      request: {
+        headers: { "x-forwarded-for": "::FFFF:7F00:1" },
+        source: { remoteAddress: "127.0.0.1" },
+      } as never,
+    });
+    expect(hexMapped.ipAddress).toBe("127.0.0.1");
   });
 
   it.each([

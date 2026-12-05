@@ -18,6 +18,7 @@ import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as PairingGrantStore from "./PairingGrantStore.ts";
+import { serverRequest } from "./serverRequest.testkit.ts";
 
 import * as ServerSecretStore from "./ServerSecretStore.ts";
 import * as SessionStore from "./SessionStore.ts";
@@ -47,30 +48,11 @@ const layerEnvironmentAuth = (overrides?: Partial<ServerConfig.ServerConfig["Ser
     Layer.provide(layerServerConfig(overrides)),
   );
 
-const makeCookieRequest = (
-  cookieName: string,
-  sessionToken: string,
-): Parameters<EnvironmentAuth.EnvironmentAuth["Service"]["authenticateHttpRequest"]>[0] =>
-  ({
-    cookies: {
-      [cookieName]: sessionToken,
-    },
-    headers: {},
-  }) as unknown as Parameters<
-    EnvironmentAuth.EnvironmentAuth["Service"]["authenticateHttpRequest"]
-  >[0];
+const makeCookieRequest = (cookieName: string, sessionToken: string) =>
+  serverRequest({ url: "/", cookies: { [cookieName]: sessionToken } });
 
-const makeBearerRequest = (
-  token: string,
-): Parameters<EnvironmentAuth.EnvironmentAuth["Service"]["authenticateHttpRequest"]>[0] =>
-  ({
-    cookies: {},
-    headers: {
-      authorization: `Bearer ${token}`,
-    },
-  }) as unknown as Parameters<
-    EnvironmentAuth.EnvironmentAuth["Service"]["authenticateHttpRequest"]
-  >[0];
+const makeBearerRequest = (token: string) =>
+  serverRequest({ url: "/", headers: { authorization: `Bearer ${token}` } });
 
 const requestMetadata = {
   deviceType: "desktop" as const,
@@ -95,15 +77,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           pairing.credential,
           requestMetadata,
         );
-        const request = {
+        const request = serverRequest({
+          url: "/",
           cookies: {
             [sessions.cookieName]: scopedExchange.sessionToken,
             [devExchange.cookieName ?? "missing"]: devExchange.sessionToken,
           },
-          headers: {},
-        } as unknown as Parameters<
-          EnvironmentAuth.EnvironmentAuth["Service"]["authenticateHttpRequest"]
-        >[0];
+        });
 
         const authenticated = yield* serverAuth.authenticateHttpRequest(request);
         expect(devExchange.cookieName).toMatch(/^t3_dev_session_/);
@@ -138,15 +118,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         );
         const scoped = yield* sessions.verify(scopedExchange.sessionToken);
         yield* sessions.revoke(scoped.sessionId);
-        const request = {
+        const request = serverRequest({
+          url: "/",
           cookies: {
             [sessions.cookieName]: scopedExchange.sessionToken,
             [devExchange.cookieName ?? "missing"]: devExchange.sessionToken,
           },
-          headers: {},
-        } as unknown as Parameters<
-          EnvironmentAuth.EnvironmentAuth["Service"]["authenticateHttpRequest"]
-        >[0];
+        });
 
         const error = yield* Effect.flip(serverAuth.authenticateHttpRequest(request));
         expect(error._tag).toBe("ServerAuthInvalidCredentialError");
@@ -173,12 +151,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           "Basic invalid",
           "",
         ] as const) {
-          const request = {
+          const request = serverRequest({
+            url: "/",
             cookies: { [devExchange.cookieName ?? "missing"]: devExchange.sessionToken },
             headers: { authorization },
-          } as unknown as Parameters<
-            EnvironmentAuth.EnvironmentAuth["Service"]["authenticateHttpRequest"]
-          >[0];
+          });
           const error = yield* Effect.flip(serverAuth.authenticateHttpRequest(request));
           expect(EnvironmentAuth.isServerAuthCredentialError(error)).toBe(true);
         }
@@ -288,10 +265,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const sessions = yield* SessionStore.SessionStore;
         const bearer = yield* serverAuth.issueSession();
-        const verified = yield* serverAuth.authenticateHttpRequest({
-          cookies: { [sessions.legacyCookieName ?? "t3_session"]: "stale" },
-          headers: { authorization: `Bearer ${bearer.token}` },
-        } as never);
+        const verified = yield* serverAuth.authenticateHttpRequest(
+          serverRequest({
+            url: "/",
+            cookies: { [sessions.legacyCookieName ?? "t3_session"]: "stale" },
+            headers: { authorization: `Bearer ${bearer.token}` },
+          }),
+        );
 
         expect(verified.sessionId).toBe(bearer.sessionId);
       }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
@@ -302,10 +282,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const sessions = yield* SessionStore.SessionStore;
         const bearer = yield* serverAuth.issueSession();
-        const verified = yield* serverAuth.authenticateHttpRequest({
-          cookies: { [sessions.cookieName]: "" },
-          headers: { authorization: `Bearer ${bearer.token}` },
-        } as never);
+        const verified = yield* serverAuth.authenticateHttpRequest(
+          serverRequest({
+            url: "/",
+            cookies: { [sessions.cookieName]: "" },
+            headers: { authorization: `Bearer ${bearer.token}` },
+          }),
+        );
 
         expect(verified.sessionId).toBe(bearer.sessionId);
       }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
@@ -996,11 +979,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         );
         const upgrade = (headers: Record<string, string>) =>
           serverAuth.authenticateWebSocketUpgrade(
-            {
+            serverRequest({
               url: "/ws",
               cookies: { [sessions.cookieName]: exchanged.sessionToken },
               headers: { host: "192.168.1.50:3773", ...headers },
-            } as never,
+            }),
             "rpc",
           );
 
@@ -1038,10 +1021,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           requestMetadata,
         );
         const post = (headers: Record<string, string>) =>
-          serverAuth.authenticateHttpRequest({
-            cookies: { [sessions.cookieName]: exchanged.sessionToken },
-            headers: { host: "localhost:13773", ...headers },
-          } as never);
+          serverAuth.authenticateHttpRequest(
+            serverRequest({
+              url: "/",
+              cookies: { [sessions.cookieName]: exchanged.sessionToken },
+              headers: { host: "localhost:13773", ...headers },
+            }),
+          );
 
         yield* post({ origin: "http://192.168.1.50:5733", "sec-fetch-site": "same-origin" });
         yield* post({ origin: "http://localhost:13773" });
@@ -1050,10 +1036,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           post({ origin: "http://localhost:3000", "sec-fetch-site": "same-site" }),
         );
         expect(otherPort._tag).toBe("ServerAuthInvalidCredentialError");
-        const state = yield* serverAuth.getSessionState({
-          cookies: { [sessions.cookieName]: exchanged.sessionToken },
-          headers: { host: "localhost:13773", origin: "http://localhost:3000" },
-        } as never);
+        const state = yield* serverAuth.getSessionState(
+          serverRequest({
+            url: "/",
+            cookies: { [sessions.cookieName]: exchanged.sessionToken },
+            headers: { host: "localhost:13773", origin: "http://localhost:3000" },
+          }),
+        );
         expect(state.authenticated).toBe(false);
       }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web" }))),
     );
@@ -1064,15 +1053,14 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         Effect.gen(function* () {
           const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
           const bearer = yield* serverAuth.issueSession();
-          const request = {
+          const request = serverRequest({
             url: "/ws",
-            cookies: {},
             headers: {
               host: "192.168.1.50:3773",
               origin: "http://192.168.1.50:8080",
               authorization: `${scheme} ${bearer.token}`,
             },
-          } as never;
+          });
           const verified = yield* serverAuth.authenticateWebSocketUpgrade(request, "rpc");
           expect(verified.sessionId).toBe(bearer.sessionId);
           expect((yield* serverAuth.authenticateHttpRequest(request)).sessionId).toBe(
@@ -1099,12 +1087,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         const iat = Math.floor((yield* DateTime.now).epochMilliseconds / 1_000);
         const upgrade = (ticket: string, use: "rpc" | "media", proof?: string) =>
           serverAuth.authenticateWebSocketUpgrade(
-            {
-              method: "GET",
+            serverRequest({
               url: `/ws?orchestrationProtocol=2&wsTicket=${ticket}${proof ? `&dpop=${proof}` : ""}`,
-              cookies: {},
               headers: { host },
-            } as never,
+            }),
             use,
           );
 
@@ -1166,10 +1152,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
               { proofKeyThumbprint: key.thumbprint },
             );
           const iat = Math.floor((yield* DateTime.now).epochMilliseconds / 1_000);
-          const request = {
-            method: "GET",
+          const request = serverRequest({
             url: "/api/auth/session",
-            cookies: {},
             headers: {
               host: "192.168.1.50:3773",
               authorization: `${scheme} ${token}`,
@@ -1180,7 +1164,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
                 iat,
               }),
             },
-          } as never;
+          });
           expect((yield* serverAuth.authenticateHttpRequest(request)).sessionId).toBeTypeOf(
             "string",
           );
@@ -1204,17 +1188,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         );
         const session = yield* sessions.verify(exchanged.access_token);
         const rpc = yield* serverAuth.issueWebSocketTicket(session, { use: "rpc" });
-        const request = {
-          method: "GET",
+        const request = serverRequest({
           url: `/ws?wsTicket=${Redacted.value(rpc.ticket)}&dpop=${key.sign({
             method: "GET",
             url: "http://192.168.1.50:3773/ws",
             token: Redacted.value(rpc.ticket),
             iat: Math.floor((yield* DateTime.now).epochMilliseconds / 1_000),
           })}`,
-          cookies: {},
           headers: { host: "192.168.1.50:3773" },
-        } as never;
+        });
 
         yield* serverAuth.authenticateWebSocketUpgrade(request, "rpc");
         const replayed = yield* Effect.flip(

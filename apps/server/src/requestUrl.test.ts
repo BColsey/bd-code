@@ -15,7 +15,7 @@ const request = (input: {
       headers: { host: input.host, ...input.headers },
     }),
   );
-  // A server request carries the transport peer; the web handler's has none.
+  // A server request carries the transport peer; the web handler's has none, and is no proxy.
   return input.remoteAddress === undefined
     ? web
     : web.modify({ remoteAddress: Option.some(input.remoteAddress) });
@@ -45,8 +45,8 @@ describe("requestUrl", () => {
     );
   });
 
-  it("ignores the forwarded scheme from a peer that is not a configured proxy", () => {
-    for (const remoteAddress of ["192.168.1.20", "203.0.113.9", "100.72.10.4"]) {
+  it("ignores the forwarded scheme from a peer that is not a configured proxy, or that names no address", () => {
+    for (const remoteAddress of ["192.168.1.20", "203.0.113.9", "100.72.10.4", "not-an-address"]) {
       expect(
         origin({
           host: "env.example.invalid",
@@ -56,6 +56,19 @@ describe("requestUrl", () => {
         remoteAddress,
       ).toBe("http://env.example.invalid");
     }
+    expect(
+      origin({
+        host: "env.example.invalid",
+        headers: { "x-forwarded-for": "127.0.0.1", "x-forwarded-proto": "https" },
+      }),
+    ).toBe("http://env.example.invalid");
+    expect(
+      origin({
+        host: "env.example.invalid",
+        remoteAddress: "not-an-address",
+        headers: { "x-forwarded-for": "127.0.0.1", "x-forwarded-proto": "https" },
+      }),
+    ).toBe("http://env.example.invalid");
   });
 
   it("keeps the path and query the client asked for", () => {
