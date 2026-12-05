@@ -263,6 +263,8 @@ describe("the cutover rehearsal against the real server", () => {
               const printed = yield* output;
 
               // The report proves the mode: guards proven, nothing refused, recovery skipped, no worker ran.
+              // The copy's settings carry a saved SSH device host (testKit), which an ordinary start
+              // probes with `ssh -G` while the device service is built; "nothing" proves that gate.
               assert.include(printed, "Inert: yes.");
               assert.include(printed, "Refused while the server ran: nothing.");
               assert.match(printed, /Inert mode: guards proven at start by \d+ refusals/);
@@ -304,6 +306,15 @@ describe("the cutover rehearsal against the real server", () => {
               const kinds = new Set(ledger.map((entry) => entry.kind));
               assert.includeDeepMembers([...kinds], ["process", "filesystem", "network"]);
               assert.isTrue(ledger.every((entry) => entry.phase === "self-test"));
+              assert.isFalse(ledger.some((entry) => entry.target.startsWith("ssh")));
+              const copiedSettings = JSON.parse(
+                NodeFS.readFileSync(NodePath.join(scratch, "userdata", "settings.json"), "utf8"),
+              ) as { deviceHosts: ReadonlyArray<{ id: string }> };
+              assert.deepStrictEqual(
+                copiedSettings.deviceHosts.map((host) => host.id),
+                ["lab"],
+                "the copy carries the saved SSH host the gate held",
+              );
               const log = NodeFS.readFileSync(
                 NodePath.join(scratch, "rehearse-server.log"),
                 "utf8",

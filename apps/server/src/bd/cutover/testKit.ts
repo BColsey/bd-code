@@ -93,6 +93,8 @@ export const makePreviewInstall = Effect.fn("cutoverTestKit.makePreviewInstall")
     encodeSettings({
       theme: "dark",
       providerInstances: { codex: { driver: "codex" }, pi: { driver: "pi" } },
+      // A saved SSH device host: an ordinary start probes it with `ssh -G` at construction (DeviceService.make).
+      deviceHosts: [{ id: "lab", label: "Lab machine", target: "ben@lab" }],
     }),
   );
   NodeFS.writeFileSync(NodePath.join(userdata, "keybindings.json"), "[]");
