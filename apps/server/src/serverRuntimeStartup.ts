@@ -454,11 +454,17 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         yield* Fiber.interrupt(workerFiber).pipe(Effect.ignore);
       }
       if (Option.isSome(delegationQueue)) yield* delegationQueue.value.pause();
-      yield* providerRuntimeRecovery.prepareForShutdown.pipe(
-        Effect.ensuring(providerSessions.shutdown),
-      );
-      const reconciliation = yield* providerRuntimeRecovery.reconcile("shutdown");
-      yield* Effect.logInfo("V2 orchestration shutdown reconciliation completed", reconciliation);
+      // BD Code: in the inert mode the shutdown reconciles nothing, as the start recovers nothing, so
+      // a stopped copy keeps the rows its report reads (bd/specs/rehearsal-isolation.md).
+      if ((yield* InertMode.InertMode).enabled) {
+        yield* providerSessions.shutdown;
+      } else {
+        yield* providerRuntimeRecovery.prepareForShutdown.pipe(
+          Effect.ensuring(providerSessions.shutdown),
+        );
+        const reconciliation = yield* providerRuntimeRecovery.reconcile("shutdown");
+        yield* Effect.logInfo("V2 orchestration shutdown reconciliation completed", reconciliation);
+      }
     }).pipe(
       Effect.withSpan("server.shutdown"),
       Effect.catchCause((cause) =>

@@ -1020,6 +1020,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
       settings: effectiveConfig,
       cwd: host.paths.cwd,
       environment: processEnvironment,
+      ...(host.awaitServerReady === undefined ? {} : { awaitReady: host.awaitServerReady }),
       onChanged: (authenticated) =>
         confirmedAuthentication
           .set(authenticated)
