@@ -12,7 +12,7 @@ export function InertServerBanner() {
   const notice = welcome?.inert;
   if (notice === undefined || notice === "") return null;
   return (
-    <Alert variant="warning" className="rounded-none border-x-0 border-t-0">
+    <Alert variant="warning">
       <ShieldAlertIcon />
       <AlertDescription className="whitespace-pre-wrap">{notice}</AlertDescription>
     </Alert>

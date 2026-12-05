@@ -70,12 +70,7 @@ export const isLoopback = (input) => {
   return bytes.every((value) => value === 0);
 };
 
-/**
- * Where a `Socket.prototype.connect` call points. `net.connect()` hands over the
- * already-normalised `[options, callback]` list as its single argument, while `tls.connect()`
- * and user code pass `(options)`, `(port, host)` or `(path)` directly. A Unix socket is a `path`
- * whose type is `string`; the https agent passes `path: null`, which is a network destination.
- */
+/** Where a connect call points: `net.connect()` passes `[options, callback]` as one argument. */
 export const destination = (args) => {
   const list = Array.isArray(args[0]) ? args[0] : args;
   const [first, second] = list;
@@ -116,13 +111,9 @@ const now = () => new Date().toISOString();
 const INSTALLED = Symbol.for("bdcode.egress.hook");
 
 /**
- * Wraps `net.Socket.prototype.connect`, `dns.lookup` and `dns.promises.lookup`. Nothing off
- * loopback leaves the machine: an allow-listed host is a permitted attempt, recorded and then
- * blocked like any other, so the test is hermetic and the allow-list only decides what is a
- * failure. A refused lookup is answered here instead of asking a resolver.
- *
- * The inert mode (apps/server/src/bd/inert) installs the same wrap with no log file, a callback
- * for every record, and Unix sockets refused unless a pipe is inside the server's home.
+ * Wraps `Socket.prototype.connect` and the DNS lookups: nothing off loopback leaves, allowed
+ * hosts included (recorded, then blocked, so the test is hermetic). The inert mode installs the
+ * same wrap with every record sent to a callback and pipes outside the home refused.
  */
 export const install = ({ log, allowed, onRefusal, allowPipe = () => true }) => {
   const about = { pid: process.pid, ppid: process.ppid, entry: process.argv[1] ?? "" };
