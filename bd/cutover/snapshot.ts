@@ -80,7 +80,7 @@ export const tableExists = (database: NodeSqlite.DatabaseSync, table: string): b
     .get(table) !== undefined;
 
 /** Row count of a table the schema names here, or null when the database has no such table. */
-export const countRows = (database: NodeSqlite.DatabaseSync, table: string): number | null =>
+const countRows = (database: NodeSqlite.DatabaseSync, table: string): number | null =>
   tableExists(database, table)
     ? Number(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()?.count)
     : null;
@@ -93,7 +93,7 @@ const scalar = (database: NodeSqlite.DatabaseSync, sql: string): number | null =
   }
 };
 
-export const appliedMigrations = (
+const appliedMigrations = (
   database: NodeSqlite.DatabaseSync,
 ): Array<{ id: number; name: string }> =>
   tableExists(database, "effect_sql_migrations")

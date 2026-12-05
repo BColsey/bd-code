@@ -899,8 +899,56 @@ export const CutoverState = Schema.Struct({
   /** Set when the old unit, named differently from BD Code's, was disabled. */
   oldUnitDisabled: Schema.optional(Schema.Literal(true)),
   imported: Schema.optional(Schema.Literal(true)),
+  /** The import step started the home once in the inert mode and wrote cutover/inventory.json. */
+  inventoried: Schema.optional(Schema.Literal(true)),
+  /** The release step applied its choices and wrote cutover/release.json. */
+  released: Schema.optional(Schema.Literal(true)),
+  /** The go-live step removed the inert marker, as asked. */
+  markerRemoved: Schema.optional(Schema.Literal(true)),
+  /** The go-live step installed and started the service. */
+  live: Schema.optional(Schema.Literal(true)),
 });
 export type CutoverState = typeof CutoverState.Type;
+
+/** The fields a later step keeps from the state file it found, so a rerun or the next step carries them on. */
+export const carriedState = (
+  recorded: CutoverState | undefined,
+): Pick<
+  CutoverState,
+  | "previousUnitFile"
+  | "previousDropIns"
+  | "oldUnitDisabled"
+  | "imported"
+  | "inventoried"
+  | "released"
+  | "markerRemoved"
+  | "live"
+> => {
+  const carried: Record<string, unknown> = {};
+  for (const key of [
+    "previousUnitFile",
+    "previousDropIns",
+    "oldUnitDisabled",
+    "imported",
+    "inventoried",
+    "released",
+    "markerRemoved",
+    "live",
+  ] as const) {
+    if (recorded !== undefined && recorded[key] !== undefined) carried[key] = recorded[key];
+  }
+  return carried as Pick<
+    CutoverState,
+    | "previousUnitFile"
+    | "previousDropIns"
+    | "oldUnitDisabled"
+    | "imported"
+    | "inventoried"
+    | "released"
+    | "markerRemoved"
+    | "live"
+  >;
+};
 
 export const stateFilePath = (to: string) => `${to.replace(/\/+$/, "")}/${STATE_FILE}`;
 

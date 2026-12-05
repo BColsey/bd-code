@@ -150,7 +150,8 @@ export const makePreviewInstall = Effect.fn("cutoverTestKit.makePreviewInstall")
         schedule_json: '{"type":"interval","everyMs":3600000}',
         project_id: "project-1",
       });
-    task(PREVIEW_TASKS.enabled[0], 1, "2026-12-05T09:00:00.000Z");
+    // Past, so the task is overdue whenever the tests run, as the live install's were at the cutover.
+    task(PREVIEW_TASKS.enabled[0], 1, "2026-12-01T09:00:00.000Z");
     task(PREVIEW_TASKS.enabled[1], 1, null);
     task(PREVIEW_TASKS.disabled[0], 0, null);
     for (const sessionId of ["session-1", "session-2"]) {
@@ -231,7 +232,12 @@ if (command === "import") {
 if (command === "serve") {
   const baseDir = flag("--base-dir"), port = Number(flag("--port"));
   const mode = existsSync(file("serve-exit")) ? "exit" : existsSync(file("serve-no-listen")) ? "no-listen" : "listen";
-  process.on("SIGTERM", () => { record(["SIGTERM", process.pid]); process.exit(0); });
+  process.on("SIGTERM", () => {
+    record(["SIGTERM", process.pid]);
+    // The interrupt-on-stop hook (BDCODE_INERT_INTERRUPT): the real server logs this once its shutdown reconciliation is written.
+    if (process.env["BDCODE_INERT_INTERRUPT"] === "1") console.error("[stub] INFO: V2 orchestration shutdown reconciliation completed { terminalizedRuns: 0, stoppedSessions: 0, closedRequests: 0, retiredEffects: 0, requeuedEffects: 0 }");
+    process.exit(0);
+  });
   if (mode === "exit") { console.error("stub serve exiting"); process.exit(3); }
   const inert = (rest.includes("--inert") || process.env["BDCODE_INERT"] === "1") && !existsSync(file("serve-not-inert"));
   if (inert) {

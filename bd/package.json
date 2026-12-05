@@ -7,6 +7,8 @@
     "./cutover/common": "./cutover/common.ts",
     "./cutover/cutover": "./cutover/cutover.ts",
     "./cutover/rehearse": "./cutover/rehearse.ts",
+    "./cutover/inventory": "./cutover/inventory.ts",
+    "./cutover/release": "./cutover/release.ts",
     "./cutover/rollback": "./cutover/rollback.ts",
     "./cutover/snapshot": "./cutover/snapshot.ts",
     "./coordinator-policy/policy": "./coordinator-policy/policy.ts",

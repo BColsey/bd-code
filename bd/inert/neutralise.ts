@@ -45,7 +45,8 @@ const countWhere = (db: NodeSqlite.DatabaseSync, table: string, where: string): 
     ? Number(db.prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE ${where}`).get()?.count)
     : 0;
 
-const disarmLimitRecoveries = (db: NodeSqlite.DatabaseSync): Array<string> => {
+/** Disarms every armed usage-limit recovery in the database; the thread ids, in id order. */
+export const disarmLimitRecoveries = (db: NodeSqlite.DatabaseSync): Array<string> => {
   if (!tableExists(db, "orchestration_v2_projection_threads")) return [];
   const armed = db
     .prepare(
