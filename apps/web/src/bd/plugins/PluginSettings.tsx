@@ -33,6 +33,10 @@ import { Input } from "~/components/ui/input";
 import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
 
+import {
+  getAppModalReturnThreadTarget,
+  useCloseAppModal,
+} from "~/components/sidebar/mainAppLocation";
 import { type BdPluginRecord, PluginApiError, type PrepareInput, type PrepareResult } from "./api";
 import {
   CONTENT_NOTE,
@@ -43,6 +47,7 @@ import {
   TRUST_DESCRIPTIONS,
   TRUST_LABELS,
 } from "./labels";
+import { openPluginPanel } from "./openPluginPanel";
 import { canLoad, pluginApi, usePluginConnectionKey, usePluginStore } from "./store";
 
 const isApiError = Schema.is(PluginApiError);
@@ -253,6 +258,7 @@ function PluginRow({
   const gt = useGT();
   const messages = useMessages();
   const errorText = useErrorText();
+  const closeAppModal = useCloseAppModal();
   const misbehaving = usePluginStore((state) => state.misbehaving);
   const [removing, setRemoving] = useState(false);
   const { manifest, bd } = plugin;
@@ -265,10 +271,11 @@ function PluginRow({
       toastManager.add({ type: "error", title: manifest.name, description: errorText(error) });
     }
   };
+  // Opens the panel on the thread Settings opened over, then leaves Settings so the panel is seen.
   const open = () => {
-    const store = usePluginStore.getState();
-    store.forgive(id);
-    store.openPanel(id);
+    const target = getAppModalReturnThreadTarget();
+    openPluginPanel(plugin, target?.kind === "server" ? target.threadRef : null);
+    closeAppModal();
   };
   const reviewable = bd.state === "needs-consent" || bd.state === "changed-on-disk";
   const updatable = bd.install !== undefined && bd.install.kind !== "link";

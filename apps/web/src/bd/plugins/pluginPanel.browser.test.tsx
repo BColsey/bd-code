@@ -14,15 +14,17 @@ import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import stylesheet from "~/index.css?inline";
+import { startMainAppLocationTracking } from "~/components/sidebar/mainAppLocation";
 import { getRouter } from "~/router";
 import {
   dispatchedCommands,
   ENVIRONMENT_ID,
+  type FakeDriver,
   installFakeEnvironment,
   threadWithHistory,
 } from "../../../test/fakeEnvironment";
 import { startFixture } from "../../../test/bdPluginPanels";
-import { render } from "../../../test/render";
+import { act, render } from "../../../test/render";
 import { createPluginApi, type BdPluginRecord, type PluginApi } from "./api";
 import { openPluginPanel } from "./openPluginPanel";
 import { usePluginStore } from "./store";
@@ -32,7 +34,7 @@ vi.mock(
   "../../../../../packages/client-runtime/src/connection/driver.ts",
   async (importOriginal) => {
     const [actual, { fakeDriver }, Layer] = await Promise.all([
-      importOriginal<{ readonly ConnectionDriver: Context.Key<unknown> }>(),
+      importOriginal<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
       import("../../../test/fakeEnvironment"),
       import("effect/Layer"),
     ]);
@@ -108,12 +110,15 @@ async function mountThreadWithSample(threadId: string) {
   );
   await router.load();
   stack.use(await render(<AppRoot router={router} />, { router: false }));
+  // The app's start-up records where Settings opened from; AppRoot leaves that to main.tsx.
+  stack.defer(startMainAppLocationTracking(router));
   const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
   await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
   await usePluginStore.getState().refresh(api);
   const owned = stack.move();
   return {
     record,
+    router,
     threadRef,
     [Symbol.asyncDispose]: () => owned.disposeAsync(),
   };
@@ -153,4 +158,18 @@ it("at phone width the panel opens as a sheet, closes, and the composer is usabl
   expect(send.element().contains(hitAtCentre(send.element()))).toBe(true);
   await send.click();
   await dispatchedMessage();
+});
+
+it("Settings → Plugins → Open closes Settings and shows the panel on the thread underneath", async () => {
+  await page.viewport(1280, 800);
+  await using app = await mountThreadWithSample("plugin-panel-settings");
+  await act(() => app.router.navigate({ to: "/settings/plugins" }));
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await expect.element(settings).toBeVisible();
+  // Only one plugin is installed, so one Open button.
+  await settings.getByRole("button", { name: "Open", exact: true }).click();
+  await expect.element(settings).not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: NAME, exact: true })).toBeVisible();
+  await shows("Connected with:");
+  expect(usePluginStore.getState().openPanelId).toBeNull();
 });
