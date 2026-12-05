@@ -142,17 +142,18 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   scenario step await_thread_idle`, and may share the cause.
 - The `await_thread_idle` family: `apps/server/src/orchestration-v2/testkit/MuseReplayFixtures.integration.test.ts`
   (all eight fixtures), `ThreadMergeBack.integration.test.ts` ("merges two sibling fork deltas into
-  the original codex thread") and `OrchestratorReplayRecovery.integration.test.ts` ("resumes a
-  provider-native Codex thread after recreating the orchestrator runtime"). The scenario runner's
+  the original codex thread"), `OrchestratorReplayRecovery.integration.test.ts` ("resumes a
+  provider-native Codex thread after recreating the orchestrator runtime") and, since the full
+  suite was run on `bd/p2-reliable-gate`, `ThreadFork.integration.test.ts` ("forks a Codex native
+  thread at the selected native turn boundary", the same step error). The scenario runner's
   `await_thread_idle` step in `OrchestratorScenario.ts` reports a run still in status `starting` with
   no pending requests. `MuseReplayFixtures` "simple/muse" and the merge-back test fail the same way
   on the untouched base, locally and outside CI; the recovery test was already known there. The same
-  step error fails 23 of the 26 cases in `CodexReplayFixtures.integration.test.ts` on `main`; its
-  `simple/codex` was reproduced on the untouched base (`codex_model_reroute` fails there too,
-  although it passes here since its recorded identity was corrected). Not
-  skipped: ten tests should not
+  step error failed 23 of the 26 cases in `CodexReplayFixtures.integration.test.ts` on `main`, and
+  24 of the 26 in the full suite on `bd/p2-reliable-gate` (that file alone takes 24 minutes there,
+  most of it waiting on the step). Not skipped: these tests should not
   disappear before the cause is known, because a turn that never leaves `starting` would be serious
-  in the app. Next action: a read-only scout finds what the run waits on in those three harnesses and
+  in the app. Next action: a read-only scout finds what the run waits on in those five harnesses and
   why the other providers' replays (Kiro's fifteen, for example) pass.
 - The six web browser test files that import `apps/web/test/fakeEnvironment.ts` (`ChatView.browser.test.tsx`,
   `ChatView.handoffCompaction`, `ChatView.modelPick`, `Sidebar.drag`, `Sidebar.shortcuts`,
@@ -195,3 +196,30 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   removed at clear time no longer rejects; the scratch file passes 3 of 3, and a factory that throws
   while its file still runs still aborts the run (checked), so no real failure is swallowed. Drop the
   patch when vitest ships a fix.
+
+## Seen on `bd/p2-reliable-gate`, unchanged from `main`, not fixed
+
+The full suites were run once on that branch (see the local-gate report for the timings). These
+failures are in files byte-identical to `main`'s and fail alone on this machine; they were not run
+on the untouched base, so they are recorded here as inherited or environment-dependent by what they
+depend on, not by a base run. None was caused by the fork's work since `main`.
+
+- Environment-dependent, installed tools and launch: `apps/server/src/environment/ServerEnvironment.test.ts`,
+  "advertises desktop app updates only when the desktop can install them" (both cases) and
+  "publishes proven install ownership only for manually updated servers". The first two expect a
+  `serverSelfUpdate` the server does not advertise when run through Vite+'s bundled Node, and the
+  third expects install ownership `{ kind: 'npm-global', prefix }` where this launch reports none.
+  `apps/web/src/components/settings/localModelSetup.logic.test.ts`, "prefers an unchecked Pi over
+  an installed Codex" and "recommends an installed Pi or OpenCode": the choices read the agents on
+  this machine's PATH (pi, opencode and codex are installed here, and the expected order assumes
+  another set). `apps/mobile/src/features/settings/SettingsServerControlsRouteScreen.test.tsx` dies
+  at import with `ReferenceError: __DEV__ is not defined` from `expo-modules-core` in the `react`
+  project, by load order. `apps/desktop`: the suite needs the built
+  `src/backend/backend/DesktopBackendRecoveryWorker.cjs`, which CI's job builds first.
+- Inherited, unchanged from `main`: `apps/web/src/cloud/publicConfig.test.ts` (4 cases under
+  "browser origins"), `apps/web/src/state/npmRelease.test.ts` (3 cases, `SchemaError: Missing
+  key`), `packages/client-runtime/src/authorization/layer.test.ts` ("reuses a same-account persisted
+  environment token without contacting the relay") and `packages/client-runtime/src/connection/diagnosis.test.ts`
+  ("blames this device, not the host, while its own M3 Connect sign-in loads": the help link lost
+  its `sign-in-account-or-link-problems` anchor when the rebrand rewrote it). Each needs its own
+  read-only scout; none is a load timeout.
