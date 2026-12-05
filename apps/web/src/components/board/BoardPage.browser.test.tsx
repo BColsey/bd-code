@@ -8,7 +8,9 @@ import {
 } from "@t3tools/contracts";
 import { useSyncExternalStore } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
+
+import "~/index.css";
 
 import { render } from "../../../test/render";
 import { BoardPage } from "./BoardPage";
@@ -197,7 +199,92 @@ vi.mock("~/state/environments", async (original) => ({
     }) as never,
 }));
 
+/** The nearest ancestor that scrolls vertically: `overflow-y` auto or scroll with more content than fits. */
+function nearestScroller(element: Element): HTMLElement | null {
+  for (let node = element.parentElement; node !== null; node = node.parentElement) {
+    if (!(node instanceof HTMLElement)) continue;
+    const { overflowY } = getComputedStyle(node);
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight)
+      return node;
+  }
+  return null;
+}
+
+/** At 390×844: the summary and the feed are one column the reader scrolls, so no table is clipped. */
+async function expectPhoneWidthReachesTheTables(screen: Awaited<ReturnType<typeof render>>) {
+  const workers = screen.getByRole("heading", { level: 2, name: "Workers" });
+  const feed = screen.getByRole("heading", { level: 2, name: "Feed" });
+  // Both headings scroll in the page's own scroller: neither section scrolls inside a shorter box.
+  const scroller = nearestScroller(workers.element());
+  expect(scroller).toBe(nearestScroller(feed.element()));
+  expect(scroller!.getBoundingClientRect().height).toBeGreaterThan(window.innerHeight * 0.8);
+  // Scrolling the page brings the Workers heading into view, uncovered by the feed.
+  workers.element().scrollIntoView({ block: "center" });
+  const rect = workers.element().getBoundingClientRect();
+  expect(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)).toBe(
+    workers.element(),
+  );
+  const channels = screen.getByRole("heading", { level: 2, name: "Channels" });
+  channels.element().scrollIntoView({ block: "center" });
+  const channelRect = channels.element().getBoundingClientRect();
+  expect(
+    document.elementFromPoint(
+      channelRect.left + channelRect.width / 2,
+      channelRect.top + channelRect.height / 2,
+    ),
+  ).toBe(channels.element());
+}
+
 describe("BoardPage", () => {
+  it("at phone width scrolls the tables and the feed as one column, with data", async () => {
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    await page.viewport(390, 844);
+    await using _viewport = {
+      [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+    };
+    setup({});
+    await using screen = await render(<BoardPage />, { router: "/board" });
+    await expectPhoneWidthReachesTheTables(screen);
+    screen
+      .getByRole("button", { name: "Api worker" })
+      .element()
+      .scrollIntoView({ block: "center" });
+    await expect.element(screen.getByRole("button", { name: "#ops" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Api worker" })).toBeVisible();
+  });
+
+  it("at phone width scrolls the tables and the feed as one column, when empty", async () => {
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    await page.viewport(390, 844);
+    await using _viewport = {
+      [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+    };
+    setup({
+      summary: {
+        data: summary({
+          totals: { messages: 0, channels: 0, workers: 0 },
+          days: [],
+          channels: [],
+          workers: [],
+        }),
+        error: null,
+        isPending: false,
+        isSuccess: true,
+        dataUpdatedAt: 1,
+        failure: null,
+        refresh: refreshSummary,
+      },
+      feed: feed([], false),
+    });
+    await using screen = await render(<BoardPage />, { router: "/board" });
+    await expectPhoneWidthReachesTheTables(screen);
+    screen.getByText("No workers yet").element().scrollIntoView({ block: "center" });
+    await expect.element(screen.getByText("No channels yet")).toBeVisible();
+    await expect.element(screen.getByText("No workers yet")).toBeVisible();
+    screen.getByText("Nothing posted yet").element().scrollIntoView({ block: "center" });
+    await expect.element(screen.getByText("Nothing posted yet")).toBeVisible();
+  });
+
   it("shows the statistics, the two-week bars, the channel and worker tables and the feed", async () => {
     setup({});
     await using screen = await render(<BoardPage />, { router: "/board" });
