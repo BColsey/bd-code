@@ -17,6 +17,36 @@ Unified release workflow: `.github/workflows/release.yml`. Beta is a product lab
 - **Smoke fixture:** `scripts/fixtures/desktop-launch` is intentionally an old SQLite snapshot to verify forward migrations on packaged builds—never regenerate it on schema changes.
 - **Hosted web & marketing:** Vercel Git auto-deployments stay disabled (`apps/{web,marketing}/vercel.ts`). Releases build with `--skip-domain` and alias `app.t3.codes` / `latest.app.t3.codes` (stable) or `nightly.app.t3.codes` + marketing (nightly) only after publication.
 
+## Building the Linux x64 CLI release locally
+
+**Status (2026-12-04, branch `bd/m1-release-build`, on `bd/release-1` merged):** the build works
+end to end with the repository's own scripts, and the archive installs and runs from a scratch
+home: server bundle with the web client (36 s), `dist-exe/bdcode` (23 s), archive (26 s, 186 MB).
+It was a proof build: this machine has neither `cargo` nor `patchelf`, so the resource monitor was
+a stand-in and libatomic was not bundled. Next: a release build on a host with both, then the
+rehearsal (04_cutover-from-t3-code.md, section 2).
+
+From a checkout of the release commit, with every `vp` on the Node named by `engines.node` in the
+root `package.json` (`vp env use` pins it for the shell; the `vp` that `build-exe` starts under
+`apps/server` resolves its own):
+
+```sh
+vp i
+vp env use "$(node -p "require('./package.json').engines.node")"
+vp run --filter t3 build                 # apps/server/dist, with the web client in dist/client
+cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml
+node apps/server/scripts/cli.ts build-exe # apps/server/dist-exe/bdcode
+node scripts/build-cli-archive.ts --platform linux --arch x64 --version <v> \
+  --output-dir apps/server/dist/release-cli
+```
+
+`<v>` is `apps/server/package.json`'s version: the executable prints `bdcode v<v>` and the archive
+is `t3-<v>-linux-x64.tar.gz`, the npm package's stem. The executable is `bdcode` at every layer
+(bd/specs/identity-runtime.md, section 2), and `bdcode service install` writes `bdcode.service`.
+Without cargo, pass `--resource-monitor-dir <a folder laid out like dist/resource-monitor>`;
+without patchelf, set `T3CODE_CLI_SYSTEM_LIBATOMIC=1`. Either makes the archive a proof build.
+Install and prove it as 04_cutover-from-t3-code.md, section 1, says.
+
 ## Update feed
 
 Nightly installs check `releases.atom` (the 10 newest git tags), then the `update-feed` release's `nightly.json` pointer, then the GitHub API as fallback. **Never delete the `update-feed` release.**

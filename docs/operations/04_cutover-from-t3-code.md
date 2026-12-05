@@ -20,29 +20,34 @@ inside, so an agent cannot drive it: run the rehearsal and the cutover from your
 
 ## 1. Build and install the release CLI
 
-Read from the scripts and CI, not run for this page. Do it from a checkout of the release commit
-on a Linux x64 machine with the pinned Node (`engines.node` in the root `package.json`).
+Run from a checkout of the release commit on a Linux x64 machine. Every `vp` the build starts
+must run the Node named by `engines.node` in the root `package.json`, including the one
+`build-exe` starts under `apps/server` (it resolves its own Node there and otherwise picks a newer
+one it has installed); `vp env use` pins it for the shell.
 
 ```sh
 vp i
-vp run --filter t3 build                        # the web client into apps/server/dist/client
+vp env use "$(node -p "require('./package.json').engines.node")"
+vp run --filter t3 build                 # the server bundle, with the web client in apps/server/dist/client
 cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml
 node apps/server/scripts/cli.ts build-exe
 node scripts/build-cli-archive.ts --platform linux --arch x64 --version <v> \
-  --resource-monitor-dir <a folder laid out like apps/server/dist/resource-monitor>
+  --output-dir apps/server/dist/release-cli
 ```
 
-`<v>` is the version `apps/server/package.json` declares: the archive is
-`release-cli/t3-<v>-linux-x64.tar.gz`, and `bdcode service install` later looks for a runtime under
-exactly that name. The tag the plan names, `v1.0.0-release-1`, and `<v>` must agree, so bump the
-version on the release commit before building. The resource monitor is the one input the archive
-builder does not place itself; CI builds it with cargo and the desktop artifact script lays it out.
+`<v>` is the version `apps/server/package.json` declares: the executable prints `bdcode v<v>`, the
+archive is `release-cli/t3-<v>-linux-x64.tar.gz` (the npm package's `t3` stem), and
+`bdcode service install` later looks for a runtime under `~/.bdcode/runtime/versions/<v>/`. The
+tag the plan names, `v1.0.0-release-1`, and `<v>` must agree, so bump the version on the release
+commit before building. The executable inside is `bdcode` at every layer: `dist-exe/bdcode`, the
+archive's member, `versions/<v>/bdcode`, the launcher and the unit's `ExecStart`
+(bd/specs/identity-runtime.md, section 2).
 
-The executable's name is not settled in the fork: `cli.ts build-exe` and CI say
-`apps/server/dist-exe/bdcode`, while `vite.config.ts` (`exe.fileName`) writes `t3` and
-`scripts/build-cli-archive.ts` requires `dist-exe/t3`. After the build, make sure `dist-exe/t3` is
-the file: the archive, the installer, and the service's runtime path all expect the executable named
-`t3`, whatever the `bdcode` launcher that runs it is called.
+The archive builder takes the one input it cannot make itself, the resource monitor, from
+`apps/server/dist/resource-monitor`, which cargo builds; without cargo, pass
+`--resource-monitor-dir <a folder laid out like it>`. It also bundles `libatomic.so.1` with
+`patchelf`; without patchelf, `T3CODE_CLI_SYSTEM_LIBATOMIC=1` leaves the archive to the host's
+`libatomic1`. An archive built with either is a proof build, not a release.
 
 Install it so that the service finds the runtime without downloading. `scripts/install.sh` unpacks
 the archive into `$BDCODE_HOME/runtime/versions/<v>/` with a `.install-complete` marker, the layout
@@ -53,25 +58,37 @@ published on the fork's GitHub release:
 T3CODE_VERSION=<v> sh scripts/install.sh        # downloads from BColsey/bd-code releases
 ```
 
-Until a release is published, do by hand what the installer does, from the built archive:
+Until a release is published, do by hand what the installer does, from the built archive: once
+against a scratch home and bin folder under a temporary folder, to prove the build, then against
+`~/.bdcode` and `~/.local/bin`:
 
 ```sh
-v=<v>; home="$HOME/.bdcode"; versions="$home/runtime/versions"
-mkdir -p "$versions" "$HOME/.local/bin"
+v=<v>; home=<home>; bin=<bin folder>; versions="$home/runtime/versions"
+mkdir -p "$versions" "$bin"
 staging="$(mktemp -d "$versions/.staging-XXXXXX")"
 tar -xzf "release/t3-$v-linux-x64.tar.gz" -C "$staging" --strip-components=1
-"$staging/t3" --version || { echo 'the executable does not run'; exit 1; }
+"$staging/bdcode" --version || { echo 'the executable does not run'; exit 1; }
 printf '%s\n' "$v" > "$staging/.install-complete"
 rm -rf "$versions/$v" && mv "$staging" "$versions/$v"
-printf '#!/bin/sh\nexec '"'"'%s'"'"' "$@"\n' "$versions/$v/t3" > "$HOME/.local/bin/bdcode"
-chmod 755 "$HOME/.local/bin/bdcode"
-bdcode --version
+printf '#!/bin/sh\nexec '"'"'%s'"'"' "$@"\n' "$versions/$v/bdcode" > "$bin/bdcode"
+chmod 755 "$bin/bdcode"
+HOME="$home" BDCODE_HOME="$home" "$bin/bdcode" --version
 ```
+
+With `HOME` and `BDCODE_HOME` pointed at the scratch home, the installed launcher answers
+`--version`, `--help`, `import --help`, `trace --help` and `push --help` (`doctor` needs an
+existing database and says so), and `"$bin/bdcode" serve --host 127.0.0.1 --port <a free port>
+--no-browser` writes its readiness record under `userdata/` within seconds, serves the bundled web
+client at `/`, and stops on SIGTERM. Stop only the PID you started, then delete the scratch folder.
 
 The plan says `~/.local/share/bdcode`. Install under `~/.bdcode` instead: `bdcode service install
 --base-dir ~/.bdcode` looks for the runtime under that home and downloads nothing, while a runtime
 under another folder makes it fetch the archive from GitHub. The CLI and the service share only
 that `runtime/` folder; the data stays in `~/.bdcode/userdata`. No service yet.
+
+`bdcode service install` writes `~/.config/systemd/user/bdcode.service`, with
+`ExecStart=<home>/runtime/versions/<v>/bdcode __service-launcher`, so it sits beside T3 Code's
+`t3code.service` instead of overwriting it.
 
 ## 2. Rehearse (phase 2)
 
@@ -168,7 +185,7 @@ Look for:
   accept an existing cookie. Whether one does is a browser check after the cutover; the rehearsal
   cannot see a cookie.
 - **The unit name**: the last report line names where `bdcode service install` writes its unit
-  (`t3code.service`), to pass to the cutover as `--bd-unit`.
+  (`bdcode.service`), to pass to the cutover as `--bd-unit`.
 - **Inert**: the ledger's self-test counts, the refusals while running, the sentinel and the
   verdict, in that order; see above.
 
@@ -190,16 +207,18 @@ node bd/cutover/cutover.ts \
   --from ~/.t3 --to ~/.bdcode \
   --old-unit t3code.service \
   --dependents hermes-t3-notify.timer,hermes-t3-briefing.timer \
-  --bd-unit t3code.service \
+  --bd-unit bdcode.service \
   --host 10.0.0.218 --port 3773 \
   --with-secrets
 ```
 
-Read what it prints. On this machine both units share the name `t3code.service`, so it keeps the
-old unit file aside (`<to>/cutover/t3code.service.previous`, its drop-ins beside it) before
-`bdcode service install` writes its own; that is also why the old service does not come back on a
-reboot. Under different names it stops and `disable`s the old unit instead, and says so. Any other
-unit that reaches the old service, such as the survey's `gpu-t3-tunnel.service`, belongs in
+Read what it prints. BD Code's unit has its own name, `bdcode.service`, so the cutover stops and
+`disable`s the old `t3code.service` and leaves its file where it is; that is also why the old
+service does not come back on a reboot. Only when `--bd-unit` names the old unit as well, as an
+install that kept T3 Code's unit name would, does it keep the old unit file aside
+(`<to>/cutover/t3code.service.previous`, its drop-ins beside it) before `bdcode service install`
+writes its own; the dry run says which. Any other unit that reaches the old service, such as the
+survey's `gpu-t3-tunnel.service`, belongs in
 `--dependents` too: it is stopped with the timers and started again by the rollback.
 
 Then, from your own SSH shell, the same with `--execute`. The steps:
@@ -243,9 +262,9 @@ again. Without a record, pass `--bd-unit`, `--old-unit` and `--dependents`.
 
 A person does these, in order; nothing here is scripted.
 
-1. Disable and delete `t3code.service` and its drop-ins. On this machine that unit file is BD
-   Code's now, so what is left of the old one is only the kept copy
-   `~/.bdcode/cutover/t3code.service.previous` and its `.d` folder: delete them once no rollback is
+1. Disable and delete `t3code.service` and its drop-ins: the cutover disabled it and left its file
+   in place. `bdcode.service` is BD Code's and stays. If the cutover kept a copy under
+   `~/.bdcode/cutover/t3code.service.previous`, delete it and its `.d` folder once no rollback is
    wanted. `gpu-t3-tunnel.service` and the boot guard go with them.
 2. Remove `~/.local/share/t3code*`, `~/.local/bin/t3` and `~/.local/bin/t3-pair`.
 3. Archive `~/.t3/userdata` off this disk. Deleting it needs your explicit go-ahead at that time.

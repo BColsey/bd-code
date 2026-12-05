@@ -17,12 +17,14 @@ import {
   exists,
   makePreviewInstall,
   makeStubs,
+  BD_UNIT,
   OLD_UNIT,
   OLD_UNIT_FILE,
   output,
   readText,
   runningOldUnits,
   snapshot,
+  stubBdUnit,
   testLayer,
   type Stubs,
 } from "./testKit.ts";
@@ -76,7 +78,7 @@ const args = (
   "--dependents",
   DEPENDENTS.join(","),
   "--bd-unit",
-  units.bdUnit ?? OLD_UNIT,
+  units.bdUnit ?? BD_UNIT,
   "--host",
   "127.0.0.1",
   "--port",
@@ -98,8 +100,10 @@ describe("bdcode cutover", () => {
         const { install, stubs, to, port } = fixture;
         const unitFile = NodePath.join(stubs.unitDir, OLD_UNIT);
         const before = snapshot(install.home);
+        // T3 Code's unit kept its name: the path this machine no longer takes, but one the script still serves.
+        stubBdUnit(stubs, OLD_UNIT);
 
-        yield* run(args(fixture));
+        yield* run(args(fixture, [], { bdUnit: OLD_UNIT }));
         const printed = yield* output;
 
         assert.include(printed, "Dry run: nothing is changed. Add --execute to cut over.");
@@ -152,8 +156,9 @@ describe("bdcode cutover", () => {
           const unitFile = NodePath.join(stubs.unitDir, OLD_UNIT);
           const backup = NodePath.join(to, "cutover", `${OLD_UNIT}.previous`);
           const before = snapshot(install.home);
+          stubBdUnit(stubs, OLD_UNIT);
 
-          yield* run(args(fixture, ["--execute", "--with-secrets"]));
+          yield* run(args(fixture, ["--execute", "--with-secrets"], { bdUnit: OLD_UNIT }));
           const printed = yield* output;
 
           assert.deepStrictEqual(verbs(stubs), [
@@ -225,7 +230,7 @@ describe("bdcode cutover", () => {
             ...stubs.unitState(),
             active: { ...stubs.unitState().active, [DEPENDENTS[0]]: false },
           });
-          yield* run(args(fixture, ["--execute"]));
+          yield* run(args(fixture, ["--execute"], { bdUnit: OLD_UNIT }));
           const again = yield* output;
           assert.include(again, `${OLD_UNIT} and its dependents are already inactive.`);
           assert.include(again, `is already BD Code's unit.`);
@@ -239,7 +244,9 @@ describe("bdcode cutover", () => {
             "is-active",
           ]);
 
-          const both = yield* Effect.exit(run(args(fixture, ["--execute", "--dry-run"])));
+          const both = yield* Effect.exit(
+            run(args(fixture, ["--execute", "--dry-run"], { bdUnit: OLD_UNIT })),
+          );
           assert.include(String(failureOf(both)), "Pass --execute or --dry-run, not both.");
         }).pipe(Effect.provide(testLayer(fixture.stubs, fixture.home))),
       ),
@@ -255,8 +262,9 @@ describe("bdcode cutover", () => {
           const backup = NodePath.join(to, "cutover", `${OLD_UNIT}.previous`);
           const before = snapshot(install.home);
           NodeFS.writeFileSync(NodePath.join(stubs.dir, "import-fail"), "");
+          stubBdUnit(stubs, OLD_UNIT);
 
-          const exit = yield* Effect.exit(run(args(fixture, ["--execute"])));
+          const exit = yield* Effect.exit(run(args(fixture, ["--execute"], { bdUnit: OLD_UNIT })));
           assert.include(String(failureOf(exit)), "exited with code 1");
 
           const calls = stubs.systemctlCalls();
@@ -299,9 +307,10 @@ describe("bdcode cutover", () => {
           const { stubs, to } = fixture;
           const unitFile = NodePath.join(stubs.unitDir, OLD_UNIT);
           NodeFS.writeFileSync(NodePath.join(stubs.dir, "import-fail"), "");
+          stubBdUnit(stubs, OLD_UNIT);
 
           const exit = yield* Effect.exit(
-            run(args(fixture, ["--execute", "--rollback-on-failure"])),
+            run(args(fixture, ["--execute", "--rollback-on-failure"], { bdUnit: OLD_UNIT })),
           );
           assert.isTrue(Exit.isFailure(exit));
 
@@ -330,33 +339,32 @@ describe("bdcode cutover", () => {
       ),
   );
 
-  it.live("units under different names: the old unit is disabled, and nothing is moved", () =>
+  it.live("under its own name: the old unit is disabled, and nothing is moved", () =>
     withFixture((fixture) =>
       Effect.gen(function* () {
         const { stubs, to } = fixture;
-        NodeFS.writeFileSync(NodePath.join(stubs.dir, "bd-unit"), "bdcode.service\n");
         const unitFile = NodePath.join(stubs.unitDir, OLD_UNIT);
 
-        yield* run(args(fixture, [], { bdUnit: "bdcode.service" }));
+        yield* run(args(fixture));
         const dry = yield* output;
         assert.include(dry, "would run: systemctl --user disable t3code.service");
         assert.notInclude(dry, "would run: cp -a");
         assert.notInclude(dry, "would run: rm -rf");
         assert.strictEqual(readText(unitFile), OLD_UNIT_FILE);
 
-        yield* run(args(fixture, ["--execute"], { bdUnit: "bdcode.service" }));
+        yield* run(args(fixture, ["--execute"]));
         const calls = stubs.systemctlCalls().map((call) => call.join(" "));
         assert.include(calls, "--user disable t3code.service");
         assert.strictEqual(readText(unitFile), OLD_UNIT_FILE);
         const state = JSON.parse(readText(NodePath.join(to, "cutover", "state.json")));
         assert.deepStrictEqual(
           { disabled: state.oldUnitDisabled, previous: state.previousUnitFile, unit: state.bdUnit },
-          { disabled: true, previous: undefined, unit: "bdcode.service" },
+          { disabled: true, previous: undefined, unit: BD_UNIT },
         );
         assert.deepStrictEqual(
           {
             old: stubs.unitState().active[OLD_UNIT],
-            bd: stubs.unitState().active["bdcode.service"],
+            bd: stubs.unitState().active[BD_UNIT],
           },
           { old: false, bd: true },
         );

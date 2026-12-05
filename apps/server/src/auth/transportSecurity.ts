@@ -22,7 +22,10 @@ const TUNNEL_HEADERS = ["cf-connecting-ip", "cf-ray"] as const;
 const isTailscaleAddress = (address: string): boolean =>
   isSharedAddressSpaceHost(address) || isTailnetHost(address);
 
-type TransportRequest = Pick<HttpServerRequest.HttpServerRequest, "remoteAddress" | "headers">;
+type TransportRequest = Pick<
+  HttpServerRequest.HttpServerRequest,
+  "remoteAddress" | "headers" | "source"
+>;
 
 /**
  * Classifies the request by transport origin. Forwarded headers count only
@@ -34,6 +37,7 @@ export const classifyRequestTransport = (request: TransportRequest): RequestTran
   const view = peerView({
     remoteAddress: Option.getOrUndefined(request.remoteAddress),
     headers: request.headers,
+    source: request.source,
   });
   if (view.trusted) {
     for (const header of TUNNEL_HEADERS) {

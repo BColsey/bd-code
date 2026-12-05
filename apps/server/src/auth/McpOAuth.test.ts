@@ -27,6 +27,7 @@ import * as Schema from "effect/Schema";
 import * as CloudLink from "../cloud/CloudLink.ts";
 import * as ServerConfig from "../config.ts";
 import { makeDpopKey } from "./dpop.testkit.ts";
+import { inProcessWebHandler } from "./serverRequest.testkit.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerHttp from "../http.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -135,7 +136,9 @@ const withRoutes = <A, E>(
       hostedAppUrl,
     );
     return yield* Effect.acquireUseRelease(
-      Effect.sync(() => HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
+      Effect.sync(() =>
+        inProcessWebHandler(HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
+      ),
       (web) =>
         Effect.gen(function* () {
           const handler: Handler = (request) => Effect.promise(() => web.handler(request, context));

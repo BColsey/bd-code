@@ -407,6 +407,8 @@ export const McpToolUseCase = Schema.Struct({
     /** delegate_task `role` for a delegated child. T3 builds the child's first message from it. */
     delegateRole: Schema.optional(OrchestratorMcpTaskRole),
     context: Schema.optional(Schema.String),
+    /** Repository-relative file whose current text is the context, as the skill or instructions a thread really gets. */
+    contextFile: Schema.optional(Schema.String),
     priorTurns: Schema.optional(
       Schema.Array(
         Schema.Struct({
@@ -3909,6 +3911,34 @@ const decodeBaselineRow = Schema.decodeUnknownEffect(
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const string = { type: "string" } as const;
 
+/** A case's files, read as they are now: a prior tool result, and the context a thread is given. */
+export const resolveCaseFiles = Effect.fn("resolveCaseFiles")(function* (testCase: McpToolUseCase) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const read = (file: string) =>
+    fs.readFileString(path.resolve(import.meta.dirname, "../..", file));
+  const priorTurns = yield* Effect.forEach(testCase.setup.priorTurns ?? [], (turn) =>
+    Effect.gen(function* () {
+      const toolCalls = yield* Effect.forEach(turn.toolCalls ?? [], (call) =>
+        call.resultFile === undefined
+          ? Effect.succeed(call)
+          : Effect.map(read(call.resultFile), (result) => ({ ...call, result })),
+      );
+      return { ...turn, toolCalls };
+    }),
+  );
+  const contextFile = testCase.setup.contextFile;
+  const context =
+    contextFile === undefined
+      ? testCase.setup.context
+      : [yield* read(contextFile), testCase.setup.context ?? ""]
+          .filter((text) => text !== "")
+          .join("\n\n");
+  return {
+    ...testCase,
+    setup: { ...testCase.setup, priorTurns, ...(context === undefined ? {} : { context }) },
+  };
+});
 const main = Effect.gen(function* () {
   const { values } = NodeUtil.parseArgs({
     options: {
@@ -4032,28 +4062,11 @@ const main = Effect.gen(function* () {
   if (armCases.length === 0)
     return yield* Effect.die(new Error("No selected case can run with --arm raw."));
   const selected = yield* Effect.forEach(armCases, (testCase) =>
-    Effect.gen(function* () {
-      const priorTurns = yield* Effect.forEach(testCase.setup.priorTurns ?? [], (turn) =>
-        Effect.gen(function* () {
-          const toolCalls = yield* Effect.forEach(turn.toolCalls ?? [], (call) =>
-            call.resultFile === undefined
-              ? Effect.succeed(call)
-              : fs
-                  .readFileString(path.resolve(import.meta.dirname, "../..", call.resultFile))
-                  .pipe(Effect.map((result) => ({ ...call, result }))),
-          );
-          return { ...turn, toolCalls };
-        }),
-      );
-      return {
-        ...testCase,
-        expect: flags.arm === "raw" ? (testCase.expectRaw ?? testCase.expect) : testCase.expect,
-        setup: {
-          ...testCase.setup,
-          priorTurns,
-        },
-      };
-    }),
+    Effect.map(resolveCaseFiles(testCase), (resolved) =>
+      flags.arm === "raw"
+        ? { ...resolved, expect: resolved.expectRaw ?? resolved.expect }
+        : resolved,
+    ),
   );
   // Trimmed captures without user data ship beside the cases. `--template` also takes a raw
   // CLIProxyAPI capture.

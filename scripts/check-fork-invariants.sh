@@ -15,6 +15,9 @@ required=(
   apps/server/src/cli/import.ts
   bd/specs/trace.md
   bd/trace/records.ts
+  bd/hermes/skills/bd-coordinator/SKILL.md
+  bd/hermes/skillSnapshot.json
+  bd/hermes/setup/main.ts
   bd/cutover/common.ts
   bd/cutover/rehearse.ts
   bd/cutover/cutover.ts
@@ -43,6 +46,13 @@ fi
 # brings its own art back, or a hand edit, leaves a file the generator would not write; it names them.
 if ! node bd/brand/generate.mjs --check; then
   echo "Brand assets differ from bd/brand. Run: node bd/brand/generate.mjs"; bad=1
+fi
+
+# The server compares a coordinator's installed skill with the copy bundled into its build
+# (bd/specs/hermes-coordinator.md). That copy is generated from the reviewed file; a hand edit to
+# either leaves them out of step.
+if ! node bd/hermes/snapshot.ts --check > /dev/null 2>&1; then
+  echo "Skill snapshot out of date with bd/hermes/skills/bd-coordinator/SKILL.md. Run: node bd/hermes/snapshot.ts"; bad=1
 fi
 
 # Upstream's name is allowed in factual comments and attribution, never in copy a user reads.
@@ -95,6 +105,49 @@ fi
 # BD Code installs beside the two apps it descends from, so it cannot share their identity.
 if git grep -qF 'com.t3tools.t3code' -- scripts/build-desktop-artifact.ts apps/desktop/package.json; then
   echo "The desktop app id is still upstream's"; bad=1
+fi
+
+# The executable is bdcode wherever it is a file, and so is the service's unit (bd/specs/identity-runtime.md,
+# section 2): the build output, the archive's member, <home>/runtime/versions/<version>/, every launcher
+# and pattern that runs it, and what `service install` writes on each manager. Upstream's names split
+# the fork once (dist-exe/t3 beside dist-exe/bdcode), so each position is named here by the shape it
+# takes in upstream's code; the package name `t3` and the launcher file bin/t3.mjs stay and are not matched.
+executable_files=(
+  apps/server/vite.config.ts apps/server/scripts/cli.ts scripts/build-cli-archive.ts
+  scripts/smoke-cli-archive.ts scripts/install.sh scripts/install.ps1 scripts/npm-launcher/t3.mjs
+  apps/server/src/cloud/pinnedRuntime.ts apps/server/src/cloud/serviceLauncherClient.ts
+  apps/server/src/serviceLauncher.ts apps/server/src/cli/invocation.ts apps/server/src/cli/update.ts
+  packages/ssh/src/tunnel.ts packages/ssh/src/launcherTestHarness.ts
+  apps/desktop/src/wsl/DesktopWslEnvironment.ts apps/desktop/src/backend/DesktopBackendConfiguration.ts
+  scripts/build-desktop-artifact.ts .github/workflows/ci.yml
+)
+upstream_executable=(
+  'dist-exe/t3([^-/[:alnum:]_]|$)'
+  '[?]"t3\.exe"[[:space:]]*:[[:space:]]*"t3"'
+  ',[[:space:]]*"t3(\.exe)?"\)'
+  '/t3"'
+  'versions/[^/]*/t3([-./[:alnum:]_]|$)'
+  '\*/t3\)'
+  'fileName:[[:space:]]*"t3"'
+  '[\\/]t3\)(\?|=|\.)'
+  '[\\/]t3<\/string>'
+)
+for pattern in "${upstream_executable[@]}"; do
+  # The npm package's own directory keeps its name; it is the one `/t3"` that is not the executable.
+  hits=$(git grep -nE "$pattern" -- "${executable_files[@]}" | grep -v 'node_modules/t3"' || true)
+  if [ -n "$hits" ]; then
+    echo "Upstream's executable name is back where the build, an installer or the service names the file; it is bdcode:"
+    echo "$hits"; bad=1
+  fi
+done
+upstream_unit='BOOT_SERVICE_NAME = "t3code"|t3code\.service|com\.t3tools\.t3code\.service|"t3code",[[:space:]]*BOOT_SERVICE|`t3code-\$\{domain\}'
+service_files=(
+  apps/server/src/cloud/bootService.ts apps/server/src/serviceLauncher.ts apps/server/src/cli/update.ts
+  apps/desktop/src/app/DesktopUninstall.ts
+)
+if git grep -nE "$upstream_unit" -- "${service_files[@]}" >/dev/null; then
+  echo "Upstream's service name is back; the unit is bdcode.service and the label follows the app id:"
+  git grep -nE "$upstream_unit" -- "${service_files[@]}"; bad=1
 fi
 
 # The repository is public and CI runs on BD Code's own machines (bd/adr/0007). A workflow that

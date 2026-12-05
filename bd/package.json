@@ -55,6 +55,7 @@
     "remark-parse": "catalog:",
     "remark-rehype": "catalog:",
     "sharp": "0.35.5",
+    "undici": "catalog:",
     "unified": "catalog:",
     "yaml": "catalog:"
   },

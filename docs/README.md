@@ -28,6 +28,7 @@
 - [Outside agents (MCP)](./user/outside-agents.md)
 - [Plugins](./user/plugins.md)
 - [Worker board](./user/board.md)
+- [Hermes as the coordinator](./user/hermes-coordinator.md)
 - [Running in the background](./user/background-service.md)
 - [Updating BD Code](./user/updating.md)
 - [Triage an issue](./user/triage.md)
