@@ -13,6 +13,8 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as CommandLine from "effect/process/CommandLine";
 
+import * as InertMode from "../bd/inert/InertMode.ts";
+
 // libuv's _PATH_DEFPATH, searched when the child environment has no PATH.
 const DEFAULT_PATH = "/usr/bin:/bin";
 
@@ -130,6 +132,8 @@ const findExecutable = Effect.fnUntraced(function* (
 
 const make = Effect.gen(function* () {
   const native = yield* ChildProcessSpawner.ChildProcessSpawner;
+  // BD Code: the inert mode probes nothing and wraps nothing; the spawner it is given refuses (bd/inert/InertMode.ts).
+  if ((yield* InertMode.InertMode).enabled) return native;
   if ((yield* HostProcess.Platform) !== "linux") return native;
   if (!(yield* Effect.promise(supportsEnvChdir))) return native;
   const path = yield* Path.Path;

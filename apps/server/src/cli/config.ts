@@ -16,6 +16,7 @@ import { Argument, Flag } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 
 import { readBootstrapEnvelope } from "../bootstrap.ts";
+import * as InertMode from "../bd/inert/InertMode.ts";
 import { resolveServiceLauncherMode } from "../cloud/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
 import { expandHomePath, resolveBaseDir } from "../os-jank.ts";
@@ -110,6 +111,13 @@ const tlsCaFlag = Flag.String("tls-ca").pipe(
   ),
   Flag.optional,
 );
+// BD Code: the inert server mode (bd/inert/InertMode.ts). A home the rehearsal marked is inert without the flag.
+const inertFlag = Flag.Boolean("inert").pipe(
+  Flag.withDescription(
+    "Start in the inert server mode: migrate and serve reads only. Recovers and starts no work, starts no process, leaves loopback for nothing, writes nothing outside the home, and refuses requests that start work (equivalent to BDCODE_INERT).",
+  ),
+  Flag.optional,
+);
 
 const EnvServerConfig = Config.all({
   logLevel: Config.LogLevel("T3CODE_LOG_LEVEL").pipe(Config.withDefault("Info")),
@@ -166,6 +174,8 @@ const EnvServerConfig = Config.all({
     Config.map(Option.getOrUndefined),
   ),
   tlsCaPath: Config.String("T3CODE_TLS_CA").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  // BD Code: the inert server mode; see inertFlag.
+  inert: Config.Boolean(InertMode.INERT_ENV).pipe(Config.option, Config.map(Option.getOrUndefined)),
 });
 
 const DevAuthTokenConfig = Config.Redacted("T3CODE_DEV_AUTH_TOKEN").pipe(
@@ -206,6 +216,7 @@ export interface CliServerFlags {
   readonly tlsCertPath: Option.Option<string>;
   readonly tlsKeyPath: Option.Option<string>;
   readonly tlsCaPath: Option.Option<string>;
+  readonly inert: Option.Option<boolean>;
 }
 
 export interface CliAuthLocationFlags {
@@ -245,18 +256,37 @@ export const sharedServerCommandFlags = {
   tlsCertPath: tlsCertFlag,
   tlsKeyPath: tlsKeyFlag,
   tlsCaPath: tlsCaFlag,
+  inert: inertFlag,
 } as const;
 
 const resolveOptionPrecedence = <Value>(
   ...values: ReadonlyArray<Option.Option<Value>>
 ): Option.Option<Value> => Option.firstSomeOf(values);
 
+/** The inert mode's source: the flag, else the environment, else the marker the rehearsal left in this home. */
+const resolveInertSource = (
+  normalizedFlags: CliServerFlags,
+  env: { readonly inert: boolean | undefined },
+  marker: boolean,
+): InertMode.InertModeSource | undefined =>
+  Option.isSome(normalizedFlags.inert)
+    ? "flag"
+    : env.inert === true
+      ? "environment"
+      : marker
+        ? "marker"
+        : undefined;
+
 export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(function* (
-  flags: Omit<CliServerFlags, "mtlsEnabled" | "tlsCertPath" | "tlsKeyPath" | "tlsCaPath"> & {
+  flags: Omit<
+    CliServerFlags,
+    "mtlsEnabled" | "tlsCertPath" | "tlsKeyPath" | "tlsCaPath" | "inert"
+  > & {
     readonly mtlsEnabled?: Option.Option<boolean> | undefined;
     readonly tlsCertPath?: Option.Option<string> | undefined;
     readonly tlsKeyPath?: Option.Option<string> | undefined;
     readonly tlsCaPath?: Option.Option<string> | undefined;
+    readonly inert?: Option.Option<boolean> | undefined;
   },
   cliLogLevel: Option.Option<LogLevel.LogLevel>,
   options?: {
@@ -292,6 +322,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     tlsCertPath: flags.tlsCertPath ?? Option.none(),
     tlsKeyPath: flags.tlsKeyPath ?? Option.none(),
     tlsCaPath: flags.tlsCaPath ?? Option.none(),
+    inert: flags.inert ?? Option.none(),
   } satisfies CliServerFlags;
   const bootstrapFd = Option.getOrUndefined(normalizedFlags.bootstrapFd) ?? env.bootstrapFd;
   const bootstrapEnvelope =
@@ -330,6 +361,12 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   const derivedPaths = yield* ServerConfig.deriveServerPaths(baseDir, devUrl, {
     baseDirIsExplicit: Option.isSome(explicitBaseDir),
   });
+  // BD Code: the inert mode, from the flag, the environment, or the marker the rehearsal left in this home.
+  const inert = resolveInertSource(
+    normalizedFlags,
+    env,
+    InertMode.markerPresent(derivedPaths.stateDir),
+  );
   // An interactive CLI must not start over a discovered server. Lifetime locking
   // and supervisor handoff are separate; this preflight cannot arbitrate two starts.
   if (options?.rejectRunningServer && mode === "web") {
@@ -360,7 +397,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   const isHeadlessStartup = startupPresentation === "headless";
   const noBrowser = Option.getOrElse(
     resolveOptionPrecedence(
-      isHeadlessStartup ? Option.some(true) : Option.none(),
+      isHeadlessStartup || inert !== undefined ? Option.some(true) : Option.none(),
       normalizedFlags.noBrowser,
       Option.fromUndefinedOr(env.noBrowser),
       Option.fromUndefinedOr(bootstrap?.noBrowser),
@@ -380,7 +417,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   const autoBootstrapProjectFromCwd = Option.getOrElse(
     resolveOptionPrecedence(
       Option.fromUndefinedOr(options?.forceAutoBootstrapProjectFromCwd),
-      isHeadlessStartup ? Option.some(false) : Option.none(),
+      isHeadlessStartup || inert !== undefined ? Option.some(false) : Option.none(),
       normalizedFlags.autoBootstrapProjectFromCwd,
       Option.fromUndefinedOr(env.autoBootstrapProjectFromCwd),
     ),
@@ -499,6 +536,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     ...(tlsCertPath === undefined ? {} : { tlsCertPath }),
     ...(tlsKeyPath === undefined ? {} : { tlsKeyPath }),
     ...(tlsCaPath === undefined ? {} : { tlsCaPath }),
+    ...(inert === undefined ? {} : { inert }),
   };
 
   return config;
@@ -528,6 +566,7 @@ export const resolveCliAuthConfig = (
       tlsCertPath: Option.none(),
       tlsKeyPath: Option.none(),
       tlsCaPath: Option.none(),
+      inert: Option.none(),
     },
     cliLogLevel,
   );

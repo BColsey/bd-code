@@ -33,6 +33,7 @@ import * as InferenceImageVerdicts from "./InferenceImageVerdicts.ts";
 import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
 import * as Settings from "../serverSettings.ts";
+import * as InertMode from "../bd/inert/InertMode.ts";
 
 export class InferenceServerRegistry extends Context.Service<
   InferenceServerRegistry,
@@ -689,35 +690,39 @@ export const make = Effect.gen(function* () {
     ),
   );
 
-  yield* settingsService.streamChanges.pipe(
-    Stream.map((settings) => settings.inferenceServers),
-    Stream.changes,
-    Stream.runForEach(() => refresh()),
-    Effect.forkScoped,
-  );
+  // BD Code: the inert mode probes no server, at start or on a timer (bd/inert/InertMode.ts).
+  if (!(yield* InertMode.InertMode).enabled) {
+    yield* settingsService.streamChanges.pipe(
+      Stream.map((settings) => settings.inferenceServers),
+      Stream.changes,
+      Stream.runForEach(() => refresh()),
+      Effect.forkScoped,
+    );
 
-  const interval = settingsService.getSettings.pipe(
-    Effect.map(
-      (settings) => resolveServerBackgroundActivitySettings(settings).providerHealthRefreshInterval,
-    ),
-    Effect.orElseSucceed(() => DEFAULT_PROVIDER_HEALTH_REFRESH_INTERVAL),
-  );
-  yield* Effect.forever(
-    interval.pipe(
-      Effect.flatMap((wait) => Effect.sleep(Duration.isPositive(wait) ? wait : "60 seconds")),
-      Effect.andThen(interval),
-      Effect.flatMap((current) =>
-        Duration.isPositive(current)
-          ? backgroundPolicy.shouldRunScopeWork({ type: "provider-status" })
-          : Effect.succeed(false),
+    const interval = settingsService.getSettings.pipe(
+      Effect.map(
+        (settings) =>
+          resolveServerBackgroundActivitySettings(settings).providerHealthRefreshInterval,
       ),
-      Effect.flatMap((shouldRun) => (shouldRun ? refresh() : Effect.void)),
-      Effect.ignoreCause({ log: true }),
-    ),
-  ).pipe(Effect.forkScoped);
+      Effect.orElseSucceed(() => DEFAULT_PROVIDER_HEALTH_REFRESH_INTERVAL),
+    );
+    yield* Effect.forever(
+      interval.pipe(
+        Effect.flatMap((wait) => Effect.sleep(Duration.isPositive(wait) ? wait : "60 seconds")),
+        Effect.andThen(interval),
+        Effect.flatMap((current) =>
+          Duration.isPositive(current)
+            ? backgroundPolicy.shouldRunScopeWork({ type: "provider-status" })
+            : Effect.succeed(false),
+        ),
+        Effect.flatMap((shouldRun) => (shouldRun ? refresh() : Effect.void)),
+        Effect.ignoreCause({ log: true }),
+      ),
+    ).pipe(Effect.forkScoped);
 
-  // Startup never waits on a server that may be asleep or gone.
-  yield* refresh().pipe(Effect.forkScoped);
+    // Startup never waits on a server that may be asleep or gone.
+    yield* refresh().pipe(Effect.forkScoped);
+  }
 
   return InferenceServerRegistry.of({
     current: Ref.get(stateRef),

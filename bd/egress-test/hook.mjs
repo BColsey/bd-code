@@ -113,17 +113,24 @@ export const parseAllowed = (value) =>
   );
 
 const now = () => new Date().toISOString();
+const INSTALLED = Symbol.for("bdcode.egress.hook");
 
 /**
  * Wraps `net.Socket.prototype.connect`, `dns.lookup` and `dns.promises.lookup`. Nothing off
  * loopback leaves the machine: an allow-listed host is a permitted attempt, recorded and then
  * blocked like any other, so the test is hermetic and the allow-list only decides what is a
  * failure. A refused lookup is answered here instead of asking a resolver.
+ *
+ * The inert mode (apps/server/src/bd/inert) installs the same wrap with no log file, a callback
+ * for every record, and Unix sockets refused unless a pipe is inside the server's home.
  */
-export const install = ({ log, allowed }) => {
+export const install = ({ log, allowed, onRefusal, allowPipe = () => true }) => {
   const about = { pid: process.pid, ppid: process.ppid, entry: process.argv[1] ?? "" };
-  const write = (record) =>
-    NodeFS.appendFileSync(log, `${JSON.stringify({ time: now(), ...about, ...record })}\n`);
+  const write = (record) => {
+    if (log !== undefined)
+      NodeFS.appendFileSync(log, `${JSON.stringify({ time: now(), ...about, ...record })}\n`);
+    if (onRefusal !== undefined) onRefusal({ time: now(), ...about, ...record });
+  };
   // The analyzer prints the frames outside Node's own modules, so keep enough of the stack.
   Error.stackTraceLimit = Math.max(Error.stackTraceLimit, 50);
   const stack = () =>
@@ -138,21 +145,26 @@ export const install = ({ log, allowed }) => {
   const connect = NodeNet.Socket.prototype.connect;
   NodeNet.Socket.prototype.connect = function (...args) {
     const verdict = decide(args, allowed);
-    if (verdict.kind === "refused" || verdict.kind === "allowed") {
+    const pipeRefused = verdict.kind === "pipe" && !allowPipe(String(destination(args).path));
+    if (verdict.kind === "refused" || verdict.kind === "allowed" || pipeRefused) {
       write({
         kind: "connect",
-        host: verdict.host,
-        port: verdict.port,
+        host: pipeRefused ? String(destination(args).path) : verdict.host,
+        port: pipeRefused ? null : verdict.port,
         refused: true,
         permitted: verdict.kind === "allowed",
         stack: stack(),
       });
-      const error = new Error(`Egress refused: ${verdict.host}:${verdict.port}`);
+      const error = new Error(
+        pipeRefused
+          ? `Egress refused pipe: ${destination(args).path}`
+          : `Egress refused: ${verdict.host}:${verdict.port}`,
+      );
       Object.assign(error, {
         code: "ECONNREFUSED",
         syscall: "connect",
-        address: verdict.host,
-        port: verdict.port,
+        address: pipeRefused ? undefined : verdict.host,
+        port: pipeRefused ? undefined : verdict.port,
       });
       process.nextTick(() => this.destroy(error));
       return this;
@@ -205,7 +217,11 @@ export const install = ({ log, allowed }) => {
     }
     return promisedLookup(hostname, options);
   };
+  NodeNet.Socket.prototype.connect[INSTALLED] = true;
 };
+
+/** Whether {@link install} already wrapped this process. */
+export const isInstalled = () => NodeNet.Socket.prototype.connect[INSTALLED] === true;
 
 if (process.env[LOG_VARIABLE] !== undefined && process.env[LOG_VARIABLE] !== "") {
   install({

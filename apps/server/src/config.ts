@@ -9,6 +9,7 @@ import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import { sweepStalePendingAttachments } from "./attachmentStore.ts";
+import type * as InertMode from "./bd/inert/InertMode.ts";
 import { markNoCopyOnWrite } from "./noCopyOnWrite.ts";
 
 export const DEFAULT_PORT = 3773;
@@ -85,6 +86,8 @@ export class ServerConfig extends Context.Service<
     readonly tlsCertPath?: string | undefined;
     readonly tlsKeyPath?: string | undefined;
     readonly tlsCaPath?: string | undefined;
+    /** BD Code: the inert server mode (bd/inert/InertMode.ts), with what enabled it; undefined when off. */
+    readonly inert?: InertMode.InertModeSource | undefined;
   }
 >()("t3/config/ServerConfig") {
   static readonly layerTest = (

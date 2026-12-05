@@ -29,6 +29,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
 import * as ServerConfig from "./config.ts";
+import * as InertMode from "./bd/inert/InertMode.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
 import { flushCompileCache } from "./compileCache.ts";
 import * as Keybindings from "./keybindings.ts";
@@ -511,40 +512,51 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         },
       });
     }
-    const { recovery, bootstrap: bootstrapTargets } = yield* runOrderedV2StartupPhases({
-      importLegacyShells: runStartupPhase(
-        "orchestration-v2.legacy-v1.import-shells",
-        legacyV1ThreadImporter.reconcileShells.pipe(
-          Effect.tap((summary) =>
-            summary.importedThreadCount === 0
-              ? Effect.void
-              : Effect.logInfo("Imported legacy v1 thread shells", summary),
-          ),
-        ),
-      ),
-      recover: runStartupPhase("orchestration-v2.recovery", providerRuntimeRecovery.recover),
-      recoverDelegatedTasks: runStartupPhase(
-        "orchestration-v2.delegated-tasks.recover",
-        orchestrator.recoverDelegatedTasks,
-      ),
-      startEffectWorker: runStartupPhase(
-        "orchestration-v2.effect-worker.start",
-        startEffectWorkerWithRelay({
-          runWorker: EffectWorker.runDaemon,
-          startRelay: agentAwarenessRelay.start(),
-          workerFiberRef: effectWorkerFiber,
-        }),
-      ),
-      autoBootstrap: (serverConfig.autoBootstrapProjectFromCwd
-        ? runStartupPhase(
-            "welcome.autobootstrap",
-            resolveAutoBootstrapWelcomeTargets.pipe(
-              Effect.provideService(SecureRandom.SecureRandom, random),
+    const inert = yield* InertMode.InertMode;
+    // BD Code: the inert mode starts none of these (bd/specs/rehearsal-isolation.md).
+    const { recovery, bootstrap: bootstrapTargets } = inert.enabled
+      ? yield* Effect.logWarning(
+          "Inert mode: the legacy import, runtime recovery, delegated-task recovery, the effect worker and the agent awareness relay are not started.",
+        ).pipe(
+          Effect.as({
+            recovery: { skipped: "inert" },
+            bootstrap: {} as AutoBootstrapWelcomeTargets,
+          }),
+        )
+      : yield* runOrderedV2StartupPhases({
+          importLegacyShells: runStartupPhase(
+            "orchestration-v2.legacy-v1.import-shells",
+            legacyV1ThreadImporter.reconcileShells.pipe(
+              Effect.tap((summary) =>
+                summary.importedThreadCount === 0
+                  ? Effect.void
+                  : Effect.logInfo("Imported legacy v1 thread shells", summary),
+              ),
             ),
-          )
-        : Effect.succeed({})
-      ).pipe(Effect.map((targets): AutoBootstrapWelcomeTargets => targets)),
-    });
+          ),
+          recover: runStartupPhase("orchestration-v2.recovery", providerRuntimeRecovery.recover),
+          recoverDelegatedTasks: runStartupPhase(
+            "orchestration-v2.delegated-tasks.recover",
+            orchestrator.recoverDelegatedTasks,
+          ),
+          startEffectWorker: runStartupPhase(
+            "orchestration-v2.effect-worker.start",
+            startEffectWorkerWithRelay({
+              runWorker: EffectWorker.runDaemon,
+              startRelay: agentAwarenessRelay.start(),
+              workerFiberRef: effectWorkerFiber,
+            }),
+          ),
+          autoBootstrap: (serverConfig.autoBootstrapProjectFromCwd
+            ? runStartupPhase(
+                "welcome.autobootstrap",
+                resolveAutoBootstrapWelcomeTargets.pipe(
+                  Effect.provideService(SecureRandom.SecureRandom, random),
+                ),
+              )
+            : Effect.succeed({})
+          ).pipe(Effect.map((targets): AutoBootstrapWelcomeTargets => targets)),
+        });
     yield* Effect.logInfo("V2 orchestration recovery completed", recovery);
     // Runs after activation: the status check fetches every enabled project's
     // remote, and awaiting it here held command readiness for that long.
@@ -610,7 +622,9 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
     yield* runStartupPhase("http.wait", Deferred.await(httpListening));
     yield* runStartupPhase("auxiliary-roots.parked", options?.awaitAuxiliaryParked ?? Effect.void);
 
-    const updateOutcome = yield* launcher.prepareTrial({ baseDir: serverConfig.baseDir });
+    const updateOutcome = inert.enabled
+      ? undefined
+      : yield* launcher.prepareTrial({ baseDir: serverConfig.baseDir });
 
     yield* Effect.logDebug("startup phase: publishing welcome event", {
       environmentId: environment.environmentId,
@@ -628,6 +642,8 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
           environment,
           ...welcomeBase,
           ...bootstrapTargets,
+          // BD Code: the notice a client shows over an inert server.
+          ...(inert.enabled ? { inert: InertMode.INERT_BANNER } : {}),
         },
       }),
     );

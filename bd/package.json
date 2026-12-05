@@ -8,6 +8,7 @@
     "./cutover/cutover": "./cutover/cutover.ts",
     "./cutover/rehearse": "./cutover/rehearse.ts",
     "./cutover/rollback": "./cutover/rollback.ts",
+    "./egress-test/hook": "./egress-test/hook.mjs",
     "./rebrand/identity": "./rebrand/identity.ts",
     "./push/alertPolicy": "./push/alertPolicy.ts",
     "./push/apns": "./push/apns.ts",

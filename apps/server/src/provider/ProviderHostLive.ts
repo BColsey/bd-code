@@ -14,6 +14,7 @@ import * as PortScanner from "../preview/PortScanner.ts";
 import * as ServerLifecycleEvents from "../serverLifecycleEvents.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as DocumentText from "./DocumentText.ts";
+import * as InertMode from "../bd/inert/InertMode.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 import * as ProviderCredentialStore from "./ProviderCredentialStore.ts";
 
@@ -38,6 +39,8 @@ export const layer = Layer.effect(
       onNone: () => Effect.succeed(ModelManifest.BUNDLED_MODEL_MANIFEST),
       onSome: (service) => service.current,
     });
+    // BD Code: in the inert mode no provider CLI is ever probed; the probes wait for a ready that never comes.
+    const inert = yield* InertMode.InertMode;
     return ProviderHost.ProviderHost.of({
       compatibility: Effect.fn("ProviderHost.compatibility")(function* (driver, version) {
         return ModelManifest.providerCompatibility(yield* currentManifest, driver, version);
@@ -58,7 +61,9 @@ export const layer = Layer.effect(
       shouldRunBackgroundWork: backgroundPolicy.shouldRunScopeWork,
       ...Option.match(lifecycleEvents, {
         onNone: () => ({}),
-        onSome: (events) => ({ awaitServerReady: events.awaitReady }),
+        onSome: (events) => ({
+          awaitServerReady: inert.enabled ? Effect.never : events.awaitReady,
+        }),
       }),
       ...Option.match(portDiscovery, {
         onNone: () => ({}),

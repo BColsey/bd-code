@@ -252,6 +252,7 @@ import * as ServerE2eeIdentity from "./auth/ServerE2eeIdentity.ts";
 import { classifyRequestTransport, transportAllowedByPolicy } from "./auth/transportSecurity.ts";
 import { requiredScopeForDeviceList, rpcAuthorizationError } from "./auth/RpcAuthorization.ts";
 import * as RpcAuthorization from "./auth/RpcAuthorization.ts";
+import * as InertMode from "./bd/inert/InertMode.ts";
 import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as ProcessResourceMonitor from "./diagnostics/ProcessResourceMonitor.ts";
 import * as ResourceMonitor from "./resourceMonitor/ResourceMonitor.ts";
@@ -3780,7 +3781,7 @@ export const layer = Layer.unwrap(
           const { protocol, httpEffect } = yield* RpcServer.makeProtocolWithHttpEffectWebsocket;
           yield* RpcServer.make(ServerWsRpcGroup, WS_RPC_SERVER_OPTIONS).pipe(
             Effect.provideService(RpcServer.Protocol, withOutputWindow(protocol)),
-            Effect.provide(RpcAuthorization.layer(session.scopes)),
+            Effect.provide(InertMode.rpcScopeAuthorization(RpcAuthorization.layer(session.scopes))),
             Effect.forkScoped,
           );
           return httpEffect;
