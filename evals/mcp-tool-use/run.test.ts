@@ -34,6 +34,7 @@ import {
   type SampleRun,
   shellOutput,
   namedPathsLine,
+  resolveCaseFiles,
   shellRequest,
   shellResponsesRequest,
   summarize,
@@ -5379,3 +5380,41 @@ it.each([
     [],
   );
 });
+
+const filesCase = Schema.decodeUnknownSync(McpToolUseCase)({
+  id: "files",
+  area: "orchestration",
+  kind: "guard",
+  pattern: "reads files",
+  experience: "A case names files instead of copying text into itself.",
+  setup: {
+    role: "top",
+    contextFile: "bd/hermes/skills/bd-coordinator/SKILL.md",
+    priorTurns: [
+      {
+        role: "assistant",
+        toolCalls: [
+          {
+            tool: "t3_thread_read",
+            input: {},
+            result: "old",
+            resultFile: "bd/hermes/skillSnapshot.json",
+          },
+        ],
+      },
+    ],
+  },
+  prompt: "go",
+  expect: { maxSteps: 3 },
+});
+
+it.effect("resolveCaseFiles reads a case's context and prior tool results as they are now", () =>
+  Effect.gen(function* () {
+    const resolved = yield* resolveCaseFiles(filesCase);
+    // The skill is the context a coordinator thread is given, read from the checkout, never a copy.
+    assert.include(resolved.setup.context ?? "", "# BD Code coordinator");
+    assert.strictEqual(resolved.setup.contextFile, "bd/hermes/skills/bd-coordinator/SKILL.md");
+    const calls = resolved.setup.priorTurns?.[0]?.toolCalls ?? [];
+    assert.include(calls[0]?.result, '"skill": "bd-coordinator"');
+  }).pipe(Effect.provide(NodeServices.layer)),
+);

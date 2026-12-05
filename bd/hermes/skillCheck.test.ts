@@ -4,7 +4,10 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { checkSkill, compareSkill } from "./skillCheck.ts";
+import { COORDINATOR_SKILL, checkSkill, compareSkill, reviewedSkillText } from "./skillCheck.ts";
+import { renderSnapshot } from "./snapshot.ts";
+
+const here = Effect.succeed(import.meta.dirname);
 
 describe("compareSkill", () => {
   it("ignores line endings and trailing space, and reports any other change", () => {
@@ -16,16 +19,29 @@ describe("compareSkill", () => {
 });
 
 it.layer(NodeServices.layer)("checkSkill", (it) => {
+  it.effect("compares against the bundled copy, which matches the reviewed file", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const dir = yield* here;
+      const reviewed = yield* fileSystem.readFileString(
+        path.join(dir, "skills", COORDINATOR_SKILL, "SKILL.md"),
+      );
+      // A packaged server ships only the snapshot, so it must be the reviewed text byte for byte.
+      const snapshotFile = yield* fileSystem.readFileString(path.join(dir, "skillSnapshot.json"));
+      assert.strictEqual(snapshotFile, renderSnapshot(reviewed));
+      assert.strictEqual(reviewedSkillText, reviewed);
+    }),
+  );
+
   it.effect("reads the skill under the configured profile, never the real one", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fileSystem.makeTempDirectoryScoped();
-      const ours = path.join(root, "ours.md");
-      yield* fileSystem.writeFileString(ours, "# Coordinator\n");
-      const profile = path.join(root, "profile");
+      // A stand-in profile in a temporary folder.
+      const profile = yield* fileSystem.makeTempDirectoryScoped({ prefix: "bd-hermes-" });
 
-      const missing = yield* checkSkill(profile, ours);
+      const missing = yield* checkSkill(profile);
       assert.strictEqual(missing.status, "missing");
       assert.strictEqual(
         missing.installedPath,
@@ -33,16 +49,18 @@ it.layer(NodeServices.layer)("checkSkill", (it) => {
       );
 
       yield* fileSystem.makeDirectory(path.dirname(missing.installedPath), { recursive: true });
-      yield* fileSystem.writeFileString(missing.installedPath, "# Coordinator\n");
-      assert.strictEqual((yield* checkSkill(profile, ours)).status, "same");
+      yield* fileSystem.writeFileString(missing.installedPath, reviewedSkillText);
+      assert.strictEqual((yield* checkSkill(profile)).status, "same");
+
+      // Hermes can rewrite its own skills; CRLF and a lost trailing newline are not a rewrite.
+      yield* fileSystem.writeFileString(
+        missing.installedPath,
+        reviewedSkillText.replaceAll("\n", "\r\n").trimEnd(),
+      );
+      assert.strictEqual((yield* checkSkill(profile)).status, "same");
 
       yield* fileSystem.writeFileString(missing.installedPath, "# Rewritten by Hermes\n");
-      assert.strictEqual((yield* checkSkill(profile, ours)).status, "differs");
-
-      assert.strictEqual(
-        (yield* checkSkill(profile, path.join(root, "absent.md"))).status,
-        "unverifiable",
-      );
+      assert.strictEqual((yield* checkSkill(profile)).status, "differs");
     }).pipe(Effect.scoped),
   );
 });
