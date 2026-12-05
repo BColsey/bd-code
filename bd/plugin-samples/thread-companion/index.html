@@ -215,7 +215,9 @@
           status(`Connected with: ${ready.permissions.join(", ")}.`);
           applyTheme(await call("theme:get"));
           showContext(await call("context:get"));
-          $("note").value = (await call("storage:get", { key: "note" })) ?? "";
+          const stored = await call("storage:get", { key: "note" });
+          // A note typed before the stored one arrived is the user's; keep it.
+          if (!$("note").value) $("note").value = stored ?? "";
         })().catch((error) => status(error.message));
       })();
     </script>

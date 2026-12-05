@@ -4343,6 +4343,18 @@ it.layer(
       );
     });
 
+    // Every optional driver is listed, so the hydration layer switches on no local agent it finds
+    // on this machine's PATH (pi, omp) or on port 8890 (noname) beside the codex probe under test.
+    const allOptionalSlotsOff = disabledDefaultSlots(
+      "claudeAgent",
+      "cursor",
+      "grok",
+      "opencode",
+      "pi",
+      "omp",
+      "noname",
+    );
+
     it.effect("re-probes when settings change the codex binaryPath", () =>
       Effect.gen(function* () {
         const firstMissing = `t3code_codex_first_`;
@@ -4355,7 +4367,7 @@ it.layer(
           decodeServerSettings(
             deepMerge(encodedDefaultServerSettings, {
               providerInstances: {
-                ...disabledDefaultSlots("claudeAgent", "cursor", "grok", "opencode"),
+                ...allOptionalSlotsOff,
                 [ProviderInstanceId.make("codex")]: {
                   driver: ProviderDriverKind.make("codex"),
                   enabled: true,
@@ -4458,7 +4470,7 @@ it.layer(
           );
           yield* serverSettings.updateSettings({
             providerInstances: {
-              ...disabledDefaultSlots("claudeAgent", "cursor", "grok", "opencode"),
+              ...allOptionalSlotsOff,
               [ProviderInstanceId.make("codex")]: {
                 driver: ProviderDriverKind.make("codex"),
                 enabled: true,

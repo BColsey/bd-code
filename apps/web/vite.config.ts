@@ -1,5 +1,6 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Vite config runs before any Effect runtime.
 import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
 import * as NodeZlib from "node:zlib";
 
 import react from "@vitejs/plugin-react";
@@ -134,6 +135,11 @@ const browserTestProject = {
     hookTimeout: 15_000,
     testTimeout: 15_000,
     setupFiles: ["./test/browserSetup.ts"],
+    // Every page's round trips share one Vite server and one main thread, so more pages than
+    // this only add contention: on a loaded 40-core machine the full project took 433 s with 4
+    // pages, 408 s with 6 and 455 s with 12, and 1 s polls failed only at 6 or more. A 4-vCPU
+    // runner keeps its three.
+    maxWorkers: Math.min(4, Math.max(1, NodeOS.availableParallelism() - 1)),
     api: { port: browserTestApiPort, strictPort: false },
     browser: {
       enabled: true,

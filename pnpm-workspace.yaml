@@ -219,6 +219,11 @@ patchedDependencies:
   expo-network@58.0.4: patches/expo-network@58.0.4.patch
   "@alchemy.run/test@2.0.0-beta.85": patches/@alchemy.run__test@2.0.0-beta.85.patch
   "@effect/vitest@4.1.5": patches/@effect__vitest@4.1.5.patch
+  # A file can end while a manual vi.mock factory is still resolving for a late import; the
+  # playwright provider's route handler then rejected with nothing to catch it and Vitest exited
+  # on an unhandled rejection (vitest-dev/vitest#11467, open). Drop the session's routes with
+  # ignoreErrors instead (bd/specs/decisions/inherited-test-failures.md).
+  "@vitest/browser-playwright@5.0.5": patches/@vitest__browser-playwright@5.0.5.patch
   expo-sharing@58.0.22: patches/expo-sharing@58.0.22.patch
   expo-widgets@58.0.27: patches/expo-widgets@58.0.27.patch
   # Android: an RNHostView without a scrolling descendant (an app bar's buttons) is no longer the
