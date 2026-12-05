@@ -26,6 +26,10 @@ that closes milestone 1 on `bd/release-1`.
       under a second alone and under a 24-process CPU load. No per-test timeout (the project's
       rule is that the project timeout is the ceiling).
 - [ ] 7. Done-when evidence: egress session, PRIVACY.md, guard coverage, boxes ticked.
-- [ ] 8. Provider update checks: confirm the code and PRIVACY.md agree.
+- [x] 8. Provider update checks: the code keeps M3 Code's quieter behaviour. No start-up or timer
+      fetch; `registry.npmjs.org` and `releases.openai.com` are asked only when an enabled,
+      installed provider shows its snapshot or a client watches an installation, behind
+      `enableProviderUpdateChecks` (`maintenanceResolver.ts`, `ClaudeDriver.ts`, `CodexDriver.ts`).
+      Guide 4.3 and 13 item 6 say so; PRIVACY.md says so beside the two rows.
 
-Next: item 7, the done-when evidence, then item 8.
+Next: item 7, the done-when evidence.

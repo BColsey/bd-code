@@ -250,17 +250,14 @@ package manager and does not replace BD Code.
 
 ### 4.3 Provider update checks
 
-The spec: two start-up requests, one for the model catalogue and one for provider CLI versions, both stopped by the **Provider update checks** setting.
-
-- The setting exists: `enableProviderUpdateChecks` in `packages/contracts/src/settings.ts`, default `true`. **Verified.**
-- M3 Code's own doc says it makes no background catalogue fetches and checks provider versions only when asked. So the current behaviour is quieter than our spec.
-
-Tasks:
-
-1. Find what `enableProviderUpdateChecks` gates today. **Check.**
-2. Decide whether we want the two start-up requests at all, or keep M3 Code's quieter behaviour and update the feature list. Recommended: keep them, since stale model lists cause confusing errors, but this is a product call (section 13, item 6).
-3. If kept: implement exactly two requests, to named hosts, both behind the one setting. List the hosts in `PRIVACY.md`.
-4. The egress test covers both states.
+Decided 2026-12-04 (release-1-cutover.md): keep M3 Code's quieter behaviour. There is no start-up
+fetch of a model catalogue and no timer. Two hosts are reached, both behind the one setting
+**Provider update checks** (`enableProviderUpdateChecks`, default on), and only when a provider
+that is enabled and installed shows its snapshot, or a client watches a provider installation:
+`registry.npmjs.org` for the latest version of a provider CLI
+(`packages/provider-core/src/server/maintenanceResolver.ts`) and `releases.openai.com` for the
+Codex channel (`apps/server/src/provider/Drivers/CodexDriver.ts`). `PRIVACY.md` lists both, the
+egress allow-list names them, and the egress session runs with the setting on and off.
 
 ### 4.4 Diagnostics
 
@@ -939,7 +936,7 @@ Keep the `t3` remote. If M3 Code stops being maintained, we switch `mia-main` to
 3. **App identity.** Desktop app ID, mobile bundle IDs, URL scheme.
 4. **Markdown meaning.** Confirm item 7 in section 1.
 5. **Local models.** Decided 2026-11-29: BD Code does whatever M3 Code does. Keep its prominence of local providers, its "local models only" mode and its local-first rule for background writing. Evidence: `bd/specs/decisions/local-text-generation-fallback.md`.
-6. **Provider update checks.** Keep the two start-up requests from the feature list, or keep M3 Code's quieter behaviour?
+6. **Provider update checks.** Decided 2026-12-04: keep M3 Code's quieter behaviour (section 4.3).
 7. **Self-update code.** Decided 2026-12-04: stub now and delete later (ADR-0009). The stubs are
    guarded; deleting them is a later task.
 8. **Remote access before milestone 7.** LAN, Tailscale and SSH only (recommended), or bring our own relay forward.

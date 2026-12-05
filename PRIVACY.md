@@ -11,6 +11,11 @@ This section mirrors `bd/egress-test/allow-list.json`, the allow-list of the egr
 complete list that the egress test covers today: a scripted session with the app makes no outbound
 connection except to loopback and, while the setting its row names is on, to these hosts.
 
+Provider update checks are the only requests BD Code makes on its own about another program's
+version, and they are quiet: nothing runs at start-up or on a timer. The two hosts in that section
+are asked only when a provider that is enabled and installed shows its snapshot, or a client
+watches a provider installation, and the setting stops both.
+
 | Host                         | Trigger                                                                                                                                      | Setting                |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | `registry.npmjs.org`         | A provider that is enabled and installed shows its snapshot, or a client watches a provider installation, while Provider update checks is on | Provider update checks |
