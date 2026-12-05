@@ -294,7 +294,7 @@ export const runRehearse = Effect.fn("rehearse.run")(function* (input: RehearseI
         "  Whether a copied session still signs in cannot be checked without a browser: the cookie lives in the browser, not the database. Confirm one after the cutover.",
       );
       yield* Console.log(
-        "  The unit `bdcode service install` writes is BOOT_SERVICE_UNIT_FILE in apps/server/src/cloud/bootService.ts (t3code.service today); pass it to the cutover as --bd-unit.",
+        "  The unit `bdcode service install` writes is BOOT_SERVICE_UNIT_FILE in apps/server/src/cloud/bootService.ts (bdcode.service today); pass it to the cutover as --bd-unit.",
       );
       if (mismatched) {
         yield* Console.log(

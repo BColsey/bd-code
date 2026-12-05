@@ -22,13 +22,29 @@ Values come from `bd/rebrand/identity.ts`. Never hard-code a name this file alre
 
 ### 2. Command-line tool
 
-- The command is `bdcode`. `apps/server/package.json` declares it, and the desktop app installs
-  its bundled CLI shim under that name. The shim's marker line is the one
-  `DESKTOP_CLI_SHIM_MARKERS` in `apps/server/src/cli/uninstall.ts` already expects, so uninstalling
-  BD Code removes BD Code's shim and nobody else's.
+- The command is `bdcode`, and so is the executable. What the user types, what sits on their PATH
+  and what the process list and the service unit show is `bdcode`: the single executable
+  `apps/server/dist-exe/bdcode` (`bdcode-<platform>-<arch>` when cross-built), the file of that
+  name inside every release archive, and `<home>/runtime/versions/<version>/bdcode` (`bdcode.exe`
+  on Windows), which is what the launcher `~/.local/bin/bdcode`, the `ExecStart` of
+  `bdcode service install` and the desktop app's WSL runtime run. The build, the archive builder,
+  both install scripts, `bdcode install`, the npm launcher, the SSH runner and the service
+  launcher name that one file; the rebrand tool holds them to it and the guard script checks it.
+- `bdcode service install` writes `bdcode.service` under `~/.config/systemd/user/`, the launchd
+  label `<app id>.service` and the Windows task `bdcode-<domain>-<user>`, the names the desktop
+  app's uninstaller already removes. So BD Code's service sits beside T3 Code's `t3code.service`
+  on one machine instead of overwriting it, and the cutover disables the old unit rather than
+  keeping its file aside. The npm package `t3` declares the `bdcode` bin (`bin/t3.mjs` keeps its
+  name), which is also how the CLI recognises its own global npm install.
+- `apps/server/package.json` declares the `bdcode` bin, and the desktop app installs its bundled
+  CLI shim under that name. The shim's marker line is the one `DESKTOP_CLI_SHIM_MARKERS` in
+  `apps/server/src/cli/uninstall.ts` already expects, so uninstalling BD Code removes BD Code's
+  shim and nobody else's.
 - Internal names are not renamed: the package name `t3`, `@t3tools/*`, the `T3CODE_*` variables,
-  storage keys, socket and lock file names. If code starts the CLI by its binary name, it uses the
-  new name.
+  storage keys, socket and lock file names, and the release archive's file name
+  `t3-<version>-<platform>-<arch>.tar.gz`, the npm package's artifact, shared by the install
+  scripts, the npm launcher, the SSH runner and the desktop packager. If code starts the CLI by
+  its binary name, it uses the new name.
 - Command examples in `docs/user` and the README show `bdcode`.
 
 ### 3. Import from another install
