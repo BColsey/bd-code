@@ -10,11 +10,13 @@ that closes milestone 1 on `bd/release-1`.
       `7afae82d93`. Table in ADR-0009 and in the task report.
 - [x] 2. `triage` names BD Code's own repository (identity `repository`, through the rename tool's
       sweep); PRIVACY.md's "Requests a person starts" and `allow-list.json`'s `userActions` agree.
-- [ ] 3. Install hints point at T3: fix through the rename tool.
+- [x] 3. Install hints and links: every `t3.codes` / `pingdotgg` string a user can follow is
+      BD Code's own (identity, through the rename tool); with no hosted installer and no npm
+      package, hints name the release archive and its install scripts. Guard rule added.
 - [ ] 4. SSH runner installs under `~/.t3`: fix through the rename tool, with tests.
 - [ ] 5. `X-Forwarded-Host` honoured regardless of proxy trust: fix, with attack tests.
 - [ ] 6. Plugin sample browser test times out under load: find the cause.
 - [ ] 7. Done-when evidence: egress session, PRIVACY.md, guard coverage, boxes ticked.
 - [ ] 8. Provider update checks: confirm the code and PRIVACY.md agree.
 
-Next: item 3, the install hints.
+Next: item 4 (a test that a T3 Code install on the remote is left alone), then 5.

@@ -53,18 +53,17 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   const runtime = yield* standaloneRuntime;
   const windows = platform === "win32";
   if (Option.isNone(runtime)) {
-    const script = windows
-      ? "irm https://t3.codes/install.ps1 | iex"
-      : "curl -fsSL https://t3.codes/install.sh | sh";
+    // Fork: BD Code has no hosted installer and publishes no npm package (bd/adr/0009); the
+    // release archive carries the install scripts.
     return yield* new CliInstallError({
-      reason: `Only the standalone bdcode can install itself. Use \`${script}\`, or Settings in the desktop app.`,
+      reason: `Only the standalone bdcode can install itself. Download the release from https://github.com/BColsey/bd-code/releases and run its scripts/install.ps1 on Windows or scripts/install.sh elsewhere, or use Settings in the desktop app.`,
     });
   }
   const { executable, versionsDir, runtimeDir } = runtime.value;
   // cmd.exe expands `%` and reads the shim in the OEM code page, so such a path would not run.
   if (windows && /[%\u0080-\uffff]/.test(executable)) {
     return yield* new CliInstallError({
-      reason: `A bdcode.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Keep using npx t3.`,
+      reason: `A bdcode.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Run it from a folder whose path has neither.`,
     });
   }
   // Absolute, so the PATH hint never adds a folder that changes with the working directory.

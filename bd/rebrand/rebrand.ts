@@ -1407,15 +1407,21 @@ const ANCHORS: Anchor[] = [
     'const names = platform === "win32" ? ["m3.cmd", "t3.cmd"] : ["m3", "t3"];',
     `const names = platform === "win32" ? ["${id.cliBinary}.cmd"] : ["${id.cliBinary}"];`,
   ),
+  // Fork: BD Code has no hosted installer and publishes no npm package (bd/adr/0009), so the
+  // hint names the release archive and the install scripts it carries.
   ...inFiles(
     ["apps/server/src/cli/install.ts"],
     "    reason: `Only the standalone t3 can install itself. Use \\`${script}\\`, or Settings in the desktop app.",
-    `    reason: \`Only the standalone ${id.cliBinary} can install itself. Use \\\`\${script}\\\`, or Settings in the desktop app.`,
+    "    reason: `Only the standalone " +
+      id.cliBinary +
+      " can install itself. Download the release from https://github.com/" +
+      id.releasesRepository +
+      "/releases and run its scripts/install.ps1 on Windows or scripts/install.sh elsewhere, or use Settings in the desktop app.`",
   ),
   ...inFiles(
     ["apps/server/src/cli/install.ts"],
     "      reason: `A t3.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Keep using npx t3.`,",
-    `      reason: \`A ${id.cliBinary}.cmd cannot run \${executable}, because the path has % or non-ASCII characters. Keep using npx t3.\`,`,
+    `      reason: \`A ${id.cliBinary}.cmd cannot run \${executable}, because the path has % or non-ASCII characters. Run it from a folder whose path has neither.\`,`,
   ),
   ...inFiles(
     ["apps/server/src/cli/install.ts"],
@@ -1852,6 +1858,308 @@ const ANCHORS: Anchor[] = [
     '"Seed an empty worktree database from ~/.t3 on first start',
     `"Seed an empty worktree database from ~/${id.dataDir} on first start`,
   ),
+
+  // Install hints and links: nothing in BD Code points a user at another product's installer,
+  // repository, site or npm package (bd/specs/privacy-closeout.md, item 3). BD Code has no hosted
+  // installer and publishes no npm package, so a hint names the release archive it ships in.
+  ...inFiles(
+    ["apps/web/src/components/InstallT3Commands.tsx"],
+    lines(
+      '      <CommandBlock command="curl -fsSL https://t3.codes/install.sh | sh" />',
+      '      <p className="text-xs text-muted-foreground">Windows (PowerShell)</p>',
+      '      <CommandBlock command="irm https://t3.codes/install.ps1 | iex" />',
+    ),
+    lines(
+      '      <p className="text-xs text-muted-foreground">',
+      "        <T>",
+      "          Install " +
+        id.productName +
+        ' on that computer first: download the release for its platform from{" "}',
+      '          <a href="https://github.com/' +
+        id.releasesRepository +
+        '/releases" target="_blank" rel="noreferrer">',
+      "            GitHub Releases",
+      "          </a>",
+      '          , unpack the archive and run <code className="font-mono">scripts/install.sh</code>{" "}',
+      '          (Windows: <code className="font-mono">scripts/install.ps1</code>) from it. ' +
+        id.productName +
+        " has no",
+      "          hosted installer and is not on npm.",
+      "        </T>",
+      "      </p>",
+    ),
+  ),
+  ...inFiles(
+    ["apps/web/src/lib/bootError.ts"],
+    'const DOWNLOAD_URL = "https://t3.codes/download";',
+    `const DOWNLOAD_URL = "https://github.com/${id.releasesRepository}/releases";`,
+  ),
+  ...inFiles(
+    ["apps/web/src/lib/bootError.ts"],
+    'const ISSUE_URL = "https://github.com/pingdotgg/t3code/issues/new";',
+    `const ISSUE_URL = "https://github.com/${id.repository}/issues/new";`,
+  ),
+  ...inFiles(
+    ["apps/web/src/lib/bootError.ts", "apps/web/src/hooks/useStartTriage.ts"],
+    '"npx t3 triage"',
+    `"${id.cliBinary} triage"`,
+  ),
+  ...inFiles(
+    ["apps/mobile/src/features/triage/useStartTriage.ts"],
+    '"npx t3 triage"',
+    `"${id.cliBinary} triage"`,
+  ),
+  // The pairing hint for a server on another protocol names the release to install by hand.
+  ...inFiles(
+    ["apps/server/src/cli/pair.ts"],
+    "          pairCommand: `npx t3@${target.descriptor.serverVersion} pair${baseDirArgs}`,",
+    "          pairCommand: `" + id.cliBinary + " pair${baseDirArgs}`,",
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/pair.ts"],
+    "      `Pair with the matching CLI instead: \\`${this.pairCommand}\\`.`.",
+    lines(
+      "      // " +
+        id.productName +
+        " has no npm package, so the matching release is installed by hand (bd/adr/0009).",
+      "      `Install release ${this.serverVersion} by hand (scripts/install.sh with T3CODE_VERSION=${this.serverVersion}), then pair with it: \\\`${this.pairCommand}\\\`.`",
+    ),
+  ),
+  // The desktop's "another server owns this home" messages once sent the user to update commands
+  // and npm; they now say how to reinstall the service from a release (bd/adr/0009).
+  ...inFiles(
+    ["apps/desktop/src/backend/DesktopHomeOwner.ts"],
+    "Stop that server or try \\`t3 update\\`. If the older launcher cannot update, run \\`t3 service uninstall\\` and optionally reinstall with \\`t3 service install\\` from a current CLI. Use \\`npx t3@latest\\` if \\`t3\\` is missing or outdated, and pass \\`--base-dir\\` with the service's T3 home to each command. Then reopen BD Code. You can also set a separate T3CODE_HOME and pair with the running server.",
+    "Stop that server, or remove the old service with `" +
+      id.cliBinary +
+      " service uninstall` and reinstall it with `" +
+      id.cliBinary +
+      " service install` from a current release: " +
+      id.productName +
+      " does not update itself, so install the release by hand first. Pass `--base-dir` with the service's " +
+      id.productName +
+      " home to each command. Then reopen " +
+      id.productName +
+      ". You can also set a separate " +
+      id.homeEnv +
+      " and pair with the running server.",
+  ),
+  ...inFiles(
+    ["apps/desktop/src/wsl/DesktopWslBackend.ts"],
+    "Stop that server or pair with it, or try \\`t3 update\\` in the distro. If the older launcher cannot update, run \\`t3 service uninstall\\` and optionally reinstall with \\`t3 service install\\` from a current CLI in the distro. Use \\`npx t3@latest\\` if \\`t3\\` is missing or outdated, and pass \\`--base-dir\\` with the service's T3 home to each command.",
+    "Stop that server or pair with it, or remove the old service with `" +
+      id.cliBinary +
+      " service uninstall` and reinstall it with `" +
+      id.cliBinary +
+      " service install` from a current release in the distro: " +
+      id.productName +
+      " does not update itself, so install the release by hand first. Pass `--base-dir` with the service's " +
+      id.productName +
+      " home to each command.",
+  ),
+  ...inFiles(
+    ["apps/desktop/src/wsl/DesktopWslBackend.ts"],
+    "this distro's T3 home",
+    `this distro's ${id.productName} home`,
+  ),
+  ...inFiles(
+    ["apps/server/src/project/ManagedProjectFolders.ts"],
+    '    "Created in [T3 Code](https://t3.codes).",',
+    `    "Created in [${id.productName}](https://github.com/${id.repository}).",`,
+  ),
+  ...inFiles(
+    ["apps/server/package.json"],
+    '"url": "https://github.com/pingdotgg/t3code"',
+    `"url": "https://github.com/${id.repository}"`,
+  ),
+  ...inFiles(
+    ["apps/desktop/resources/linux/" + id.appId + ".metainfo.xml"],
+    '  <url type="homepage">https://t3.codes</url>',
+    `  <url type="homepage">https://github.com/${id.releasesRepository}/releases</url>`,
+  ),
+  ...inFiles(
+    ["apps/desktop/resources/linux/" + id.appId + ".metainfo.xml"],
+    '  <url type="bugtracker">https://github.com/pingdotgg/t3code/issues</url>',
+    `  <url type="bugtracker">https://github.com/${id.repository}/issues</url>`,
+  ),
+  ...inFiles(
+    ["apps/desktop/resources/linux/" + id.appId + ".metainfo.xml"],
+    '  <url type="vcs-browser">https://github.com/pingdotgg/t3code</url>',
+    `  <url type="vcs-browser">https://github.com/${id.repository}</url>`,
+  ),
+  ...inFiles(
+    [".github/ISSUE_TEMPLATE/bug_report.yml", ".github/ISSUE_TEMPLATE/config.yml"],
+    "https://github.com/pingdotgg/t3code/discussions/categories/ideas",
+    `https://github.com/${id.repository}/discussions/categories/ideas`,
+  ),
+  ...inFiles(
+    ["docs/user/workflows.md"],
+    "https://github.com/pingdotgg/t3code/blob/main/skills/t3-workflows/SKILL.md",
+    `https://github.com/${id.repository}/blob/main/skills/t3-workflows/SKILL.md`,
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "#   curl -fsSL https://t3.codes/install.sh | sh",
+    "#   T3CODE_VERSION=<version> sh scripts/install.sh    (from a checkout or the release archive)",
+  ),
+  ...inFiles(
+    ["scripts/install.ps1"],
+    "#   irm https://t3.codes/install.ps1 | iex",
+    '#   From a checkout or the release archive:  $env:T3CODE_VERSION = "<version>"; .\\scripts\\install.ps1',
+  ),
+  ...inFiles(
+    ["packages/source-control-github/src/server/githubStackRebase.ts"],
+    '    GIT_CONFIG_VALUE_2: "noreply@t3.codes",',
+    `    GIT_CONFIG_VALUE_2: "${id.gitIdentity.email}",`,
+  ),
+  // The connect troubleshooting page is gone with T3 Connect; "More info" opens the relay guide.
+  ...inFiles(
+    ["packages/contracts/src/environmentHttp.ts"],
+    "  return `https://github.com/pingdotgg/t3code/blob/main/docs/user/t3-connect-troubleshooting.md#${section}`;",
+    lines("  void section;", `  return T3_CONNECT_TROUBLESHOOTING_DOC;`),
+  ),
+  ...inFiles(
+    ["packages/contracts/src/environmentHttp.ts"],
+    " * Sections of docs/user/t3-connect-troubleshooting.md. Each is the GitHub anchor of a",
+    " * The sections of upstream's connect troubleshooting page. That page is gone in this fork, and",
+  ),
+  // Development docs clone this repository and document no forge mirror of another project's.
+  ...inFiles(
+    ["docs/operations/00_development.md"],
+    "git clone -c core.longpaths=true https://github.com/pingdotgg/t3code.git",
+    `git clone -c core.longpaths=true https://github.com/${id.repository}.git`,
+  ),
+  ...inFiles(
+    ["docs/operations/00_development.md"],
+    "GitHub is the source of truth; [source.tanstack.com/@pingdotgg/t3code](https://source.tanstack.com/@pingdotgg/t3code) is a two-way mirror for parallel agent work:",
+    "BD Code has none. GitHub is the source of truth, and `gh` is the forge CLI",
+  ),
+  // The install guide: no hosted installer, no npm package, no package-manager or store listings.
+  ...inFiles(
+    ["docs/user/install.md"],
+    lines("```bash", "curl -fsSL https://t3.codes/install.sh | sh", "```"),
+    lines(
+      "BD Code has no hosted installer and is not on npm: `npx t3` and `npm i -g t3` name another",
+      "product. Download the release archive for your platform from",
+      "[GitHub Releases](https://github.com/" +
+        id.releasesRepository +
+        "/releases), then either run the install",
+      "script it carries, or unpack it by hand.",
+      "",
+      "```bash",
+      "T3CODE_VERSION=<version> sh scripts/install.sh",
+      "```",
+    ),
+  ),
+  ...inFiles(
+    ["docs/user/install.md"],
+    lines("To try BD Code once without installing it, run `npx t3@latest` instead (needs"),
+    lines(
+      "To try a release once without installing it, unpack the archive anywhere and run its `" +
+        id.cliBinary +
+        "`",
+    ),
+  ),
+  ...inFiles(
+    ["docs/user/install.md"],
+    "git clone https://github.com/pingdotgg/t3code",
+    `git clone https://github.com/${id.repository}`,
+  ),
+  ...inFiles(
+    ["docs/user/install.md"],
+    "cd t3code && vp i && vp run build:desktop",
+    `cd ${id.cliBinary} && vp i && vp run build:desktop`,
+  ),
+  ...inFiles(
+    ["docs/user/install.md"],
+    lines(
+      "Download a release from [GitHub Releases](https://github.com/pingdotgg/t3code/releases),",
+      "or use a package manager:",
+    ),
+    lines(
+      "Download the desktop build for your platform from",
+      "[GitHub Releases](https://github.com/" +
+        id.releasesRepository +
+        "/releases). There is no package-manager",
+      "or store distribution.",
+    ),
+  ),
+  ...inFiles(
+    ["docs/user/install.md"],
+    "`T3-Code.AppImage`",
+    `\`${id.productName.split(" ")[0]}-Code.AppImage\``,
+  ),
+  ...inFiles(
+    ["docs/user/install.md"],
+    "**t3 command** in **Settings → About**",
+    `**${id.cliBinary} command** in **Settings → About**`,
+  ),
+  ...inFiles(["docs/user/triage.md"], "npx t3 triage", `${id.cliBinary} triage`),
+  // Links into the repository's own docs, and its own stars.
+  ...inFiles(
+    [
+      "apps/web/src/components/GitHubStarPrompt.tsx",
+      "apps/web/src/components/desktopUpdate.logic.ts",
+      "apps/web/src/components/settings/MultipleAccountsNote.tsx",
+      "apps/web/src/components/workflows/WorkflowRunsView.tsx",
+    ],
+    "pingdotgg/t3code",
+    id.repository,
+  ),
+  // Package metadata, installer text, dev tooling defaults and the project-file schema's
+  // documentation pointer name BD Code, never another product.
+  ...inFiles(
+    ["scripts/build-desktop-artifact.ts"],
+    '      maintainer: "T3 Tools <hello@t3.codes>",',
+    `      maintainer: "${id.productName} <${id.gitIdentity.email}>",`,
+  ),
+  ...inFiles(
+    ["scripts/build-desktop-artifact.ts"],
+    lines('    homepage: "https://t3.codes",', '    author: "T3 Tools",'),
+    lines(
+      `    homepage: "https://github.com/${id.releasesRepository}/releases",`,
+      `    author: "${id.productName}",`,
+    ),
+  ),
+  ...inFiles(
+    ["scripts/install.sh"],
+    "Install the desktop app from https://t3.codes/download, or run a server",
+    "Install the desktop app from https://github.com/${repo}/releases, or run a server",
+  ),
+  ...inFiles(
+    ["packages/contracts/src/t3ProjectFile.ts"],
+    "See https://t3.codes for documentation.",
+    `See https://github.com/${id.repository}/blob/main/docs/user/project-settings.md for documentation.`,
+  ),
+  ...inFiles(
+    ["scripts/mobile-native-client.ts"],
+    'environment.T3_NATIVE_CLIENT_REPOSITORY ?? "pingdotgg/t3code"',
+    `environment.T3_NATIVE_CLIENT_REPOSITORY ?? "${id.repository}"`,
+  ),
+  ...inFiles(
+    ["scripts/mobile-showcase-environment.ts"],
+    'repositoryUrl: "https://github.com/pingdotgg/t3code.git"',
+    `repositoryUrl: "https://github.com/${id.repository}.git"`,
+  ),
+  ...inFiles(
+    [
+      "apps/web/src/components/GitHubStarPrompt.test.ts",
+      "apps/web/src/components/desktopUpdate.logic.test.ts",
+    ],
+    "pingdotgg/t3code",
+    id.repository,
+  ),
+  ...inFiles(["apps/web/src/lib/bootError.test.ts"], '"npx t3 triage"', `"${id.cliBinary} triage"`),
+  ...inFiles(
+    ["apps/mobile/README.md"],
+    "`pingdotgg/t3code` and HEAD is pushed",
+    `\`${id.repository}\` and HEAD is pushed`,
+  ),
+  ...inFiles(
+    ["docs/user/faq.md"],
+    " [Tracking issue](https://github.com/pingdotgg/t3code/issues/24649)",
+    "",
+  ),
 ];
 
 /**
@@ -1988,6 +2296,27 @@ const SWEEPS: Sweep[] = [
     ] as const
   ).map(([from, to]): Sweep => ({
     scope: ["apps/mobile/package.json", "scripts/mobile-e2e.ts", "scripts/scenarios/start-app.ts"],
+    from,
+    to,
+  })),
+  // The web client calls the command by its name in the Settings row, its search index and its
+  // state messages; upstream's bare `t3` there is a rename leftover.
+  ...(
+    [
+      ["install t3", `install ${id.cliBinary}`],
+      ["remove t3", `remove ${id.cliBinary}`],
+      ["add t3 to PATH", `add ${id.cliBinary} to PATH`],
+      ["Another t3 at", `Another ${id.cliBinary} at`],
+      ["`t3`", `\`${id.cliBinary}\``],
+      ["t3 command", `${id.cliBinary} command`],
+      ["The t3 command", `The ${id.cliBinary} command`],
+    ] as const
+  ).map(([from, to]): Sweep => ({
+    scope: [
+      "apps/web/src/components/settings/CliCommandSettingsRow.tsx",
+      "apps/web/src/components/settings/settingsSearch.ts",
+      "apps/web/src/state/desktopCliCommand.ts",
+    ],
     from,
     to,
   })),

@@ -244,6 +244,35 @@ if git grep -qF 'security@t3.codes' -- SECURITY.md .github/SECURITY.md; then
   echo "SECURITY.md sends reports to T3 Code's team; BD Code's policy is .github/SECURITY.md"; bad=1
 fi
 
+# Nothing a user can follow names another product's installer, repository, site or npm package
+# (bd/specs/privacy-closeout.md, item 3): no hosted installer exists, so a hint names the release
+# archive. Attribution, upstream licences and dev references to another project's pull requests
+# stay; tests that forbid a name write it in their own assertion and are not matched. The CI
+# dependency action's "is this the upstream repository" test and the marketing site (T3's, not
+# deployed by BD Code) are the two deliberate exclusions, each reported to the owner.
+other='t3\.codes|pingdotgg|t3code\.com'
+# Each exclusion is its own pathspec: the test fixtures and the two dev scripts name sample
+# repositories as data, not as something a user follows.
+excludes=(
+  ':!.repos/**' ':!*.test.*' ':!apps/web/deps/README.md' ':!apps/mobile/deps/README.md'
+  ':!apps/marketing/**' ':!docs/operations/03_release.md'
+  ':!.github/actions/setup-ci-deps/action.yml' ':!.github/SECURITY.md' ':!README.md' ':!AGENTS.md'
+  ':!CONTRIBUTING.md' ':!.agents/**' ':!apps/server/scripts/acp-mock-agent.ts'
+  ':!apps/server/src/orchestration-v2/testkit/**' ':!apps/web/vercel.ts'
+  # The GNOME extension's D-Bus name and the project-file schema URL are identifiers T3 hosts;
+  # both are reported to the owner rather than renamed.
+  ':!apps/desktop/gnome-extension' ':!apps/server/src/cli/uninstall.ts'
+  ':!packages/contracts/src/t3ProjectFile.ts'
+  # Benchmark and scenario scripts name sample repositories and a bench e-mail as data; the ARM64
+  # workaround cites the upstream pull request it came from.
+  ':!scripts/scenarios/*.e2e.ts' ':!docs/operations/scenarios.md' ':!scripts/server-metrics*.ts'
+  ':!scripts/lib/linux-arm64-sea.ts' ':!scripts/check-fork-invariants.sh'
+)
+hits=$(git grep -nE "$other" -- apps packages scripts docs .github "${excludes[@]}" 2>/dev/null)
+if [ -n "$hits" ]; then
+  echo "A user can follow these to another product's installer, repository or site:"; echo "$hits"; bad=1
+fi
+
 # Triage looks at BD Code's own repository, never another project's (bd/specs/privacy-closeout.md,
 # item 2): the source the server clones, the playbook the agent fetches, the issues it searches
 # and the tracker it files into. The playbook and its embedded copy stay byte-identical.
