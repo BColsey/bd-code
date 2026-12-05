@@ -174,6 +174,24 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   see an inner error again, patch `createHelpfulError` in `@vitest/browser/dist/client/__vitest_browser__/tester-*.js`
   (copy the file first: it is hard-linked into the pnpm store) to append `cause.message` to the
   message; the mocker's debug logging does not print it. Fixed on `bd/release-1`: `makeServerConfig`
-  now supplies `observability` with every signal off, and all six files pass (27 tests). Whether
-  the late-mounted-component race the earlier update described exists as well is not known: it has
-  not been seen since.
+  now supplies `observability` with every signal off, and all six files pass (27 tests).
+- The late-mounted-component race the earlier update described is real, and it is vitest's. A file
+  that ends while a manual `vi.mock` factory is still resolving for a late import (a component
+  mounting in the last moment of a test) leaves the playwright provider's route handler awaiting
+  `resolveManualMock`, an RPC into the tester iframe. The next file in that worker removes the
+  iframe, the RPC rejects with `BrowserConnectionError` ("[birpc] rpc is closed, cannot call
+  \"resolveManualMock\""), the mocker wraps it as "There was an error when mocking a module", and
+  Playwright runs route handlers from an event listener, so nothing catches it:
+  `Logger.registerUnhandledRejection` prints the generic message twice (error and cause) and exits
+  before any file reports. Reproduced with a scratch file whose factory resolves 600 ms after its
+  test ends, run next to a slow file with `--no-file-parallelism`: 3 of 3 runs aborted with that
+  inner error, read through the patched client described above. Three full browser-project runs
+  under load (load average 41 to 45, 24 added processes) did not hit it, so no file of the suite was
+  caught in the act. It is vitest-dev/vitest#11467, open: #11468 was closed unmerged, and a
+  November comment reproduces it on 5.1.x without any cancellation. It cannot be avoided from the
+  tests, since any module requested lazily near a file's end with an async factory is exposed, and
+  under load the window is wide. Fixed by `patches/@vitest__browser-playwright@5.0.5.patch`: a
+  session's routes are dropped with `unrouteAll({ behavior: "ignoreErrors" })`, so a handler
+  removed at clear time no longer rejects; the scratch file passes 3 of 3, and a factory that throws
+  while its file still runs still aborts the run (checked), so no real failure is swallowed. Drop the
+  patch when vitest ships a fix.
