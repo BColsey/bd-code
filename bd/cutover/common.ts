@@ -514,6 +514,103 @@ export const removeScratchHome = Effect.fn("cutover.removeScratchHome")(function
  */
 export const DEFAULT_GROWTH_FRACTION = 0.5;
 
+/**
+ * The copy holds a read snapshot on the live source, so the server's checkpoints cannot recycle
+ * its -wal meanwhile and the log grows at the server's write rate for the copy's duration. The
+ * floor and the worst case are the measurements in bd/specs/rehearsal-isolation.md, rounded.
+ */
+export const COPY_BYTES_PER_SECOND_FLOOR = 100 * 2 ** 20;
+export const WAL_GROWTH_BYTES_PER_SECOND_WORST_CASE = 100 * 2 ** 20;
+/** Free space the source's disk keeps after the copy and the log's growth. */
+export const SOURCE_DISK_MARGIN_BYTES = 4n * 2n ** 30n;
+
+/** Whether two paths sit on one filesystem, by the device their stats name. */
+export const sameFilesystem = Effect.fn("cutover.sameFilesystem")(function* (a: string, b: string) {
+  return yield* Effect.tryPromise({
+    try: async () => {
+      const [left, right] = await Promise.all([NodeFSP.stat(a), NodeFSP.stat(b)]);
+      return left.dev === right.dev;
+    },
+    catch: (cause) =>
+      new CutoverStepFailedError({
+        step: `reading the filesystem of ${a} and ${b}`,
+        detail: String(cause),
+      }),
+  }).pipe(Effect.orElseSucceed(() => false));
+});
+
+export interface SourceLog {
+  /** The source's -wal now; 0 when there is none, so no server has the database open. */
+  readonly walBytes: bigint;
+  readonly freeBytes: bigint;
+  /** The scratch home is on the source's filesystem, so the copy and the log's growth share it. */
+  readonly sharedWithCopy: boolean;
+  /** The copy's duration at {@link COPY_BYTES_PER_SECOND_FLOOR}. */
+  readonly copySeconds: number;
+  readonly rateBytesPerSecond: number;
+  readonly growthBytes: bigint;
+  /** Free on the source's disk after the growth and, when shared, the copy. */
+  readonly remainingBytes: bigint;
+}
+
+/**
+ * What the copy will do to the source's disk, with the numbers; refuses when the live install's
+ * disk could be endangered. Without a -wal there is no reader to hold and nothing to estimate.
+ */
+export const checkSourceLog = Effect.fn("cutover.checkSourceLog")(function* (input: {
+  readonly sourceDatabase: string;
+  readonly databaseBytes: bigint;
+  readonly copyBytes: bigint;
+  readonly targetDirectory: string;
+  readonly rateBytesPerSecond: number;
+}) {
+  const path = yield* Path.Path;
+  const sourceDirectory = path.dirname(input.sourceDatabase);
+  const walBytes = yield* logSize(input.sourceDatabase);
+  const free = yield* freeBytes(sourceDirectory);
+  const sharedWithCopy = yield* sameFilesystem(sourceDirectory, input.targetDirectory);
+  if (walBytes === 0n) {
+    return {
+      walBytes,
+      freeBytes: free,
+      sharedWithCopy,
+      copySeconds: 0,
+      rateBytesPerSecond: input.rateBytesPerSecond,
+      growthBytes: 0n,
+      remainingBytes: free,
+    } satisfies SourceLog;
+  }
+  const copySeconds = Number(input.databaseBytes) / COPY_BYTES_PER_SECOND_FLOOR;
+  const growthBytes = BigInt(Math.ceil(copySeconds * input.rateBytesPerSecond));
+  const remainingBytes = free - growthBytes - (sharedWithCopy ? input.copyBytes : 0n);
+  if (remainingBytes < SOURCE_DISK_MARGIN_BYTES) {
+    return yield* new CutoverRefusedError({
+      reason: `the live install's disk could be endangered by the copy: ${formatGB(free)} free on ${sourceDirectory}, and the copy holds a read snapshot on the database for about ${Math.ceil(copySeconds)}s, during which the server's checkpoints cannot recycle its -wal and it may grow by ${formatGB(growthBytes)}${sharedWithCopy ? ` beside the ${formatGB(input.copyBytes)} copy on the same disk` : ""}, leaving ${formatGB(remainingBytes)} of the ${formatGB(SOURCE_DISK_MARGIN_BYTES)} margin. Stop the server first, as the real cutover does, or pass --wal-rate with the server's write rate in bytes per second once you know it.`,
+    });
+  }
+  return {
+    walBytes,
+    freeBytes: free,
+    sharedWithCopy,
+    copySeconds,
+    rateBytesPerSecond: input.rateBytesPerSecond,
+    growthBytes,
+    remainingBytes,
+  } satisfies SourceLog;
+});
+
+/** The size of a database's -wal now; 0 when there is none. */
+export const logSize = Effect.fn("cutover.logSize")(function* (database: string) {
+  return yield* Effect.tryPromise({
+    try: () => NodeFSP.stat(`${database}-wal`).then((info) => BigInt(info.size)),
+    catch: (cause) =>
+      new CutoverStepFailedError({
+        step: `reading the size of ${database}-wal`,
+        detail: String(cause),
+      }),
+  }).pipe(Effect.orElseSucceed(() => 0n));
+});
+
 /** What `bdcode import` copies from userdata, so what the disk must hold. */
 const IMPORTED_ENTRIES = [
   "statev2.sqlite",

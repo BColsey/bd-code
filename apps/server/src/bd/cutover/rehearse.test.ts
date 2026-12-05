@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeSqlite from "node:sqlite";
 
 import {
   countEnabledTasks,
@@ -273,6 +274,66 @@ describe("bdcode cutover rehearse", () => {
             stubs.bdcodeCalls().map((call) => call[0]),
             ["--version"],
           );
+        }).pipe(Effect.provide(testLayer(stubs, home))),
+      ),
+  );
+
+  it.live(
+    "prints what the copy will do to a live source's log and disk, and refuses when that disk could be endangered",
+    () =>
+      withFixture(({ home, install, stubs }) =>
+        Effect.gen(function* () {
+          // A write-ahead log with frames beside the database, as a running server leaves it: the
+          // connection that wrote it is closed, and its log is put back where it was.
+          const wal = `${install.database}-wal`;
+          const database = new NodeSqlite.DatabaseSync(install.database);
+          database.exec("PRAGMA journal_mode=WAL; CREATE TABLE live_probe(k INTEGER PRIMARY KEY)");
+          database.exec("INSERT INTO live_probe VALUES (1)");
+          database.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+          database.exec("INSERT INTO live_probe VALUES (2)");
+          NodeFS.copyFileSync(wal, `${wal}.kept`);
+          database.close();
+          NodeFS.copyFileSync(`${wal}.kept`, wal);
+          NodeFS.rmSync(`${wal}.kept`);
+          const walBytes = NodeFS.statSync(wal).size;
+          assert.isAbove(walBytes, 0);
+
+          const scratch = NodePath.join(home, "live-source");
+          yield* run(scratchArgs(stubs, install, scratch, ["--keep"]));
+          const printed = yield* output;
+          assert.match(
+            printed,
+            new RegExp(
+              `Source log: [\\d.]+ [KMG]?B in ${install.database.replaceAll(".", "\\.")}-wal, so a server has it open\\. The copy holds one read snapshot on the database for about \\d+s \\([\\d.]+ [KMG]B at 100 MB/s, the slowest seen\\), and the server's checkpoints cannot recycle the log meanwhile: it may grow by up to [\\d.]+ [KMG]?B at 100 MB/s, the most a writer has been seen to put there\\. Free on the source's disk: [\\d.]+ GB(, shared with the copy)?; after the copy and the growth: [\\d.]+ GB \\(margin 4\\.0 GB\\)\\.`,
+            ),
+          );
+          assert.match(
+            printed,
+            /The source's -wal after the import: [\d.]+ [KMG]?B; the copy never wrote to it\./,
+          );
+          assert.strictEqual(
+            NodeFS.statSync(wal).size,
+            walBytes,
+            "the stub import left the log alone",
+          );
+
+          // A rate no disk survives: refused with the numbers before anything is created or run.
+          const endangered = NodePath.join(home, "endangered");
+          const exit = yield* Effect.exit(
+            run(scratchArgs(stubs, install, endangered, ["--wal-rate", "1000000000000000"])),
+          );
+          const reason = refusal(exit);
+          assert.include(reason, "the live install's disk could be endangered by the copy");
+          assert.include(
+            reason,
+            "for about 1s, during which the server's checkpoints cannot recycle its -wal and it may grow by",
+          );
+          assert.include(
+            reason,
+            "Stop the server first, as the real cutover does, or pass --wal-rate",
+          );
+          assert.isFalse(exists(endangered));
+          assert.strictEqual(stubs.bdcodeCalls().filter((call) => call[0] === "import").length, 1);
         }).pipe(Effect.provide(testLayer(stubs, home))),
       ),
   );
