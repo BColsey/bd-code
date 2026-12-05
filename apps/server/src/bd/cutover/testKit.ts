@@ -170,6 +170,9 @@ export const makePreviewInstall = Effect.fn("cutoverTestKit.makePreviewInstall")
   return { home, userdata, database } satisfies PreviewInstall;
 });
 
+/** What `bdcode service install` writes (BOOT_SERVICE_UNIT_FILE in apps/server/src/cloud/bootService.ts). */
+export const BD_UNIT = "bdcode.service";
+
 /** A stand-in for the installed `bdcode`: records its argv and does enough of each command. */
 const BDCODE_STUB = `#!/usr/bin/env node
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -223,7 +226,7 @@ if (command === "service" && rest[0] === "install") {
   const host = /^T3CODE_HOST=(.*)$/m.exec(env)?.[1] ?? "127.0.0.1";
   const units = join(here, "units");
   mkdirSync(units, { recursive: true });
-  const unit = existsSync(file("bd-unit")) ? readFileSync(file("bd-unit"), "utf8").trim() : "t3code.service";
+  const unit = existsSync(file("bd-unit")) ? readFileSync(file("bd-unit"), "utf8").trim() : "${BD_UNIT}";
   writeFileSync(join(units, unit), "[Service]\\nExec=/versions/t3 __service-launcher\\nEnvironment=T3CODE_HOME=" + baseDir + "\\n");
   const state = JSON.parse(existsSync(file("units.json")) ? readFileSync(file("units.json"), "utf8") : '{"active":{},"enabled":{}}');
   state.active[unit] = true; state.enabled[unit] = true;
@@ -287,6 +290,9 @@ console.error(\`systemctl stub: unknown \${verb}\`); process.exit(1);
 `;
 
 export const OLD_UNIT = "t3code.service";
+/** The stub's `service install` writes BD_UNIT unless a test gives it another name, as the cutover's shared-name path needs. */
+export const stubBdUnit = (stubs: Stubs, unit: string) =>
+  NodeFS.writeFileSync(NodePath.join(stubs.dir, "bd-unit"), unit + "\n");
 export const DEPENDENTS = ["hermes-t3-notify.timer", "hermes-t3-briefing.timer"] as const;
 export const OLD_UNIT_FILE = `[Unit]
 Description=T3 Code server

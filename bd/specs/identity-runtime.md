@@ -30,6 +30,12 @@ Values come from `bd/rebrand/identity.ts`. Never hard-code a name this file alre
   `bdcode service install` and the desktop app's WSL runtime run. The build, the archive builder,
   both install scripts, `bdcode install`, the npm launcher, the SSH runner and the service
   launcher name that one file; the rebrand tool holds them to it and the guard script checks it.
+- `bdcode service install` writes `bdcode.service` under `~/.config/systemd/user/`, the launchd
+  label `<app id>.service` and the Windows task `bdcode-<domain>-<user>`, the names the desktop
+  app's uninstaller already removes. So BD Code's service sits beside T3 Code's `t3code.service`
+  on one machine instead of overwriting it, and the cutover disables the old unit rather than
+  keeping its file aside. The npm package `t3` declares the `bdcode` bin (`bin/t3.mjs` keeps its
+  name), which is also how the CLI recognises its own global npm install.
 - `apps/server/package.json` declares the `bdcode` bin, and the desktop app installs its bundled
   CLI shim under that name. The shim's marker line is the one `DESKTOP_CLI_SHIM_MARKERS` in
   `apps/server/src/cli/uninstall.ts` already expects, so uninstalling BD Code removes BD Code's

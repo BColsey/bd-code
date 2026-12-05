@@ -1145,6 +1145,49 @@ const ANCHORS: Anchor[] = [
     '        \'{"name":"t3","version":"0.0.45","bin":{"t3":"./dist/bin.mjs"}}\',',
     `        '{"name":"t3","version":"0.0.45","bin":{"${id.cliBinary}":"./dist/bin.mjs"}}',`,
   ),
+  ...inFiles(
+    ["packages/ssh/src/launcherTestHarness.ts"],
+    '        NodePath.join(version, "t3"),',
+    `        NodePath.join(version, "${id.cliBinary}"),`,
+  ),
+  // The service `bdcode service install` writes is bdcode's on every manager: the systemd unit,
+  // the launchd label, the Windows task. It then sits beside T3 Code's unit on one machine instead
+  // of overwriting it, and the desktop app's uninstaller, which looks for these names, finds it.
+  ...inFiles(
+    ["apps/server/src/cloud/bootService.ts"],
+    'const BOOT_SERVICE_NAME = "t3code";',
+    `const BOOT_SERVICE_NAME = "${id.cliBinary}";`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/bootService.ts"],
+    "// (com.t3tools.t3code), so launchd and TCC records never collide.",
+    `// (${id.appId}), so launchd and TCC records never collide.`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/bootService.ts"],
+    'export const BOOT_SERVICE_LAUNCHD_LABEL = "com.t3tools.t3code.service";',
+    `export const BOOT_SERVICE_LAUNCHD_LABEL = "${id.appId}.service";`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/bootService.ts"],
+    '  path.join(localAppData, "t3code", BOOT_SERVICE_TASK_FILE);',
+    `  path.join(localAppData, "${id.cliBinary}", BOOT_SERVICE_TASK_FILE);`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cloud/bootService.ts"],
+    "Check the service log (on Linux, also \\`systemctl --user status t3code.service\\`)",
+    `Check the service log (on Linux, also \\\`systemctl --user status ${id.cliBinary}.service\\\`)`,
+  ),
+  ...inFiles(
+    ["apps/server/src/serviceLauncher.ts"],
+    "export const serviceTaskName = (domain: string, userName: string) => `t3code-${domain}-${userName}`;",
+    `export const serviceTaskName = (domain: string, userName: string) => \`${id.cliBinary}-\${domain}-\${userName}\`;`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/update.ts"],
+    '    return Option.isSome(cgroup) && cgroup.value.includes("/t3code.service");',
+    `    return Option.isSome(cgroup) && cgroup.value.includes("/${id.cliBinary}.service");`,
+  ),
   // The evals rebuild the device prompt from this checkout, whose heading now names this app.
   ...inFiles(
     ["evals/mcp-tool-use/run.test.ts"],
@@ -1788,6 +1831,30 @@ const SWEEPS: Sweep[] = [
     from: "`t3`",
     to: `\`${id.cliBinary}\``,
   },
+  // Tests of the background service name its unit, plist and task as the code does. The label goes
+  // first: it contains the unit's name.
+  ...(
+    [
+      ["com.t3tools.t3code.service", `${id.appId}.service`],
+      ["t3code.service", `${id.cliBinary}.service`],
+      ["t3code-task.xml", `${id.cliBinary}-task.xml`],
+      ["/TN t3code-PC-theo", `/TN ${id.cliBinary}-PC-theo`],
+    ] as const
+  ).map(([from, to]): Sweep => ({
+    scope: [
+      "apps/server/src/cloud/bootService.test.ts",
+      "apps/server/src/cloud/selfUpdate.test.ts",
+      "apps/server/src/cloud/serviceProtection.test.ts",
+      "apps/server/src/cli/service.test.ts",
+      "apps/server/src/cli/up.test.ts",
+      "apps/server/src/cli/update.test.ts",
+      "apps/server/src/cli/uninstall.test.ts",
+      "apps/server/src/cli/up.connect.test.ts",
+      "apps/server/src/serverRuntimeState.test.ts",
+    ],
+    from,
+    to,
+  })),
   // The launcher the install script writes, when upstream's own `~/.local/bin/t3` path returns.
   {
     scope: ["scripts/install.sh"],

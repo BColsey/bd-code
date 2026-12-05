@@ -13,6 +13,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import {
+  BD_UNIT,
   DEPENDENTS,
   makePreviewInstall,
   makeStubs,
@@ -21,6 +22,7 @@ import {
   output,
   readText,
   runningOldUnits,
+  stubBdUnit,
   testLayer,
   type Stubs,
 } from "./testKit.ts";
@@ -60,7 +62,11 @@ const withFixture = <A, E>(use: (fixture: Fixture) => Effect.Effect<A, E, never>
     return yield* use(fixture);
   }).pipe(Effect.scoped);
 
-const cutoverArgs = ({ install, stubs, to, port }: Fixture, extra: ReadonlyArray<string> = []) => [
+const cutoverArgs = (
+  { install, stubs, to, port }: Fixture,
+  extra: ReadonlyArray<string> = [],
+  bdUnit: string = BD_UNIT,
+) => [
   "--bdcode",
   stubs.bdcode,
   "--from",
@@ -72,7 +78,7 @@ const cutoverArgs = ({ install, stubs, to, port }: Fixture, extra: ReadonlyArray
   "--dependents",
   DEPENDENTS.join(","),
   "--bd-unit",
-  OLD_UNIT,
+  bdUnit,
   "--host",
   "127.0.0.1",
   "--port",
@@ -96,7 +102,9 @@ describe("bdcode cutover rollback", () => {
           const { stubs, to } = fixture;
           const unitFile = NodePath.join(stubs.unitDir, OLD_UNIT);
           const backup = NodePath.join(to, "cutover", `${OLD_UNIT}.previous`);
-          yield* cutover(cutoverArgs(fixture, ["--execute"]));
+          // The shared-name path: T3 Code's unit name kept for BD Code's.
+          stubBdUnit(stubs, OLD_UNIT);
+          yield* cutover(cutoverArgs(fixture, ["--execute"], OLD_UNIT));
           assert.include(readText(unitFile), `Environment=T3CODE_HOME=${to}`);
           const before = calls(stubs).length;
 
@@ -152,7 +160,7 @@ describe("bdcode cutover rollback", () => {
             "--to",
             fixture.to,
             "--bd-unit",
-            "bdcode.service",
+            BD_UNIT,
             "--old-unit",
             OLD_UNIT,
             "--dependents",
