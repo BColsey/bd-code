@@ -48,11 +48,24 @@ const command = Command.make(
       Flag.withDescription("Perform the steps. Without it nothing is written."),
       Flag.withDefault(false),
     ),
+    allowPlainHttp: Flag.Boolean("allow-plain-http").pipe(
+      Flag.withDescription(
+        "Stage B: also accept a plain http address on another host. Hermes would send the sign-in's token there unencrypted.",
+      ),
+      Flag.withDefault(false),
+    ),
     stage,
   },
-  ({ profile, hermesHome, bdcode, hermes, apply, stage }) =>
+  ({ profile, hermesHome, bdcode, hermes, apply, allowPlainHttp, stage }) =>
     Effect.gen(function* () {
-      const args: KitArgs = { profile, hermesHome, bdcodeAddress: bdcode, hermes, stage };
+      const args: KitArgs = {
+        profile,
+        hermesHome,
+        bdcodeAddress: bdcode,
+        hermes,
+        stage,
+        allowPlainHttp,
+      };
       const result = yield* run(args, {
         apply,
         interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,

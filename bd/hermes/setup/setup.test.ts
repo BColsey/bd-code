@@ -96,6 +96,7 @@ it.layer(NodeServices.layer)("the set-up kit", (it) => {
           bdcodeAddress: "http://10.0.0.218:3773/",
           hermes: "hermes",
           stage: "all",
+          allowPlainHttp: true,
         };
         const profileDir = profilePath(home, "bdcode");
         const calls = Effect.gen(function* () {
@@ -241,6 +242,80 @@ it.layer(NodeServices.layer)("the set-up kit", (it) => {
         assert.include(foreign.stopped ?? "", "this kit did not create it");
         assert.deepStrictEqual(yield* argvs, ["--version"]);
       }).pipe(Effect.scoped),
+  );
+
+  it.effect("stage B refuses a plain http address on another host unless allowed", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "bd-kit-" });
+      const bin = path.join(root, "bin");
+      const home = path.join(root, "hermes-home");
+      const log = path.join(root, "calls.log");
+      yield* fs.makeDirectory(bin);
+      yield* fs.makeDirectory(home);
+      yield* fs.writeFileString(log, "");
+      yield* fs.writeFileString(path.join(bin, "hermes"), FAKE, { mode: 0o755 });
+      const env = {
+        PATH: `${bin}:${systemPath}`,
+        FAKE_HERMES_LOG: log,
+        HOME: root,
+        FAKE_HERMES_INTERACTIVE: "1",
+      };
+      const lan: KitArgs = {
+        profile: "bdcode",
+        hermesHome: home,
+        bdcodeAddress: "http://10.0.0.218:3773",
+        hermes: "hermes",
+        stage: "b",
+        allowPlainHttp: false,
+      };
+      const argvs = Effect.gen(function* () {
+        const text = yield* fs.readFileString(log);
+        return text
+          .split("\n")
+          .filter((line) => line !== "")
+          .map((line) => {
+            return (JSON.parse(line) as Call).argv.join(" ");
+          });
+      });
+
+      // The dry run says where it stops; --apply stops there before anything is written.
+      const dry = yield* run(lan, { apply: false, interactive: true, env });
+      assert.isTrue(
+        dry.lines.some((line) =>
+          line.startsWith("would stop here: BD Code's address is plain http"),
+        ),
+      );
+      yield* fs.writeFileString(log, "");
+      const refused = yield* run(lan, { apply: true, interactive: true, env });
+      assert.include(refused.stopped ?? "", "plain http on another host");
+      assert.deepStrictEqual(yield* argvs, ["--version"]);
+      assert.isFalse(yield* fs.exists(path.join(home, "profiles")));
+
+      // Stage A never uses the address.
+      const a = yield* run({ ...lan, stage: "a" }, { apply: true, interactive: true, env });
+      assert.isNull(a.stopped);
+
+      // Loopback is local: accepted without the flag, and the server is added at that address.
+      yield* fs.writeFileString(log, "");
+      const local = yield* run(
+        { ...lan, bdcodeAddress: "http://localhost:3773" },
+        { apply: true, interactive: true, env },
+      );
+      assert.include(local.stopped ?? "", "MCP events stay off");
+      assert.include(
+        yield* argvs,
+        "-p bdcode mcp add bdcode --url http://localhost:3773/mcp --auth oauth",
+      );
+
+      // The opt-in sends the token where the person said.
+      const allowed = yield* run(
+        { ...lan, allowPlainHttp: true },
+        { apply: true, interactive: true, env },
+      );
+      assert.include(allowed.stopped ?? "", "MCP events stay off");
+    }).pipe(Effect.scoped),
   );
 
   it("sets HERMES_HOME for every call and drops a gateway URL", () => {

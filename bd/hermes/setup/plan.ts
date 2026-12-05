@@ -16,6 +16,8 @@ export interface KitArgs {
   /** The `hermes` executable. A name is looked up on PATH, as BD Code launches it. */
   readonly hermes: string;
   readonly stage: "a" | "b" | "all";
+  /** Send the MCP sign-in's token to a plain `http` address on another host. Off by default. */
+  readonly allowPlainHttp: boolean;
 }
 
 /** What the pre-flight read. The plan is built from it, so a dry run shows what `--apply` would do. */
@@ -58,18 +60,36 @@ export interface Plan {
 
 export const PROFILE_PATTERN = /^[a-z0-9]+$/;
 
-/** `http(s)://host[:port]` with an optional trailing slash, and nothing else. */
-export const normaliseAddress = (address: string): string | null => {
+const parseAddress = (address: string): URL | null => {
   try {
     const url = new URL(address);
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
     if (url.pathname !== "/" || url.search !== "" || url.hash !== "" || url.username !== "") {
       return null;
     }
-    return `${url.protocol}//${url.host}`;
+    return url;
   } catch {
     return null;
   }
+};
+
+/** `http(s)://host[:port]` with an optional trailing slash, and nothing else. */
+export const normaliseAddress = (address: string): string | null => {
+  const url = parseAddress(address);
+  return url === null ? null : `${url.protocol}//${url.host}`;
+};
+
+/** The hosts BD Code's own sign-in treats as loopback; a token sent to them does not leave the machine. */
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * Hermes's MCP client (the Python SDK) attaches the sign-in's token without asking whether the
+ * server is `https` or local, unlike the clients `docs/user/outside-agents.md` describes. So the kit
+ * refuses a plain `http` address on another host unless the person allows it.
+ */
+export const needsPlainHttpConsent = (address: string): boolean => {
+  const url = parseAddress(address);
+  return url !== null && url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname);
 };
 
 /**
@@ -144,7 +164,18 @@ export const plan = (args: KitArgs, state: KitState): Plan => {
         ...steps,
         stop(
           "address",
-          "BD Code's address is http:// or https://, a host and an optional port, and nothing else, for example http://10.0.0.218:3773.",
+          "BD Code's address is http:// or https://, a host and an optional port, and nothing else, for example http://localhost:3773.",
+        ),
+      ],
+    };
+  }
+  if (args.stage !== "a" && !args.allowPlainHttp && needsPlainHttpConsent(args.bdcodeAddress)) {
+    return {
+      steps: [
+        ...steps,
+        stop(
+          "plain-http",
+          "BD Code's address is plain http on another host, so Hermes would send the sign-in's token to it unencrypted. Use http://localhost:<port> when Hermes runs on BD Code's own machine, or an https address. Pass --allow-plain-http to send it anyway.",
         ),
       ],
     };
