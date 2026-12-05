@@ -16,7 +16,7 @@ import { Argument, Flag } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 
 import { readBootstrapEnvelope } from "../bootstrap.ts";
-import { INERT_ENV } from "@bdcode/kit/inert/shared";
+import { INERT_ENV, INERT_INTERRUPT_ENV } from "@bdcode/kit/inert/shared";
 import * as InertMode from "../bd/inert/InertMode.ts";
 import { resolveServiceLauncherMode } from "../cloud/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
@@ -177,6 +177,11 @@ const EnvServerConfig = Config.all({
   tlsCaPath: Config.String("T3CODE_TLS_CA").pipe(Config.option, Config.map(Option.getOrUndefined)),
   // BD Code: the inert server mode; see inertFlag.
   inert: Config.Boolean(INERT_ENV).pipe(Config.option, Config.map(Option.getOrUndefined)),
+  // BD Code: the cutover's release step: an inert server that writes what a shutdown writes when it stops.
+  inertInterrupt: Config.Boolean(INERT_INTERRUPT_ENV).pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
 });
 
 const DevAuthTokenConfig = Config.Redacted("T3CODE_DEV_AUTH_TOKEN").pipe(
@@ -538,6 +543,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     ...(tlsKeyPath === undefined ? {} : { tlsKeyPath }),
     ...(tlsCaPath === undefined ? {} : { tlsCaPath }),
     ...(inert === undefined ? {} : { inert }),
+    ...(env.inertInterrupt === true ? { inertInterrupt: true } : {}),
   };
 
   return config;

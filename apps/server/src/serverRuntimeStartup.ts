@@ -456,7 +456,17 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       if (Option.isSome(delegationQueue)) yield* delegationQueue.value.pause();
       // BD Code: in the inert mode the shutdown reconciles nothing, as the start recovers nothing, so
       // a stopped copy keeps the rows its report reads (bd/specs/rehearsal-isolation.md).
-      if ((yield* InertMode.InertMode).enabled) {
+      const inert = yield* InertMode.InertMode;
+      if (inert.enabled) {
+        // BD Code: the cutover's release step has an inert server write what a shutdown writes, so the
+        // first live start resumes nothing; prepareForShutdown, the restart continuation, never runs here.
+        if (inert.interruptOnStop) {
+          const reconciliation = yield* providerRuntimeRecovery.reconcile("shutdown");
+          yield* Effect.logInfo(
+            "V2 orchestration shutdown reconciliation completed",
+            reconciliation,
+          );
+        }
         yield* providerSessions.shutdown;
       } else {
         yield* providerRuntimeRecovery.prepareForShutdown.pipe(

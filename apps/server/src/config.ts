@@ -88,6 +88,8 @@ export class ServerConfig extends Context.Service<
     readonly tlsCaPath?: string | undefined;
     /** BD Code: the inert server mode (bd/inert/InertMode.ts), with what enabled it; undefined when off. */
     readonly inert?: InertMode.InertModeSource | undefined;
+    /** BD Code: the cutover's release step (BDCODE_INERT_INTERRUPT): an inert server writes what a shutdown writes when it stops. */
+    readonly inertInterrupt?: true | undefined;
   }
 >()("t3/config/ServerConfig") {
   static readonly layerTest = (
