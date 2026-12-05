@@ -27,9 +27,13 @@ export const NAVIGATED_AWAY_NOTE = msg(
   "Its panel tried to leave the page BD Code gave it, which is how a plugin could send data out. It stays closed until you open it again from Settings.",
 );
 
-/** Shown for every sealed frame: BD Code can block WebRTC only in Chromium 152 and later. */
+/**
+ * Shown for every sealed frame: only what the tests showed (bd/specs/plugin-host-v2.md, "Not safe
+ * yet"). Chromium 157 closed the last way out (tested in 158); the desktop app was not run; 152 to
+ * 156 crash instead of sending; elsewhere a panel can reach a server of its choice.
+ */
 export const SEALED_FRAME_NOTE = msg(
-  "In the desktop app, and in Chrome, Edge and other Chromium browsers from version 152, BD Code blocks WebRTC from sealed frames. In Firefox, Safari and older browsers a panel could still open a WebRTC connection to a server of its choice. Treat anything a panel can see as something it could send out.",
+  "BD Code blocks WebRTC from sealed frames in Chrome, Edge and other Chromium browsers from version 157; this was tested in 158. The desktop app is expected to block it too, but that has not been checked. In Chromium 152 to 156 a panel cannot open a WebRTC connection itself, though it may crash its own tab trying. In Firefox, Safari and older browsers a panel can still reach a server of its choice. Treat anything a panel can see as something it could send out.",
 );
 
 export const CONTENT_WITHOUT_NETWORK_NOTE = msg(

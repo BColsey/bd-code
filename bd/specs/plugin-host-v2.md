@@ -218,9 +218,11 @@ connect-src 'none'; form-action 'none'; base-uri 'none'
 **WebRTC** (see [What was checked](#what-was-checked)). Two layers, on every panel:
 
 - `Connection-Allowlist: ("<folder>*" "<granted origin>/*" ...); webrtc=block`
-  (`buildConnectionAllowlist`) on every frame response. Chromium 152 and later refuse WebRTC from the
-  document and the local frames it makes, and hold every other connection to the listed patterns on
-  top of CSP. With no folder the list is empty. Other browsers ignore it.
+  (`buildConnectionAllowlist`) on every frame response. Chromium 157 and later (158 tested) refuse
+  WebRTC from the document and every frame it makes, and hold every other connection to the listed
+  patterns on top of CSP. In 152 to 156 the allowlist is only partly enforced: the page's own ICE
+  checks still go out (see [Not safe yet](#not-safe-yet-or-not-done-here)). With no folder the list is
+  empty. Other browsers ignore it.
 - Every HTML file a panel frame serves gets
   `<script>delete window.RTCPeerConnection;delete window.webkitRTCPeerConnection</script>` as its
   first script (`withoutWebRtc`): right after a doctype that only whitespace comes before, and
@@ -529,7 +531,7 @@ two frames down) is read through a Playwright command, `bdPluginPanelText`, with
 19. Message text goes to a version 2 plugin only with `events:content` and at least one `network`
     origin. Without origins, the user was told the panel cannot make web requests, and in Firefox,
     Safari and Chromium before 152 WebRTC from a `srcdoc` child (test 8) would let it send text
-    anyway. Kept although Chromium 152 and later block it.
+    anyway. Kept although Chromium 157 and later block it.
 20. The SDK is not put into version 2 documents; `window.BDPlugin` is only the version 1 SDK's
     second name.
 21. `thread:create` and `prompt:inject` never send. `threads:send` reaches only the thread on screen
@@ -560,8 +562,11 @@ two frames down) is read through a Playwright command, `bdPluginPanelText`, with
     constructor. A `srcdoc` child has its own and nothing stops it, so a panel can reach a server of
     its choice. Not tested here.
   - Mitigated where open: message text is withheld from panels without `network` (choice 19). The
-    consent screen and the user doc say where BD Code blocks WebRTC and where it cannot, and that
-    anything a panel can see, it could send.
+    consent screen and the user doc say what was shown, in the same words as this list: blocked
+    from 157 (tested in 158), the desktop app unchecked, a crash instead of a connection in 152 to
+    156, open elsewhere. A consent screen claims nothing that was not shown.
+- **The desktop app** was not run with a panel. Until a running-app pass repeats test 8 in it,
+  its entry above stays "expected".
 - **DNS prefetch.** Test 4 saw no outside connection from `prefetch`, `preconnect` or
   `dns-prefetch`, but it cannot see DNS lookups. `X-DNS-Prefetch-Control: off` is a hint, so a
   browser may still resolve a name a panel writes into a link. The connection allowlist also covers
