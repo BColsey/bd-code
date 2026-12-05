@@ -159,6 +159,25 @@ name the relay and hosted app answer on.
    `bdcode service install` writes.
 5. Delete the scratch home.
 
+### Rehearsal result, 2026-12-05
+
+Run from `bd/release-1` at `8f0f6a7ce1` against the live install, without secrets, in the inert
+mode (`node bd/cutover/rehearse.ts`). The live service kept running.
+
+- Copy: 26.6 GB in 5 min 58 s. The live `-wal` stayed at 32 MB.
+- Start to ready, migrations included: 4 min 57 s. `61_PeerLinks` to `143_PushDevices`.
+- Counts, source to copy: projects 114 to 114, threads 1,898 to 1,898, scheduled tasks 30 to 30,
+  sessions 58 to 58, attachment files 104 to 104. Messages 48,228 to 48,229 and thread items
+  389,106 to 389,108: the copy has more, which fits the live server writing between the source
+  count and the copy's snapshot, but that was not confirmed.
+- Nothing outside the scratch home changed (938 sentinel entries), no connection left loopback,
+  no client request was made.
+- The server tried to run `ssh -G` for a saved SSH environment twice; the process guard refused
+  it. That is a worker the inert mode does not park yet.
+- The copy held 3 runs in flight, 369 queued turns and 123 armed usage-limit recoveries. On the
+  real cutover the first start would act on all of them at once unless they are dealt with
+  first: see phase 3, step 3.
+
 ## Phase 3: cut over
 
 Run from the owner's own SSH shell as a script. Agent threads run inside the service being
@@ -166,7 +185,9 @@ stopped and cannot drive it.
 
 1. Stop `t3code.service`, `hermes-t3-notify.timer` and `hermes-t3-briefing.timer`.
 2. Run the real import into `~/.bdcode`.
-3. Install the BD Code service on `10.0.0.218:3773` and start it.
+3. Install the BD Code service on `10.0.0.218:3773`. Start it once with `--inert` and look at
+   what is waiting: armed usage-limit recoveries, queued turns, runs in flight, and scheduled
+   tasks whose time passed. The owner decides which to release; then start it for real.
 4. Check the scheduled tasks' next-run times, open three threads, send one message.
 5. Repoint `t3_bridge.py`, the digest script and the boot guard at `~/.bdcode` and `bdcode`.
 6. Re-pair browsers, mobile and the X570 peer link. The import does not carry `environment-id`,
