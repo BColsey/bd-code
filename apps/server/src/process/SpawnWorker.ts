@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { supportsEnvChdir } from "@t3tools/shared/envTrampoline";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as InertMode from "../bd/inert/InertMode.ts";
 import { windowsSystem32Path } from "@t3tools/shared/windowsSystem";
 
 // Windows runs CreateProcess synchronously on the calling thread, and antivirus or a busy disk can
@@ -572,6 +573,9 @@ export const layer = Layer.unwrap(
 /** Workers on Windows, and on Linux where `NonBlockingSpawner` has no GNU `env -C` to use. */
 export const layerServer = Layer.unwrap(
   Effect.gen(function* () {
+    // BD Code: the inert mode keeps the plain spawner, which the process guard reaches; a worker
+    // pool would spawn from an unguarded isolate, and the probe below starts a process (bd/inert/InertMode.ts).
+    if ((yield* InertMode.InertMode).enabled) return NodeChildProcessSpawner.layer;
     const platform = yield* HostProcess.Platform;
     if (platform === "win32") return layer;
     if (platform === "linux" && !(yield* Effect.promise(supportsEnvChdir))) return layer;

@@ -182,7 +182,7 @@ describe("the inert server mode", () => {
         assert.isTrue(Exit.isFailure(spawned));
         const error = Exit.isFailure(spawned) ? Cause.squash(spawned.cause) : undefined;
         assert.strictEqual(
-          (error as { _tag?: string; reason?: { _tag: string } }).reason._tag,
+          (error as { _tag?: string; reason?: { _tag?: string } }).reason?._tag,
           "PermissionDenied",
         );
         const recorded = Ledger.ledger().entries();

@@ -22,6 +22,7 @@ import {
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import type { SourceControlProcessInput } from "@t3tools/source-control-core/server/SourceControlHost";
 
+import * as InertMode from "../bd/inert/InertMode.ts";
 import * as ProcessRunner from "../processRunner.ts";
 
 export interface VcsProcessInput {
@@ -362,6 +363,21 @@ export const make = Effect.gen(function* () {
   });
 
   const run = Effect.fn("VcsProcess.run")(function* (input: VcsProcessInput) {
+    // BD Code: the inert mode runs no git and no forge CLI; the refusal is the one of a missing executable (bd/inert/InertMode.ts).
+    if ((yield* InertMode.InertMode).enabled) {
+      return yield* new VcsProcessSpawnError({
+        operation: input.operation,
+        command: input.command,
+        cwd: input.cwd,
+        argumentCount: input.args.length,
+        cause: Object.assign(
+          new Error(`spawn ${input.command} EPERM: the server is in the inert mode`),
+          {
+            code: "EPERM",
+          },
+        ),
+      });
+    }
     const bounded = vcsProcesses.withPermits(1)(runUnbounded(input));
     if (
       input.command === "git" &&

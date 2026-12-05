@@ -19,6 +19,8 @@ import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+
+import * as InertMode from "./bd/inert/InertMode.ts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- the shared login shell probe runs synchronously through execFileSync.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeOS from "node:os";
@@ -128,6 +130,8 @@ export const fixPath = Effect.fn("fixPath")(function* (options?: {
 }): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path> {
   const platform = yield* HostProcess.Platform;
   const env = yield* HostProcess.Environment;
+  // BD Code: the inert mode keeps the PATH it was given; reading a login shell starts a process (bd/inert/InertMode.ts).
+  if ((yield* InertMode.InertMode).enabled) return;
 
   if (platform === "win32") {
     // Desktop already populated the child env; repeating PowerShell probes costs seconds.
