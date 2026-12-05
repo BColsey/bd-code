@@ -2291,23 +2291,30 @@
   "c65de112b48a66ed": "Adicionar link de pareamento",
   "bc8ab792af1d656f": "Execute no seu computador:",
   "0ba14e4e920cfa00": "Ou baixe o app para desktop",
-  "0e79b7a6508a6286": "Depois",
-  "363b9991fa23d36b": [
-    "Pule a instalação se você já tem o ",
-    {
-      "c": "t3",
-      "i": 1,
-      "t": "code"
-    },
-    ". Se o",
+  "69f4bebc80597428": [
+    "Install BD Code on that computer first: download the release for its platform from",
     " ",
     {
-      "c": "t3",
-      "i": 2,
-      "t": "code"
+      "t": "a",
+      "i": 1,
+      "c": "GitHub Releases"
     },
-    " não for encontrado após a instalação, adicione ao seu PATH a pasta indicada pelo instalador."
+    ", unpack the archive and run ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "scripts/install.sh"
+    },
+    " ",
+    "(Windows: ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "scripts/install.ps1"
+    },
+    ") from it. BD Code has no hosted installer and is not on npm."
   ],
+  "0e79b7a6508a6286": "Then",
   "87b24d00c08f54bb": "Não foi possível abrir o arquivo de atalhos de teclado",
   "0ee16208cbfcdbf4": "Erro desconhecido ao abrir o arquivo.",
   "9e20856550715c74": [
@@ -3229,8 +3236,8 @@
   "62450481c00d2ef3": "O ambiente do rascunho não está disponível para limpar a transcrição.",
   "0674544195fcdc39": "A transcrição original foi adicionada.",
   "c64cb58d9cecbcd2": "Falha ao limpar a transcrição",
-  "296496693cdac0db": "O comando t3 não está disponível.",
-  "efbcef7bc9bbda01": "Falha ao carregar o estado do comando t3.",
+  "a061d3f5cec547d0": "The bdcode command is unavailable.",
+  "9a38b651640150f0": "Failed to load the bdcode command state.",
   "1bf6910332426e62": "O acesso à rede do desktop não está disponível.",
   "453d2f1825d6e763": "Falha ao carregar o estado de exposição do servidor do desktop.",
   "2f388f3d76869c03": "Falha ao carregar os endpoints anunciados do desktop.",
@@ -8297,17 +8304,17 @@
       "v": "v"
     }
   ],
-  "d0e747ae0c4f68a5": "Não foi possível instalar o t3",
-  "ba3ac338f36cba74": "Não foi possível remover o t3",
-  "9c942b53b58119b8": "Não foi possível adicionar o t3 ao PATH",
-  "d202add9a5451877": "Another t3 at {path} runs first in a new terminal. Remove it to use BD Code's.",
-  "15b191b87e04169a": "Run BD Code's CLI as `t3` from any terminal.",
+  "f58ee5ea4e1f32a0": "Could not install bdcode",
+  "aea16339d8bc5b17": "Could not remove bdcode",
+  "8458c447f16e76b8": "Could not add bdcode to PATH",
+  "2e58147f7a06aa1a": "Another bdcode at {path} runs first in a new terminal. Remove it to use BD Code's.",
+  "be26bd80b4731222": "Run BD Code's CLI as `bdcode` from any terminal.",
   "4f6e93011ef2da6f": "Instalado em {path}. Abra um novo terminal para usá-lo.",
   "371ca438cf467125": "Instalado em {path} e adicionado ao PATH em {file}. Abra um novo terminal para usá-lo.",
   "fd3eece9d1a7ea38": "Instalado em {path}, que ainda não está no seu PATH.",
-  "5fff98fa978bd008": "Instalado em {path}, que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`.",
-  "dc06294dd4078b00": "Remover",
-  "b707d919dbf0222a": "Instalar",
+  "5d04076904fa35c1": "Installed at {path}, which is not on your PATH yet. Add its folder to your PATH to run `bdcode`.",
+  "f90d7782bf07130b": "Remover",
+  "528e8c261e550c07": "Instalar",
   "9a284b5893dc04a2": "Modelo do OpenRouter",
   "c8361c16c47d5fb5": "Pesquisar modelos de transcrição",
   "d72eccdd92d4f989": "Não foi possível salvar esta alteração. Verifique sua conexão e tente novamente.",
@@ -12796,7 +12803,7 @@
   "0c5fc3b5e41e1956": "títulos gerados de threads prompt estilo personalizado nomenclatura renomear gerar novamente",
   "a83570bcb45d8fa1": "sobre verificar atualizações baixar instalar atualizar versão",
   "d65bdf6748801734": "canal de versões estável latest nightly pré-lançamento",
-  "0767c794edea8f03": "Comando t3",
+  "26dea1a4edca35eb": "bdcode command",
   "46dd4dc08c1e552f": "cli terminal shell path instalar linha de comando",
   "86479042bae0e2db": "App móvel",
   "dc2a999ca67ccf31": "celular tablet iPhone iPad iOS Android App Store Google Play QR",

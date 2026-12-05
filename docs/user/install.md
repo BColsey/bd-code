@@ -10,50 +10,29 @@ launch BD Code and configure providers afterwards.
 
 ## Command line
 
+BD Code has no hosted installer and is not on npm: `npx t3` and `npm i -g t3` name another
+product. Download the release archive for your platform from
+[GitHub Releases](https://github.com/BColsey/bd-code/releases), then either run the install
+script it carries, or unpack it by hand.
+
 ```bash
-curl -fsSL https://t3.codes/install.sh | sh
+T3CODE_VERSION=<version> sh scripts/install.sh
 ```
 
-On Windows, in PowerShell:
+On Windows, in PowerShell, from the unpacked archive:
 
 ```powershell
-irm https://t3.codes/install.ps1 | iex
+$env:T3CODE_VERSION = "<version>"; .\scripts\install.ps1
 ```
 
-This installs the `bdcode` command to `~/.local/bin`. If that folder is not on your
-`PATH` yet, the installer says so and, for zsh, bash on Linux, and fish, prints
-a command to add it. On Windows, `bdcode` works in the same PowerShell window right
-away; add the folder to your `PATH` for new windows. If a `bdcode` that the
-installer or the desktop app did not create is already there, it leaves that
-one alone and stops. Set `T3CODE_CHANNEL=nightly` to install the nightly train, or
-`T3CODE_VERSION` to pin an exact version.
+This installs the `bdcode` command to `~/.local/bin` and the release under
+`~/.bdcode/runtime/versions/<version>`. If that folder is not on your `PATH` yet, the
+installer says so and prints the line to add. `T3CODE_RELEASE_BASE_URL` selects a mirror for the
+archive. To unpack by hand instead, see
+[Cut one machine over](../operations/04_cutover-from-t3-code.md#1-build-and-install-the-release-cli).
 
-| Task                                  | Command                                                                             |
-| ------------------------------------- | ----------------------------------------------------------------------------------- |
-| Start the server and open the web app | `bdcode`                                                                            |
-| Start the server without a browser    | `bdcode serve`                                                                      |
-| Use it from your other devices        | `bdcode up` ([details](./remote-access.md))                                         |
-| Keep it running in the background     | `bdcode service install` ([details](./background-service.md))                       |
-| Move to the newest release            | `bdcode update`                                                                     |
-| Reclaim database space                | `bdcode doctor` ([details](./background-service.md#reclaim-database-space))         |
-| Remove it again                       | `bdcode uninstall`                                                                  |
-| Copy threads over from T3 Code        | `bdcode import --from ~/.t3` ([details](./thread-migration.md#coming-from-t3-code)) |
-
-Run `bdcode help` or `bdcode --help` for the full reference. To start in a new working
-directory, use an explicit path such as `bdcode ./my-project`. A bare directory name
-is accepted only if it already exists.
-
-If `bdcode` or `bdcode start` reports an already running server, run the `bdcode pair`
-command it names and open the pairing URL to connect to that server. Stop it
-before starting a replacement, or use a different `--base-dir` for an
-independent server.
-
-To try BD Code once without installing it, run `npx t3@latest` instead (needs
-Node.js for `npx`). It offers to install the `bdcode` command first. If you say no,
-it asks again at the next minor release, and `npx t3 install` installs it later.
-`npx t3` always runs the version npm picked, even when a `bdcode` is installed. On
-the nightly train, run your installed `bdcode` (for example `bdcode connect`), not
-`npx t3`, which runs the latest stable release.
+To try a release once without installing it, unpack the archive anywhere and run its `bdcode`
+directly: `./bdcode --version` prints the version you unpacked.
 
 ### Intel Macs
 
@@ -62,79 +41,42 @@ run a server there, build it from source with `vp`, which provides the Node vers
 ([Install vp](../operations/00_development.md#first-checkout)):
 
 ```bash
-git clone https://github.com/pingdotgg/t3code
-cd t3code && vp i && vp run build:desktop
+git clone https://github.com/BColsey/bd-code
+cd bdcode && vp i && vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 
-`bdcode update` and the background service do not apply to a server run this way;
-update it with `git pull` and a rebuild.
+The background service does not apply to a server run this way; update it with
+`git pull` and a rebuild. BD Code has no self-update.
 
 ## Desktop app
 
-Download a release from [GitHub Releases](https://github.com/pingdotgg/t3code/releases),
-or use a package manager:
-
-| Platform           | Install                                                      |
-| ------------------ | ------------------------------------------------------------ |
-| Windows            | `winget install T3Tools.T3Code`                              |
-| Windows (Scoop)    | `scoop install extras/t3code`                                |
-| macOS              | `brew install --cask t3-code`                                |
-| Debian, Ubuntu     | `sudo apt install ./M3-Code-*.deb`                           |
-| Arch Linux         | `yay -S t3code-bin`                                          |
-| Arch Linux nightly | `yay -S t3code-nightly-bin`                                  |
-| Nix                | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code` |
+Download the desktop build for your platform from
+[GitHub Releases](https://github.com/BColsey/bd-code/releases). There is no package-manager
+or store distribution.
 
 ### Linux
 
-AppImage and `.deb` downloads are available for x86_64 and ARM64. Check your
-architecture with `uname -m`: for `x86_64`, choose a file ending in
-`x86_64.AppImage` or `amd64.deb`; for `aarch64`, choose `arm64.AppImage` or
-`arm64.deb`.
+AppImage and `.deb` builds are available for x86_64 and ARM64. Check your architecture with
+`uname -m`: for `x86_64`, choose a file ending in `x86_64.AppImage` or `amd64.deb`; for
+`aarch64`, choose `arm64.AppImage` or `arm64.deb`.
 
-To launch an AppImage, open a terminal in its download folder. Replace
-`T3-Code.AppImage` below with the exact filename you downloaded:
+To launch an AppImage, open a terminal in its download folder. Replace `BD-Code.AppImage`
+below with the exact filename you downloaded:
 
 ```bash
-chmod +x ./T3-Code.AppImage
-./T3-Code.AppImage
+chmod +x ./BD-Code.AppImage
+./BD-Code.AppImage
 ```
 
-The `.deb` updates itself like the other desktop builds. It asks for your
-password to install each update. If your desktop has no password prompt, the
-update fails. Download the new `.deb` and install it the same way.
-
-The AUR packages support x86_64 and ARM64.
-Update AUR installs with your AUR helper, such as `yay -Syu`, instead of the
-in-app updater.
-
-### Nix (nixpkgs)
-
-BD Code is maintained in [nixpkgs](https://github.com/NixOS/nixpkgs/tree/nixos-unstable/pkgs/by-name/t3/t3code).
-The command above installs from `nixos-unstable` and requires Nix 2.30 or later with
-`nix-command` and `flakes` enabled. Launch the desktop app with `t3code-desktop`;
-the package also includes the `bdcode` command.
-
-On NixOS, you can instead add the package to your system configuration, using
-a nixpkgs revision that includes `t3code`:
-
-```nix
-environment.systemPackages = [ pkgs.t3code ];
-```
-
-Apply the change with `sudo nixos-rebuild switch`. For Home Manager, add
-`pkgs.t3code` to `home.packages` and run `home-manager switch`.
-
-Update a profile installation with `nix profile upgrade t3code`. For NixOS or
-Home Manager, update your configuration's nixpkgs input or channel and rebuild.
-Nix manages both the desktop app and the bundled
-`bdcode` command; use Nix to update them instead of the in-app updater or `bdcode update`.
+The `.deb` asks for your password to install. To update either build, download the new one and
+install it the same way; BD Code has no in-app updater.
 
 ### The `bdcode` command
 
 The desktop app includes the `bdcode` command-line tool. A new install sets it up
 on first launch; after an update, or any time, choose **Install** next to
-**t3 command** in **Settings → About**. On macOS and Linux it adds a `bdcode` link
+**bdcode command** in **Settings → About**. On macOS and Linux it adds a `bdcode` link
 in `~/.local/bin` (or `~/bin`); on Windows it adds the app's command folder to
 your `PATH`. Open a new terminal afterwards. If the folder is not on your
 `PATH`, **Add to PATH** on the Welcome page or in **Settings → About** adds one
@@ -170,27 +112,14 @@ folder paths, so in the web app use **Add project** instead.
 
 ## Mobile app
 
-The BD Code app for Android is published from this repository's
-[releases](https://github.com/MiaAI-Lab/m3code/releases?q=mobile-m3-). The official
-T3 Code app from the
-[App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or
-[Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code) also
-connects to this server unchanged.
-The phone connects to a server on another machine. Follow
+The BD Code app for iOS and Android is built from this repository under BD Code's own
+identifiers; there is no store listing yet. It connects to a server on another machine. Follow
 [remote access](./remote-access.md) to pair it with a pairing link.
 
-Store links and QR codes are also available in **Settings → About → Mobile app**
-on web and desktop. Both apps work with stable and Nightly servers. Test builds are optional:
-
-- **iPhone and iPad:** the BD Code app is built from this repository; TestFlight is invite-only.
-- **Android:** download the APK from the
-  [BD Code Android releases](https://github.com/MiaAI-Lab/m3code/releases?q=mobile-m3-).
-
-If the app crashes during launch, open Settings → Diagnostics on the next launch
-that succeeds. It lists startup crashes from the last 7 days with the error and
-component stack that store crash reports leave out. Copy the report and paste it
-into a GitHub issue. Error messages can quote values from the app, so read it over
-before sharing.
+If the app crashes during launch, open Settings → Diagnostics on the next launch that succeeds.
+It lists startup crashes from the last 7 days with the error and component stack that store
+crash reports leave out. Copy the report and paste it into a GitHub issue. Error messages can
+quote values from the app, so read it over before sharing.
 
 ## Providers
 

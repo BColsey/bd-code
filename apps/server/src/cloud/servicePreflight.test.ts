@@ -27,7 +27,13 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   const reason = result.status === "blocked" ? result.reason : "";
   expect(reason).toMatch(new RegExp(`\\b${launcherProtocol}\\b`));
   expect(reason).toMatch(new RegExp(`\\b${SERVICE_LAUNCHER_PROTOCOL}\\b`));
-  expect(reason).toContain("curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=9.8.7 sh");
+  // BD Code has no hosted installer (bd/adr/0009): the step names the script in the release and
+  // the exact version, never another project's download.
+  expect(reason).toContain("scripts/install.sh");
+  expect(reason).toContain("T3CODE_VERSION=9.8.7");
+  expect(reason).toContain("runtime/versions/9.8.7/");
+  expect(reason).not.toMatch(/https?:\/\//);
+  expect(reason).not.toContain("t3.codes");
   expect(reason).toContain("~/.local/bin/bdcode service install");
   expect(reason).toContain("bdcode --version");
   expect(reason).toContain("which -a bdcode");

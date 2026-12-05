@@ -97,7 +97,8 @@ export class IncompatibleServerProtocolError extends Schema.TaggedError<Incompat
   override get message(): string {
     return [
       `The running BD Code server (${this.serverVersion}) speaks orchestration protocol ${String(this.serverProtocolVersion)}, but this CLI speaks protocol ${String(ORCHESTRATION_PROTOCOL_VERSION)}.`,
-      `Pair with the matching CLI instead: \`${this.pairCommand}\`.`,
+      // BD Code has no npm package, so the matching release is installed by hand (bd/adr/0009).
+      `Install release ${this.serverVersion} by hand (scripts/install.sh with T3CODE_VERSION=${this.serverVersion}), then pair with it: \`${this.pairCommand}\`.`,
     ].join("\n");
   }
 }
@@ -650,7 +651,7 @@ export const pairCommand = Command.make("pair", {
         return yield* new IncompatibleServerProtocolError({
           serverVersion: target.descriptor.serverVersion,
           serverProtocolVersion,
-          pairCommand: `npx t3@${target.descriptor.serverVersion} pair${baseDirArgs}`,
+          pairCommand: `bdcode pair${baseDirArgs}`,
         });
       }
 

@@ -977,21 +977,23 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           pairing.credential,
           requestMetadata,
         );
-        const upgrade = (headers: Record<string, string>) =>
+        const upgrade = (headers: Record<string, string>, remoteAddress?: string) =>
           serverAuth.authenticateWebSocketUpgrade(
             serverRequest({
               url: "/ws",
               cookies: { [sessions.cookieName]: exchanged.sessionToken },
               headers: { host: "192.168.1.50:3773", ...headers },
+              ...(remoteAddress === undefined ? {} : { remoteAddress }),
             }),
             "rpc",
           );
 
         yield* upgrade({ origin: "http://192.168.1.50:3773" });
-        yield* upgrade({
-          origin: "https://box.tail1234.ts.net",
-          "x-forwarded-host": "box.tail1234.ts.net",
-        });
+        // A configured proxy's forwarded host names the origin the browser saw.
+        yield* upgrade(
+          { origin: "https://box.tail1234.ts.net", "x-forwarded-host": "box.tail1234.ts.net" },
+          "127.0.0.1",
+        );
         yield* upgrade({ origin: "bdcode://app" });
         yield* upgrade({ origin: "http://localhost:5733" });
         yield* upgrade({});
@@ -1000,6 +1002,20 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         expect(otherPort._tag).toBe("ServerAuthInvalidCredentialError");
         const opaque = yield* Effect.flip(upgrade({ origin: "null" }));
         expect(opaque._tag).toBe("ServerAuthInvalidCredentialError");
+        // Attack (bd/specs/privacy-closeout.md, item 5): a stranger's own X-Forwarded-Host used
+        // to vouch for its origin on a cookie-authenticated upgrade. Only a configured proxy's
+        // does now; the same headers from a LAN peer, or from loopback when it is not trusted,
+        // are refused.
+        const stranger = yield* Effect.flip(
+          upgrade(
+            { origin: "https://box.tail1234.ts.net", "x-forwarded-host": "box.tail1234.ts.net" },
+            "192.168.1.23",
+          ),
+        );
+        expect(stranger._tag).toBe("ServerAuthInvalidCredentialError");
+        expect(stranger).toMatchObject({
+          diagnostic: "Browser sessions are only accepted from the app's own origin.",
+        });
       }).pipe(
         Effect.provide(
           layerEnvironmentAuth({
@@ -1036,6 +1052,43 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           post({ origin: "http://localhost:3000", "sec-fetch-site": "same-site" }),
         );
         expect(otherPort._tag).toBe("ServerAuthInvalidCredentialError");
+        // Attack (item 5): the same stranger's X-Forwarded-Host on an HTTP request.
+        const stranger = yield* Effect.flip(
+          post({
+            origin: "https://box.tail1234.ts.net",
+            "x-forwarded-host": "box.tail1234.ts.net",
+          }),
+        );
+        expect(stranger._tag).toBe("ServerAuthInvalidCredentialError");
+        // A configured proxy (loopback, by default) may name the host it forwards for.
+        yield* serverAuth.authenticateHttpRequest(
+          serverRequest({
+            url: "/",
+            remoteAddress: "127.0.0.1",
+            cookies: { [sessions.cookieName]: exchanged.sessionToken },
+            headers: {
+              host: "localhost:13773",
+              origin: "https://box.tail1234.ts.net",
+              "x-forwarded-host": "box.tail1234.ts.net",
+            },
+          }),
+        );
+        // And it may not name a host that is not the origin's.
+        const proxyOtherHost = yield* Effect.flip(
+          serverAuth.authenticateHttpRequest(
+            serverRequest({
+              url: "/",
+              remoteAddress: "127.0.0.1",
+              cookies: { [sessions.cookieName]: exchanged.sessionToken },
+              headers: {
+                host: "localhost:13773",
+                origin: "https://evil.example",
+                "x-forwarded-host": "box.tail1234.ts.net",
+              },
+            }),
+          ),
+        );
+        expect(proxyOtherHost._tag).toBe("ServerAuthInvalidCredentialError");
         const state = yield* serverAuth.getSessionState(
           serverRequest({
             url: "/",

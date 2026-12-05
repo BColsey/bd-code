@@ -154,9 +154,9 @@ export function formatServiceChange(
   result: Extract<ServiceReconcileResult, { readonly changed: true }>,
 ): string {
   if (result.plan.handedOff === true) {
-    return `Service update to t3@${packageJson.version} queued. This session will disconnect.\nLog: ${result.plan.logPath}`;
+    return `Service update to bdcode ${packageJson.version} queued. This session will disconnect.\nLog: ${result.plan.logPath}`;
   }
-  return `Service ${result.previouslyInstalled ? "updated" : "installed"} · t3@${packageJson.version}\nLog: ${result.plan.logPath}`;
+  return `Service ${result.previouslyInstalled ? "updated" : "installed"} · bdcode ${packageJson.version}\nLog: ${result.plan.logPath}`;
 }
 
 const MEMORY_CONTROLLER_DISABLED =
@@ -207,17 +207,17 @@ function formatServiceStatus(
   ) {
     return [
       "BD Code service",
-      `  Status: installed · t3@${installedVersion} (newer than this t3@${cliVersion} CLI)`,
+      `  Status: installed · bdcode ${installedVersion} (newer than this bdcode ${cliVersion} CLI)`,
       `  Unit: ${status.unitPath}`,
       `  Logs: ${status.logPath}`,
       ...formatProtection(protection),
       ...problems,
-      `  Next: Run \`${commands.update}\` to match it, or pass \`--allow-downgrade\` to \`${commands.install}\` explicitly.`,
+      `  Next: install bdcode ${installedVersion} by hand to match it, or pass \`--allow-downgrade\` to \`${commands.install}\` explicitly.`,
     ].join("\n");
   }
   return [
     "BD Code service",
-    `  Status: ${status.current ? `installed · t3@${installedVersion}` : "needs an update or repair"}`,
+    `  Status: ${status.current ? `installed · bdcode ${installedVersion}` : "needs a repair"}`,
     `  Unit: ${status.unitPath}`,
     `  Logs: ${status.logPath}`,
     ...formatProtection(protection),
@@ -254,7 +254,7 @@ const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pip
         const result = yield* reconcileService({ allowDowngrade: flags.allowDowngrade });
         if (!result.changed) {
           yield* Console.log(
-            `BD Code service is already installed with t3@${packageJson.version} (${yield* resolveEntryPath}).`,
+            `BD Code service is already installed with bdcode ${packageJson.version} (${yield* resolveEntryPath}).`,
           );
           return;
         }
@@ -269,19 +269,19 @@ const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pip
 );
 
 const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
-  Command.withDescription("Deprecated. Run `bdcode update` to move to a newer release."),
+  Command.withDescription("Deprecated. Run `bdcode service install` to repair the service."),
   Command.unlisted,
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
       Effect.gen(function* () {
         yield* Console.log(
-          "`bdcode service update` is deprecated: run `bdcode update` to move to a newer release, or `bdcode service install` to repair the service. Repairing now.",
+          "`bdcode service update` is deprecated: BD Code does not update itself. Install a new release by hand, then run `bdcode service install` to repair or move the service to it. Repairing now.",
         );
         const result = yield* reconcileService({ allowDowngrade: flags.allowDowngrade });
         if (!result.changed) {
           yield* Console.log(
-            `BD Code service is already using t3@${packageJson.version} (${yield* resolveEntryPath}).`,
+            `BD Code service is already using bdcode ${packageJson.version} (${yield* resolveEntryPath}).`,
           );
           return;
         }
@@ -293,7 +293,7 @@ const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
 
 const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe(
   Command.withDescription(
-    "Restart the background service. Picks up a version installed by `bdcode update` that was not restarted at the time.",
+    "Restart the background service. Picks up a release installed by hand that was not restarted at the time.",
   ),
   Command.withHandler((flags) =>
     runServiceCommand(
@@ -303,7 +303,7 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
         const status = yield* service.status;
         const outcome = yield* service.restart;
         const onVersion =
-          status.installedVersion === undefined ? "" : ` on t3@${status.installedVersion}`;
+          status.installedVersion === undefined ? "" : ` on bdcode ${status.installedVersion}`;
         yield* Console.log(
           outcome === "restarted"
             ? `Restarted the BD Code service${onVersion}.`
@@ -363,9 +363,7 @@ const serviceStatusCommand = Command.make("status", projectLocationFlags).pipe(
         const commands = {
           install: yield* resolveHostCliHint("service install", flags.baseDir),
           restart: yield* resolveHostCliHint("service restart", flags.baseDir),
-          update: yield* resolveHostCliHint("update", flags.baseDir, [
-            status.installedVersion ?? packageJson.version,
-          ]),
+          update: `scripts/install.sh with T3CODE_VERSION=${status.installedVersion ?? packageJson.version}`,
         };
         yield* Console.log(formatServiceStatus(status, packageJson.version, commands, protection));
       }),

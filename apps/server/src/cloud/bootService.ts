@@ -12,10 +12,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import { CliError } from "effect/cli";
-import { HttpClient } from "effect/http";
 import * as Schema from "effect/Schema";
-
-import { CLI_RELEASE_BASE_URL_ENV } from "@t3tools/shared/cliRelease";
 
 import * as ProcessRunner from "../processRunner.ts";
 import { acquireServiceSelectionLock } from "./serviceSelectionLock.ts";
@@ -822,12 +819,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
 }) {
   const hostExecPath = yield* HostProcess.ExecutablePath;
   const platform = yield* HostProcess.Platform;
-  const arch = yield* HostProcess.Architecture;
   const uid = yield* HostProcess.UserId;
-  const httpClient = yield* HttpClient.HttpClient;
-  const releaseBaseUrl = Option.getOrUndefined(
-    yield* Config.String(CLI_RELEASE_BASE_URL_ENV).pipe(Config.option),
-  );
   const homeDir = yield* Config.String(platform === "win32" ? "USERPROFILE" : "HOME").pipe(
     Config.withDefault(""),
   );
@@ -1300,11 +1292,9 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
       version: input.cliVersion,
       fs,
       path,
-      runner,
-      httpClient,
       platform,
-      arch,
-      releaseBaseUrl,
+      // The runtime already on disk, never a download (bd/adr/0009).
+      runningExecutable: hostExecPath,
       validate: (runtime) =>
         runner
           .run({

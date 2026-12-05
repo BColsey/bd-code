@@ -510,8 +510,9 @@ export function formatConnectReachable(
 }
 
 /**
- * Sections of docs/user/t3-connect-troubleshooting.md. Each is the GitHub anchor of a
- * heading there; the test fails when a heading is renamed without updating this list.
+ * The sections of upstream's connect troubleshooting page. That page is gone in this fork, and
+ * T3 Connect with it; the "More info" links now open BD Code's own relay guide, where the same
+ * causes are explained. The names stay as the vocabulary the diagnosis code uses.
  */
 const T3_CONNECT_TROUBLESHOOTING_SECTIONS = [
   "the-hosts-tunnel-is-offline",
@@ -526,9 +527,13 @@ const T3_CONNECT_TROUBLESHOOTING_SECTIONS = [
 ] as const;
 export type T3ConnectTroubleshootingSection = (typeof T3_CONNECT_TROUBLESHOOTING_SECTIONS)[number];
 
+const T3_CONNECT_TROUBLESHOOTING_DOC =
+  "https://github.com/BColsey/bd-code/blob/main/docs/user/own-relay.md";
+
 /** Clients, the CLI, and server logs link here as "More info". */
 export function t3ConnectTroubleshootingUrl(section: T3ConnectTroubleshootingSection): string {
-  return `https://github.com/pingdotgg/t3code/blob/main/docs/user/t3-connect-troubleshooting.md#${section}`;
+  void section;
+  return T3_CONNECT_TROUBLESHOOTING_DOC;
 }
 
 const REACHABILITY_SECTION = {

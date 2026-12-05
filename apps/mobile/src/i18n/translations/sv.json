@@ -3918,8 +3918,6 @@
   ],
   "01f6fcf72d5b4b28": "Ange ett namn för kontot.",
   "9861c744710c035c": "Ange {provider}-konfigurationsmappen som kontot är inloggat med.",
-  "5e89419530474d51": "Kunde inte kontrollera versioner ({status}). Försök igen.",
-  "e0459a3e79d80f93": "Ingen {channel}-version hittades.",
   "32c88cd9421abf33": "Kunde inte söka efter uppdateringar.",
   "68a9939219dd1622": "Tidsgränsen överskreds vid sökning efter uppdateringar. Försök igen.",
   "c0b576266d462f4b": "Tråd {id}",

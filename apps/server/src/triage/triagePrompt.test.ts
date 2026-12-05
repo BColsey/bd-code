@@ -4,6 +4,7 @@ import * as NodePath from "node:path";
 
 import { assert, it } from "@effect/vitest";
 
+import { BD_IDENTITY } from "../../../../bd/rebrand/identity.ts";
 import {
   buildTriageContext,
   buildTriageLaunchPrompt,
@@ -80,3 +81,19 @@ const contextInput = {
     sourceCacheDir: "/home/u/.t3/source",
   },
 } satisfies Omit<TriageContextInput, "entry" | "server">;
+
+it("the playbook and the context name BD Code's own repository only (bd/specs/privacy-closeout.md, item 2)", () => {
+  const own = `https://github.com/${BD_IDENTITY.repository}`;
+  assert.include(TRIAGE_PLAYBOOK, own);
+  assert.include(TRIAGE_PLAYBOOK, `raw.githubusercontent.com/${BD_IDENTITY.repository}/main/`);
+  assert.include(TRIAGE_PLAYBOOK, `Search existing issues in ${BD_IDENTITY.repository}`);
+  assert.notInclude(TRIAGE_PLAYBOOK, "pingdotgg");
+  assert.notInclude(TRIAGE_PLAYBOOK, "t3code");
+  const context = buildTriageContext({
+    ...contextInput,
+    entry: { kind: "cli", cliVersion: "0.0.42", launchedAs: "npx t3 triage" },
+    server: "running (pid 42, version 0.0.42)",
+  });
+  assert.include(context, `- Repo: ${own}`);
+  assert.notInclude(context, "pingdotgg");
+});

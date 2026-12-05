@@ -278,16 +278,10 @@ starts the binary you set.
 
 ### Updates
 
-- `mode`: `auto` keeps the normal update flow. `off` stops BD Code from checking for updates, for
-  machines that get BD Code through device management.
-- `feedUrl`: BD Code updates from your own mirror instead of GitHub: the desktop app, `bdcode update`,
-  and updates started from another device. Publish only the versions you have approved, laid out
-  as on a GitHub release. The release's update files (`latest.yml`, `latest-mac.yml`,
-  `latest-linux.yml`, `latest-linux-arm64.yml`, and their `nightly` versions if you allow nightly)
-  and the desktop installers they list go at the URL's root. The release's `t3-*` archives and
-  `SHA256SUMS` go under `v<version>/`. A `bdcode` run through `npx` comes from npm, so pin it with your
-  package tooling.
-- `allowNightly: false`: the nightly channel is unavailable.
+BD Code never checks for, downloads or installs an update of itself, on any machine, so this limit
+has nothing to restrict. A policy file written for T3 Code may still carry `limits.updates`: its
+`mode`, `feedUrl` and `allowNightly` entries are accepted and ignored. To move machines to a new
+release, install it with your device management, as [Updating BD Code](./updating.md) describes.
 
 ## What a policy does not cover
 

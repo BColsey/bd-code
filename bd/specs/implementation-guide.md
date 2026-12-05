@@ -213,38 +213,52 @@ Run it in CI on every pull request and after every upstream merge.
 
 ### 4.2 Remove self-update
 
-The update system is large. About 100 non-test source files across desktop, server, web, mobile and contracts refer to it. Deleting all of it would make upstream merges painful, so do it in two stages.
+The update system is large. About 100 non-test source files across desktop, server, web, mobile
+and contracts refer to it. Deleting all of it would make upstream merges painful, so it is
+**stubbed, not deleted** (ADR-0009): every module keeps its exports and answers "BD Code does not
+update itself. Install the new release by hand." Deleting the stubs is a later task, once we know
+how often upstream changes those files.
 
-**Stage A (this milestone): make downloading a program impossible.**
+What is true on release 1, and what the guard script holds:
 
-1. Remove `electron-updater` from `apps/desktop/package.json` and `pnpm-workspace.yaml`. Delete `patches/electron-updater@6.8.9.patch` and `apps/desktop/src/electron/ElectronUpdater.ts`.
-2. Replace the update service in `apps/desktop/src/updates/DesktopUpdates.ts` with a stub that keeps the same exports and always reports "no update, updates unavailable". Keeping the exports means the rest of the app compiles and upstream changes to callers still merge.
-3. In `packages/shared/src/cliRelease.ts`, remove the release repository constant and make every lookup fail with "BD Code does not self-update".
-4. Remove the `update` command from the CLI (`apps/server/src/cli/update.ts`, `updateProgress.ts`). Check `apps/server/src/cli/install.ts` and `service.ts`: `service install` must use the binary already on disk and download nothing.
-5. Hide the update button, the update-track setting in Settings → About, and the remote-update flows in the web and mobile clients.
-6. Stub `apps/server/src/desktopUpdate/` the same way.
-7. Delete the `update_feed` job from `.github/workflows/release.yml` and `scripts/mock-update-server.ts`.
-8. Rewrite `docs/user/updating.md`: "To update BD Code, install the new build."
+1. **Desktop.** No `electron-updater` dependency or patch. The build publishes no update feed
+   (`buildConfig.publish = null`), so the packaged app carries no `app-update.yml`.
+   `DesktopUpdates` reports updates off, sets no feed and starts no poller; a server's request
+   through the host channel fails with the reason.
+2. **Release addresses.** `packages/shared/src/cliRelease.ts` names archives and no address or
+   repository. `bdcode update` stays listed, explains how to install a release and exits non-zero.
+3. **`bdcode service install`** takes the runtime from disk: the one under
+   `<home>/runtime/versions/<version>/`, or a copy of the one the command runs from. When neither
+   is there it fails and names what to do. It downloads nothing.
+4. **Remote update.** `server.updateServer` and the npm release lookup refuse, and the environment
+   descriptor advertises no self-update capability, so web, desktop and phone show no update
+   action and no update track. No agent tool reaches either.
+5. **SSH runner.** It installs only the archive the desktop app uploads, under `~/.bdcode` on the
+   host, and fails with the reason otherwise.
+6. **Phone.** Over-the-air updates stay off, and the release check reaches no host.
+7. **The one download left is a person's own install step:** the install scripts in a release,
+   which fetch that release's archive, checked against its `SHA256SUMS`. Nothing in the app calls
+   them. BD Code publishes no npm package; `npx t3` names another product, and nothing here
+   points at it.
 
-Add to the guard script: `electron-updater` appears in no `package.json`, and `cliRelease.ts` contains no repository name.
+Each of these is a rule in `scripts/check-fork-invariants.sh`, so an upstream merge cannot bring a
+dependency, a feed, an address helper, a network import in the runtime installer, a fetch in the
+SSH runner or the phone's over-the-air switch back without failing the check. To update, a person
+installs the new build (section 11.4, `docs/user/updating.md`).
 
-**Stage B (later, optional):** delete the stubbed code once we know how often upstream changes it.
-
-Keep one thing: updating a _provider's_ CLI on the user's request. That runs the provider's own package manager and does not replace BD Code.
+Keep one thing: updating a _provider's_ CLI on the user's request. That runs the provider's own
+package manager and does not replace BD Code.
 
 ### 4.3 Provider update checks
 
-The spec: two start-up requests, one for the model catalogue and one for provider CLI versions, both stopped by the **Provider update checks** setting.
-
-- The setting exists: `enableProviderUpdateChecks` in `packages/contracts/src/settings.ts`, default `true`. **Verified.**
-- M3 Code's own doc says it makes no background catalogue fetches and checks provider versions only when asked. So the current behaviour is quieter than our spec.
-
-Tasks:
-
-1. Find what `enableProviderUpdateChecks` gates today. **Check.**
-2. Decide whether we want the two start-up requests at all, or keep M3 Code's quieter behaviour and update the feature list. Recommended: keep them, since stale model lists cause confusing errors, but this is a product call (section 13, item 6).
-3. If kept: implement exactly two requests, to named hosts, both behind the one setting. List the hosts in `PRIVACY.md`.
-4. The egress test covers both states.
+Decided 2026-12-04 (release-1-cutover.md): keep M3 Code's quieter behaviour. There is no start-up
+fetch of a model catalogue and no timer. Two hosts are reached, both behind the one setting
+**Provider update checks** (`enableProviderUpdateChecks`, default on), and only when a provider
+that is enabled and installed shows its snapshot, or a client watches a provider installation:
+`registry.npmjs.org` for the latest version of a provider CLI
+(`packages/provider-core/src/server/maintenanceResolver.ts`) and `releases.openai.com` for the
+Codex channel (`apps/server/src/provider/Drivers/CodexDriver.ts`). `PRIVACY.md` lists both, the
+egress allow-list names them, and the egress session runs with the setting on and off.
 
 ### 4.4 Diagnostics
 
@@ -271,10 +285,21 @@ For reference, the modules Mia removed can be read from T3 Code: `git show t3/ma
 
 ### 4.7 Done when
 
-- [ ] Egress test passes in both setting states.
-- [ ] No code path can download BD Code or a replacement for it.
-- [ ] `PRIVACY.md` matches the egress allow-list.
-- [ ] Guard script covers every rule above.
+- [x] Egress test passes in both setting states. Evidence: `node bd/egress-test/session.ts` on
+      `bd/release-1` with this milestone's changes, 2026-12-05: every setting off, Provider update
+      checks on and Push notifications on each PASS with 0 attempts off loopback.
+- [x] Nothing in BD Code downloads BD Code or a replacement for it on a timer, at start-up,
+      remotely or through an agent tool; the install scripts are a person's own install step
+      (ADR-0009). Evidence: the tests beside each stub (`pinnedRuntime`,
+      `selfUpdate`, `npmRelease`, `cli/update`, `DesktopUpdates`, `DesktopRemoteUpdates`,
+      `ssh/tunnel`) and the guard script's "No self-update" rules, 2026-12-04.
+- [x] `PRIVACY.md` matches the egress allow-list. Evidence: `bd/egress-test/allow-list.test.ts`
+      compares the hosts, triggers and settings both ways, and the "Requests a person starts"
+      table with `userActions`, both ways (18 tests, 2026-12-05).
+- [x] Guard script covers every rule above. Evidence: `scripts/check-fork-invariants.sh` exits 0
+      on 2026-12-05; its "No self-update" block holds 4.2, the provider-check host rule holds 4.3,
+      the telemetry bans hold 4.4, the hosted-app and baked-address rules hold 4.5, and the
+      allow-list tests it is run beside hold 4.6. `vp run check:changed bd/release-1` passed.
 
 ---
 
@@ -919,8 +944,9 @@ Keep the `t3` remote. If M3 Code stops being maintained, we switch `mia-main` to
 3. **App identity.** Desktop app ID, mobile bundle IDs, URL scheme.
 4. **Markdown meaning.** Confirm item 7 in section 1.
 5. **Local models.** Decided 2026-11-29: BD Code does whatever M3 Code does. Keep its prominence of local providers, its "local models only" mode and its local-first rule for background writing. Evidence: `bd/specs/decisions/local-text-generation-fallback.md`.
-6. **Provider update checks.** Keep the two start-up requests from the feature list, or keep M3 Code's quieter behaviour?
-7. **Self-update code.** Stub now and delete later (recommended), or delete now.
+6. **Provider update checks.** Decided 2026-12-04: keep M3 Code's quieter behaviour (section 4.3).
+7. **Self-update code.** Decided 2026-12-04: stub now and delete later (ADR-0009). The stubs are
+   guarded; deleting them is a later task.
 8. **Remote access before milestone 7.** LAN, Tailscale and SSH only (recommended), or bring our own relay forward.
 9. **Mobile.** In scope for the first usable version, or after?
 10. **Helper-process plugins.** Allowed behind a setting (recommended), or not at all for now.

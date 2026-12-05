@@ -96,7 +96,7 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
     onNone: () =>
       m(
         msg(
-          "Another BD Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen BD Code. You can also set a separate T3CODE_HOME and pair with the running server.",
+          "Another BD Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server, or remove the old service with `bdcode service uninstall` and reinstall it with `bdcode service install` from a current release: BD Code does not update itself, so install the release by hand first. Pass `--base-dir` with the service's BD Code home to each command. Then reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
         ),
       ),
     onSome: (owner) => {

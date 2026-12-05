@@ -29,7 +29,7 @@ Nothing. There's no way to pay us to use BD Code. You bring your own sub. It is 
 
 ## Why is my Claude 5-hour limit draining so fast?
 
-It shouldn't anymore. BD Code drives Claude through Anthropic's Agent SDK, and Anthropic's 5h meter used to charge Agent SDK usage about 1.7x more than using Claude Code directly. Weekly limits were never affected. Since v0.1.7, Claude in BD Code drains your 5h limit at the same rate as Claude Code. Still seeing it? [Update BD Code](./updating.md) on the machine that runs your agents. [My post on it](https://x.com/theo/status/2114166439813017873) · [Tracking issue](https://github.com/pingdotgg/t3code/issues/24649)
+It shouldn't anymore. BD Code drives Claude through Anthropic's Agent SDK, and Anthropic's 5h meter used to charge Agent SDK usage about 1.7x more than using Claude Code directly. Weekly limits were never affected. Since v0.1.7, Claude in BD Code drains your 5h limit at the same rate as Claude Code. Still seeing it? [Update BD Code](./updating.md) on the machine that runs your agents. [My post on it](https://x.com/theo/status/2114166439813017873) ·
 
 ## How do I use BD Code remotely?
 

@@ -29,7 +29,7 @@ export class DesktopUpdatePolicy extends Context.Service<DesktopUpdatePolicy, Up
   "@t3tools/desktop/updates/DesktopUpdatePolicy",
 ) {}
 
-export const unmanagedUpdatePolicy: UpdatePolicy = {
+const unmanagedUpdatePolicy: UpdatePolicy = {
   mode: "auto",
   feedUrl: undefined,
   allowNightly: true,
@@ -84,6 +84,3 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(DesktopUpdatePolicy, make);
-
-export const layerTest = (policy: UpdatePolicy = unmanagedUpdatePolicy) =>
-  Layer.succeed(DesktopUpdatePolicy, policy);

@@ -627,7 +627,8 @@ describe("t3 pair", () => {
           if (Exit.isFailure(exit)) {
             assert.include(
               String(Cause.squash(exit.cause)),
-              `t3@0.0.45 pair --base-dir ${baseDir}`,
+              // BD Code has no npm package (bd/adr/0009): the matching release is installed by hand.
+              `Install release 0.0.45 by hand (scripts/install.sh with T3CODE_VERSION=0.0.45), then pair with it: \`bdcode pair --base-dir ${baseDir}\`.`,
             );
           }
         }),

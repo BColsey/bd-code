@@ -91,6 +91,16 @@ checks" refers to catalogues that providers deliver. If the test finds an uncond
 host at start-up, that is a bug to fix or a request that needs the owner's decision and a row in
 `PRIVACY.md` before it gets an entry. A request is never allow-listed to make the test pass.
 
+## Requests a person starts
+
+`allow-list.json` also carries `userActions`: requests that happen only because a person started
+them by hand, outside the app's own behaviour and outside the scripted session. Today these are
+the npm launcher and install scripts fetching BD Code's own release, and a triage session cloning
+BD Code's source and reading its playbook and issues. Their hosts are allowed in **no** run: the
+analyser's tests prove that, and a test compares the list with PRIVACY.md's "Requests a person
+starts" table in both directions. Nothing automatic may be listed here; a request the app makes on
+its own needs a setting or is a bug.
+
 ## Requests whose host the user chooses
 
 The trace export (bd/specs/trace.md) posts to a receiver address the user enters. Its host is

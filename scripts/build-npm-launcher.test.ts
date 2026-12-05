@@ -13,8 +13,6 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeEvents from "node:events";
 import * as NodeHttp from "node:http";
 
-import { npmReleaseDatabaseMigration } from "@t3tools/shared/cliRelease";
-
 import { buildNpmLauncher } from "./build-npm-launcher.ts";
 
 const VERSION = "1.2.3";
@@ -136,7 +134,11 @@ it.layer(NodeServices.layer)("build-npm-launcher", (it) => {
         assert.deepStrictEqual(manifest.bin, { bdcode: "./bin/t3.mjs" });
         assert.isUndefined(manifest.dependencies);
         assert.isUndefined(manifest.optionalDependencies);
-        assert.isAbove(npmReleaseDatabaseMigration(manifest) ?? 0, 0);
+        // The manifest names the release's migration head for a person comparing releases; nothing
+        // in BD Code reads it back any more (bd/adr/0009: no self-update planner).
+        const migration = (manifest.t3code as { databaseMigration?: unknown } | undefined)
+          ?.databaseMigration;
+        assert.isAbove(Number(migration) || 0, 0);
 
         const installed = path.join(root, "installed");
         yield* fs.makeDirectory(installed);

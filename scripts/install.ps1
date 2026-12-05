@@ -1,7 +1,7 @@
 # Installs the BD Code CLI from a GitHub Release archive on Windows. Needs
 # only PowerShell 5.1+; no Node, npm, or compiler.
 #
-#   irm https://t3.codes/install.ps1 | iex
+#   From a checkout or the release archive:  $env:T3CODE_VERSION = "<version>"; .\scripts\install.ps1
 #
 # Environment:
 #   T3CODE_CHANNEL           release train to follow: stable, nightly, or preview

@@ -1,7 +1,6 @@
 import type {
   DesktopRuntimeInfo,
   DesktopUpdateChannel,
-  DesktopUpdateReleaseNote,
   DesktopUpdateState,
 } from "@t3tools/contracts";
 
@@ -96,30 +95,6 @@ export function reduceDesktopUpdateStateOnCheckFailure(
   };
 }
 
-export function reduceDesktopUpdateStateOnUpdateAvailable(
-  state: DesktopUpdateState,
-  version: string,
-  checkedAt: string,
-  releaseNotes: ReadonlyArray<DesktopUpdateReleaseNote> = [],
-  omittedReleaseCount = 0,
-): DesktopUpdateState {
-  const isDownloadedVersion = state.downloadedVersion === version;
-  const preserveReleaseNotes = isDownloadedVersion && releaseNotes.length === 0;
-  return {
-    ...withoutTrackMismatch(state),
-    status: isDownloadedVersion ? "downloaded" : "available",
-    availableVersion: version,
-    downloadedVersion: isDownloadedVersion ? version : null,
-    releaseNotes: preserveReleaseNotes ? state.releaseNotes : releaseNotes,
-    omittedReleaseCount: preserveReleaseNotes ? state.omittedReleaseCount : omittedReleaseCount,
-    downloadPercent: isDownloadedVersion ? 100 : null,
-    checkedAt,
-    message: null,
-    errorContext: null,
-    canRetry: isDownloadedVersion,
-  };
-}
-
 export function reduceDesktopUpdateStateOnNoUpdate(
   state: DesktopUpdateState,
   checkedAt: string,
@@ -152,19 +127,6 @@ export function reduceDesktopUpdateStateOnNoUpdate(
   };
 }
 
-export function reduceDesktopUpdateStateOnDownloadStart(
-  state: DesktopUpdateState,
-): DesktopUpdateState {
-  return {
-    ...withoutTrackMismatch(state),
-    status: "downloading",
-    downloadPercent: 0,
-    message: null,
-    errorContext: null,
-    canRetry: false,
-  };
-}
-
 export function reduceDesktopUpdateStateOnDownloadFailure(
   state: DesktopUpdateState,
   message: string,
@@ -176,20 +138,6 @@ export function reduceDesktopUpdateStateOnDownloadFailure(
     downloadPercent: null,
     errorContext: "download",
     canRetry: getCanRetryAfterDownloadFailure(state),
-  };
-}
-
-export function reduceDesktopUpdateStateOnDownloadProgress(
-  state: DesktopUpdateState,
-  percent: number,
-): DesktopUpdateState {
-  return {
-    ...withoutTrackMismatch(state),
-    status: "downloading",
-    downloadPercent: percent,
-    message: null,
-    errorContext: null,
-    canRetry: false,
   };
 }
 
@@ -209,22 +157,6 @@ export function reduceDesktopUpdateStateOnDownloadComplete(
   };
 }
 
-export function reduceDesktopUpdateStateOnDownloadLost(
-  state: DesktopUpdateState,
-): DesktopUpdateState {
-  if (state.downloadedVersion === null) return state;
-  return {
-    ...withoutTrackMismatch(state),
-    status: "available",
-    availableVersion: state.downloadedVersion,
-    downloadedVersion: null,
-    downloadPercent: null,
-    message: null,
-    errorContext: null,
-    canRetry: false,
-  };
-}
-
 export function reduceDesktopUpdateStateOnInstallFailure(
   state: DesktopUpdateState,
   message: string,
@@ -241,13 +173,4 @@ export function reduceDesktopUpdateStateOnInstallFailure(
 export interface DesktopUpdateInstallRecord {
   readonly fromVersion: string;
   readonly targetVersion: string;
-}
-
-export function resolveNotAppliedInstallVersion(
-  record: DesktopUpdateInstallRecord,
-  appVersion: string,
-): string | null {
-  return record.fromVersion === appVersion && record.targetVersion !== appVersion
-    ? record.targetVersion
-    : null;
 }

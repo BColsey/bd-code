@@ -11,6 +11,11 @@ This section mirrors `bd/egress-test/allow-list.json`, the allow-list of the egr
 complete list that the egress test covers today: a scripted session with the app makes no outbound
 connection except to loopback and, while the setting its row names is on, to these hosts.
 
+Provider update checks are the only requests BD Code makes on its own about another program's
+version, and they are quiet: nothing runs at start-up or on a timer. The two hosts in that section
+are asked only when a provider that is enabled and installed shows its snapshot, or a client
+watches a provider installation, and the setting stops both.
+
 | Host                         | Trigger                                                                                                                                      | Setting                |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | `registry.npmjs.org`         | A provider that is enabled and installed shows its snapshot, or a client watches a provider installation, while Provider update checks is on | Provider update checks |
@@ -47,6 +52,27 @@ The relay's set-up makes one request of its own, from Caddy on the machine rathe
 Code: it asks Let's Encrypt (`acme-v02.api.letsencrypt.org`, and the staging directory on a
 retry) for the machine's certificate at first start and about every two months. Remove the relay
 set-up to stop it ([Your own relay](docs/user/own-relay.md)).
+
+## Updates of BD Code itself
+
+There are none (bd/adr/0009). Nothing in the app checks for, downloads or installs BD Code or a
+replacement for it: not on a timer, not at start-up, not at another device's request, not through
+an agent tool. The desktop app carries no update feed, `bdcode update` only explains, `bdcode
+service install` uses the release already on disk, and the SSH runner installs only the archive
+the desktop app uploads. The guard script holds each of these.
+
+## Requests a person starts
+
+These happen only because a person started them by hand. None is in the scripted session, and
+`bd/egress-test/allow-list.json` lists them under `userActions`, allowed in no run; a test compares
+this table with that list in both directions.
+
+| Request                                                                                            | Trigger                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `github.com`: BD Code's own release archive and `SHA256SUMS`, for the install scripts in a release | A person runs `scripts/install.sh` or `scripts/install.ps1` from a checkout or a release; `T3CODE_RELEASE_BASE_URL` selects a mirror. BD Code publishes no npm package: `npx t3` names another product, and nothing here points at it                                                                     |
+| `github.com`: BD Code's own repository, its source, playbook and issues, for triage                | A person starts a triage session (`bdcode triage`, or Triage an issue in a client): the server clones BD Code's source at its version; the agent then fetches the playbook, searches issues in BD Code's repository, with the problem's search terms, and files one only after the user approves the text |
+
+## The rest
 
 The complete list of outbound requests is a later task (implementation guide 4.6): the traffic a
 user's own tools and providers make, and every request a user action can trigger. Until then,

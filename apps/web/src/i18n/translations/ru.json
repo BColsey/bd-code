@@ -2291,23 +2291,30 @@
   "c65de112b48a66ed": "Добавить ссылку для сопряжения",
   "bc8ab792af1d656f": "Выполните на компьютере:",
   "0ba14e4e920cfa00": "Или скачайте десктопное приложение",
-  "0e79b7a6508a6286": "Затем",
-  "363b9991fa23d36b": [
-    "Пропустите установку, если у вас уже есть ",
-    {
-      "c": "t3",
-      "i": 1,
-      "t": "code"
-    },
-    ". Если после установки",
+  "69f4bebc80597428": [
+    "Install BD Code on that computer first: download the release for its platform from",
     " ",
     {
-      "c": "t3",
-      "i": 2,
-      "t": "code"
+      "t": "a",
+      "i": 1,
+      "c": "GitHub Releases"
     },
-    " не находится, добавьте в PATH папку, которую назвал установщик."
+    ", unpack the archive and run ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "scripts/install.sh"
+    },
+    " ",
+    "(Windows: ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "scripts/install.ps1"
+    },
+    ") from it. BD Code has no hosted installer and is not on npm."
   ],
+  "0e79b7a6508a6286": "Then",
   "87b24d00c08f54bb": "Не удалось открыть файл сочетаний клавиш",
   "0ee16208cbfcdbf4": "Неизвестная ошибка при открытии файла.",
   "9e20856550715c74": [
@@ -3229,8 +3236,8 @@
   "62450481c00d2ef3": "Окружение черновика недоступно для очистки расшифровки.",
   "0674544195fcdc39": "Добавлена исходная расшифровка.",
   "c64cb58d9cecbcd2": "Не удалось очистить расшифровку",
-  "296496693cdac0db": "Команда t3 недоступна.",
-  "efbcef7bc9bbda01": "Не удалось загрузить состояние команды t3.",
+  "a061d3f5cec547d0": "The bdcode command is unavailable.",
+  "9a38b651640150f0": "Failed to load the bdcode command state.",
   "1bf6910332426e62": "Сетевой доступ десктопа недоступен.",
   "453d2f1825d6e763": "Не удалось загрузить состояние доступности десктопного сервера.",
   "2f388f3d76869c03": "Не удалось загрузить объявленные адреса десктопа.",
@@ -8297,17 +8304,17 @@
       "v": "v"
     }
   ],
-  "d0e747ae0c4f68a5": "Не удалось установить t3",
-  "ba3ac338f36cba74": "Не удалось удалить t3",
-  "9c942b53b58119b8": "Не удалось добавить t3 в PATH",
-  "d202add9a5451877": "Another t3 at {path} runs first in a new terminal. Remove it to use BD Code's.",
-  "15b191b87e04169a": "Run BD Code's CLI as `t3` from any terminal.",
+  "f58ee5ea4e1f32a0": "Could not install bdcode",
+  "aea16339d8bc5b17": "Could not remove bdcode",
+  "8458c447f16e76b8": "Could not add bdcode to PATH",
+  "2e58147f7a06aa1a": "Another bdcode at {path} runs first in a new terminal. Remove it to use BD Code's.",
+  "be26bd80b4731222": "Run BD Code's CLI as `bdcode` from any terminal.",
   "4f6e93011ef2da6f": "Установлено в {path}. Откройте новый терминал, чтобы использовать.",
   "371ca438cf467125": "Установлено в {path} и добавлено в PATH в {file}. Откройте новый терминал, чтобы использовать.",
   "fd3eece9d1a7ea38": "Установлено в {path}, но этот путь ещё не в PATH.",
-  "5fff98fa978bd008": "Установлено в {path}, но этот путь ещё не в PATH. Добавьте его папку в PATH, чтобы запускать `t3`.",
-  "dc06294dd4078b00": "Удалить",
-  "b707d919dbf0222a": "Установить",
+  "5d04076904fa35c1": "Installed at {path}, which is not on your PATH yet. Add its folder to your PATH to run `bdcode`.",
+  "f90d7782bf07130b": "Удалить",
+  "528e8c261e550c07": "Установить",
   "9a284b5893dc04a2": "Модель OpenRouter",
   "c8361c16c47d5fb5": "Поиск моделей расшифровки",
   "d72eccdd92d4f989": "Не удалось сохранить изменение. Проверьте подключение и повторите попытку.",
@@ -12798,7 +12805,7 @@
   "0c5fc3b5e41e1956": "генерируемые заголовки тредов промпт свой стиль именование переименовать сгенерировать заново",
   "a83570bcb45d8fa1": "о приложении проверить обновления скачать установить обновить релиз",
   "d65bdf6748801734": "канал выпусков стабильный latest nightly предварительный",
-  "0767c794edea8f03": "Команда t3",
+  "26dea1a4edca35eb": "bdcode command",
   "46dd4dc08c1e552f": "cli терминал оболочка путь установка командная строка",
   "86479042bae0e2db": "Мобильное приложение",
   "dc2a999ca67ccf31": "телефон планшет iPhone iPad iOS Android App Store Google Play QR",

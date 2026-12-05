@@ -46,6 +46,7 @@ import * as EnvironmentAuthPolicy from "./EnvironmentAuthPolicy.ts";
 import * as PairingGrantStore from "./PairingGrantStore.ts";
 import * as ServerSecretStore from "./ServerSecretStore.ts";
 import * as SessionStore from "./SessionStore.ts";
+import { peerView } from "./trustedProxy.ts";
 import { REUSABLE_DEV_SESSION_EXPIRES_AT, resolveReusableDevAuth } from "./ReusableDevAuth.ts";
 import { verifyRequestDpopProof } from "./dpop.ts";
 import { DESKTOP_RENDERER_ORIGINS } from "../httpCors.ts";
@@ -790,7 +791,8 @@ function firstHeaderValue(value: string | undefined): string | undefined {
 }
 
 // Missing Origin allows same-origin reads and non-browser clients; otherwise require
-// same-origin Sec-Fetch-Site, this server's host (including X-Forwarded-Host), or a trusted app origin.
+// same-origin Sec-Fetch-Site, this server's host, a trusted app origin, or the host a
+// configured proxy forwards for (X-Forwarded-Host is that proxy's word only, trustedProxy.ts).
 function isBrowserOriginAllowed(
   request: HttpServerRequest.HttpServerRequest,
   trustedOrigins: ReadonlySet<string>,
@@ -806,9 +808,18 @@ function isBrowserOriginAllowed(
     return false;
   }
   if (originHost === "") return false;
+  if (originHost === firstHeaderValue(request.headers.host)) return true;
+  // Fork: the forwarded host counts only from a peer in BDCODE_TRUSTED_PROXIES (bd/specs/
+  // relay-and-mobile.md, J12), as X-Forwarded-For and X-Forwarded-Proto do. From anyone else it
+  // is a stranger vouching for its own origin, which would pass a cookie request or socket
+  // upgrade off as the app's.
+  const forwardedHostTrusted = peerView({
+    remoteAddress: Option.getOrUndefined(request.remoteAddress),
+    headers: request.headers,
+    source: request.source,
+  }).trusted;
   return (
-    originHost === firstHeaderValue(request.headers.host) ||
-    originHost === firstHeaderValue(request.headers["x-forwarded-host"])
+    forwardedHostTrusted && originHost === firstHeaderValue(request.headers["x-forwarded-host"])
   );
 }
 
