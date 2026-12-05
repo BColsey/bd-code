@@ -13,10 +13,12 @@ that closes milestone 1 on `bd/release-1`.
 - [x] 3. Install hints and links: every `t3.codes` / `pingdotgg` string a user can follow is
       BD Code's own (identity, through the rename tool); with no hosted installer and no npm
       package, hints name the release archive and its install scripts. Guard rule added.
-- [ ] 4. SSH runner installs under `~/.t3`: fix through the rename tool, with tests.
+- [x] 4. SSH runner installs under `~/.bdcode` (commit `7afae82d93`, rename-tool anchors on
+      every `$HOME/.t3` in the remote scripts); a T3 Code install under `~/.t3` on the host is
+      neither adopted, stopped nor touched (test in `packages/ssh/src/tunnel.test.ts`).
 - [ ] 5. `X-Forwarded-Host` honoured regardless of proxy trust: fix, with attack tests.
 - [ ] 6. Plugin sample browser test times out under load: find the cause.
 - [ ] 7. Done-when evidence: egress session, PRIVACY.md, guard coverage, boxes ticked.
 - [ ] 8. Provider update checks: confirm the code and PRIVACY.md agree.
 
-Next: item 4 (a test that a T3 Code install on the remote is left alone), then 5.
+Next: item 5, `X-Forwarded-Host`.

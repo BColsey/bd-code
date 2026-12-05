@@ -1973,6 +1973,77 @@ const canBind = (port) =>
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
+  // bd/specs/identity-runtime.md, rule 1: BD Code writes nothing under ~/.t3. A T3 Code server
+  // recorded there is neither adopted, nor stopped, nor touched (bd/specs/privacy-closeout.md, item 4).
+  it.live.skipIf(windowsHost)("leaves a T3 Code install under ~/.t3 alone and starts its own", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-archive-launch-foreign-" });
+      const home = `${root}/home`;
+      const stateDir = `${home}/.bdcode/ssh-launch/test-state`;
+      const fakeT3 = `${root}/fake-t3.cjs`;
+      yield* fs.makeDirectory(stateDir, { recursive: true });
+      yield* fs.writeFileString(`${stateDir}/port`, `${yield* freeLoopbackPort}\n`);
+      yield* fs.writeFileString(fakeT3, FAKE_T3);
+      const runtimeDir = `${home}/.bdcode/runtime/versions/0.1.6`;
+      yield* fs.makeDirectory(runtimeDir, { recursive: true });
+      yield* fs.writeFileString(
+        `${runtimeDir}/bdcode`,
+        `#!/bin/sh\nexec '${process.execPath}' '${fakeT3}' '0.1.6' "$@"\n`,
+      );
+      yield* fs.chmod(`${runtimeDir}/bdcode`, 0o755);
+      yield* fs.writeFileString(`${runtimeDir}/.install-complete`, "0.1.6\n");
+
+      // A T3 Code install: a live server it recorded under its own home, and its own launch state.
+      const foreignHome = `${home}/.t3`;
+      const foreignRuntime = `${foreignHome}/userdata/server-runtime.json`;
+      const foreignState = `${foreignHome}/ssh-launch/test-state`;
+      yield* fs.makeDirectory(`${foreignHome}/userdata`, { recursive: true });
+      yield* fs.makeDirectory(foreignState, { recursive: true });
+      // The test process stands in for the T3 Code server: alive, and it must stay so.
+      const foreignRecord = JSON.stringify({
+        pid: process.pid,
+        port: 3773,
+        origin: "http://127.0.0.1:3773",
+        serverVersion: "0.0.46-preview",
+      });
+      yield* fs.writeFileString(foreignRuntime, foreignRecord);
+      yield* fs.writeFileString(`${foreignState}/pid`, `${process.pid}\n`);
+      yield* fs.writeFileString(`${foreignState}/managed`, "managed\n");
+
+      const launch = `${root}/launch.sh`;
+      yield* fs.writeFileString(
+        launch,
+        SshTunnel.buildRemoteLaunchScript({ archiveVersion: "0.1.6" }),
+      );
+      const result = yield* runScript(home, [launch, "test-state"]);
+      assert.equal(result.exitCode, 0, result.stderr);
+      const launched = Number((yield* fs.readFileString(`${stateDir}/pid`)).trim());
+      try {
+        assert.notEqual(launched, process.pid);
+        assert.isTrue(isAlive(launched), "BD Code started its own server");
+        assert.equal(
+          yield* fs
+            .readFileString(`${home}/.bdcode/userdata/server-runtime.json`)
+            .pipe(
+              Effect.map((raw) => (JSON.parse(raw) as { serverVersion: string }).serverVersion),
+            ),
+          "0.1.6",
+        );
+      } finally {
+        if (isAlive(launched)) process.kill(launched, "SIGKILL");
+      }
+      // The T3 Code install is exactly as it was, and its "server" was never signalled.
+      assert.strictEqual(yield* fs.readFileString(foreignRuntime), foreignRecord);
+      assert.strictEqual(yield* fs.readFileString(`${foreignState}/pid`), `${process.pid}\n`);
+      assert.strictEqual(yield* fs.readFileString(`${foreignState}/managed`), "managed\n");
+      assert.deepEqual((yield* fs.readDirectory(foreignHome)).toSorted(), [
+        "ssh-launch",
+        "userdata",
+      ]);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
   it.live.skipIf(windowsHost)("a newer client still replaces an older managed server", () =>
     Effect.gen(function* () {
       const { connect, readServerVersion } = yield* prepareLaunch(["0.1.5", "0.1.6"]);
