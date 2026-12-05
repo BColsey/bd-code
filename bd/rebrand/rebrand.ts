@@ -2299,6 +2299,22 @@ const ANCHORS: Anchor[] = [
     "",
   ),
   ...inFiles(
+    ["apps/server/src/cloud/bootService.ts"],
+    "do not run T3 with sudo.",
+    `do not run ${id.productName} with sudo.`,
+  ),
+  // Where BD Code keeps its data, as the user docs say it.
+  ...inFiles(
+    ["apps/server/src/auth/McpOAuth.ts"],
+    "in its T3 home (~/.t3 by default).",
+    `in its ${id.productName} home (~/${id.dataDir} by default).`,
+  ),
+  ...inFiles(
+    ["packages/provider-acp/src/server/AcpSessionRuntime.ts"],
+    '"Cannot identify the current T3 process group"',
+    `"Cannot identify the current ${id.productName} process group"`,
+  ),
+  ...inFiles(
     ["apps/server/src/cli/up.ts"],
     '"on · your T3 account"',
     '"on · your T3 Connect account"',
@@ -2368,6 +2384,8 @@ const T3_HOME_FILES = [
   "apps/server/src/serviceLauncher.test.ts",
   "apps/server/src/serverRuntimeState.test.ts",
   "apps/server/src/cli/uninstall.test.ts",
+  "apps/server/src/cloud/bootService.ts",
+  "apps/server/src/auth/McpOAuth.ts",
   "apps/desktop/src/app/DesktopApp.ts",
   "apps/desktop/src/backend/DesktopBackendPool.ts",
   "apps/desktop/src/backend/DesktopHomeOwner.ts",
