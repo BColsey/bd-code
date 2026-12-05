@@ -151,13 +151,20 @@ describe("peerView", () => {
     expect(forwarded("::FFFF:7F00:1").client).toBe("127.0.0.1");
     // The bracketed, ported entry parsed as this machine, a trusted hop, so the walk reaches on.
     expect(forwarded("203.0.113.9, [::1]:8443").client).toBe("203.0.113.9");
-    // A LAN proxy that forwards garbage would otherwise pass a loopback entry as the client.
+    // A proxy that names an entry that is not an address is believed about none, and its own
+    // address does not stand in for the client: a LAN proxy forwarding garbage must not pass a
+    // loopback entry as the client, and a loopback one forwarding garbage is no local request.
     expect(forwarded("unknown, 127.0.0.1", "10.0.0.2", ["10.0.0.0/8"])).toEqual({
       peer: "10.0.0.2",
       trusted: true,
-      client: "10.0.0.2",
+      client: undefined,
     });
-    expect(forwarded("127.0.0.1, 203.0.113.9:,").client).toBe("127.0.0.1");
+    expect(forwarded("127.0.0.1, 203.0.113.9:,")).toEqual({
+      peer: "127.0.0.1",
+      trusted: true,
+      client: undefined,
+    });
+    // A proxy that forwards no header is itself the client.
     expect(forwarded("").client).toBe("127.0.0.1");
   });
 
@@ -192,6 +199,14 @@ describe("peerView", () => {
     // Still no loopback connection: no client to judge, but its own word on the scheme.
     expect(peerView(marked)).toEqual({ peer: undefined, trusted: true, client: undefined });
     expect(isForwardedHttps(marked)).toBe(true);
+    // Only that connection: another request this process did not mark is a stranger's.
+    expect(
+      peerView(view(HttpServerRequest.fromWeb(new Request("http://127.0.0.1/", { headers: own })))),
+    ).toEqual({
+      peer: undefined,
+      trusted: false,
+      client: undefined,
+    });
 
     // Nothing a client writes is the mark: a stranger's request with every header stays a stranger's.
     const claiming = HttpServerRequest.fromWeb(
@@ -199,7 +214,11 @@ describe("peerView", () => {
         headers: { ...own, "x-in-process": "true", "x-bdcode-in-process": "1" },
       }),
     );
-    expect(peerView(view(claiming))).toEqual({ peer: undefined, trusted: false, client: undefined });
+    expect(peerView(view(claiming))).toEqual({
+      peer: undefined,
+      trusted: false,
+      client: undefined,
+    });
     expect(isForwardedHttps(view(claiming))).toBe(false);
   });
 });

@@ -20,8 +20,13 @@ describe("classifyRequestTransport", () => {
   it("loopback peers without forwarding headers are loopback", () => {
     expect(classifyRequestTransport(request({}, "127.0.0.1"))).toBe("loopback");
     expect(classifyRequestTransport(request({}, "::1"))).toBe("loopback");
-    // SSH port forwards present as loopback traffic and count as loopback.
+    // SSH port forwards present as loopback traffic and count as loopback, in the long,
+    // lower-case and bracketed IPv6 forms too.
     expect(classifyRequestTransport(request({}, "::ffff:127.0.0.1"))).toBe("loopback");
+    expect(classifyRequestTransport(request({}, "::FFFF:7F00:1"))).toBe("loopback");
+    expect(classifyRequestTransport(request({}, "0:0:0:0:0:0:0:1"))).toBe("loopback");
+    // A zone is not an address to judge.
+    expect(classifyRequestTransport(request({}, "::1%lo0"))).toBe("lan-or-proxy");
   });
 
   it("Tailscale peers are tailnet, whether IPv4 CGNAT or the ULA prefix", () => {
@@ -46,6 +51,22 @@ describe("classifyRequestTransport", () => {
     ).toBe("tailscale");
     expect(
       classifyRequestTransport(request({ "x-forwarded-for": "203.0.113.9" }, "127.0.0.1")),
+    ).toBe("lan-or-proxy");
+    // Entries count in every form a proxy may write them.
+    expect(
+      classifyRequestTransport(
+        request({ "x-forwarded-for": "[::ffff:100.72.10.4]:8443" }, "127.0.0.1"),
+      ),
+    ).toBe("tailscale");
+    expect(
+      classifyRequestTransport(request({ "x-forwarded-for": "FD7A:115C:A1E0::12" }, "127.0.0.1")),
+    ).toBe("tailscale");
+    expect(
+      classifyRequestTransport(request({ "x-forwarded-for": "[::1]:8443" }, "127.0.0.1")),
+    ).toBe("loopback");
+    // A proxy that names something that is not an address vouches for nobody.
+    expect(
+      classifyRequestTransport(request({ "x-forwarded-for": "unknown, 127.0.0.1" }, "127.0.0.1")),
     ).toBe("lan-or-proxy");
   });
 
@@ -115,9 +136,7 @@ describe("classifyRequestTransport", () => {
       transportPolicyRefusal(classifyRequestTransport(unknown), "private-e2ee-only")?.status,
     ).toBe(403);
     expect(
-      classifyRequestTransport(
-        request({ "x-forwarded-for": "100.72.10.4" }, "not-an-address"),
-      ),
+      classifyRequestTransport(request({ "x-forwarded-for": "100.72.10.4" }, "not-an-address")),
     ).toBe("lan-or-proxy");
   });
 

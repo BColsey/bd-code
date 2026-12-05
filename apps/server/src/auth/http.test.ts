@@ -92,12 +92,8 @@ it.effect("sets the selected browser session cookies through the HTTP route", ()
       Effect.sync(
         () =>
           [
-            inProcessWebHandler(
-              HttpRouter.toWebHandler(layerRoutes, { disableLogger: true }),
-            ),
-            inProcessWebHandler(
-              HttpRouter.toWebHandler(layerRoutes, { disableLogger: true }),
-            ),
+            inProcessWebHandler(HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
+            inProcessWebHandler(HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
           ] as const,
       ),
       ([environmentA, environmentB]) =>

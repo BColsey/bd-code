@@ -57,7 +57,17 @@ describe("requestUrl", () => {
       ).toBe("http://env.example.invalid");
     }
     expect(
-      origin({ host: "env.example.invalid", headers: { "x-forwarded-proto": "https" } }),
+      origin({
+        host: "env.example.invalid",
+        headers: { "x-forwarded-for": "127.0.0.1", "x-forwarded-proto": "https" },
+      }),
+    ).toBe("http://env.example.invalid");
+    expect(
+      origin({
+        host: "env.example.invalid",
+        remoteAddress: "not-an-address",
+        headers: { "x-forwarded-for": "127.0.0.1", "x-forwarded-proto": "https" },
+      }),
     ).toBe("http://env.example.invalid");
   });
 

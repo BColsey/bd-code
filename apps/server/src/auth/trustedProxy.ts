@@ -96,8 +96,8 @@ export interface PeerView {
   /**
    * The client to judge: `peer`, or for a trusted proxy the nearest `X-Forwarded-For` entry that
    * is not itself a trusted proxy, so an appending proxy cannot pass a client's own `127.0.0.1`
-   * through; only proxies in the list leaves the first, which is loopback. An entry that is not an
-   * address voids the whole header.
+   * through; only proxies in the list leaves the first. Undefined when there is no peer or a
+   * trusted proxy names an entry that is not an address: then nobody is vouched for.
    */
   readonly client: string | undefined;
 }
@@ -105,7 +105,7 @@ export interface PeerView {
 type ForwardedInput = {
   readonly remoteAddress: string | null | undefined;
   readonly headers: Record<string, string | ReadonlyArray<string> | undefined>;
-  /** The connection the request came over; `markInProcessRequest` marks this process's own. */
+  /** The connection the request came over; `markInProcessConnection` marks this process's own. */
   readonly source?: object;
   readonly trusted?: ReadonlyArray<string>;
 };
@@ -115,10 +115,8 @@ const inProcessConnections = new WeakSet<object>();
 
 /**
  * The connection behind a request is this process's own: server code hands the handler the
- * request and nothing on the wire stands behind it, so its forwarded headers are that code's word
- * (and it is still no loopback connection). Only server code can say so, and the connection is
- * held in memory: no header carries the mark, and the Node listener makes every network request's
- * connection itself.
+ * request, so its forwarded headers are that code's word. The mark is held in memory on the
+ * connection object, which no network client can hold; the Node listener makes its own.
  */
 export const markInProcessConnection = (connection: object): void => {
   inProcessConnections.add(connection);
@@ -128,7 +126,7 @@ export const peerView = (input: ForwardedInput): PeerView => {
   const networks = input.trusted ?? trustedProxies();
   const peer = normalizePeerAddress(input.remoteAddress);
   // No address names nothing: a socket closed before its address was read, a unix-socket listener
-  // or a form the normaliser does not know has none too, and is refused as remote with its headers
+  // or a form the normaliser does not know has none too, and is judged as remote with its headers
   // ignored. Only a request this process made itself, marked so, has no peer and is believed.
   if (peer === undefined) {
     return input.source !== undefined && inProcessConnections.has(input.source)
@@ -139,8 +137,10 @@ export const peerView = (input: ForwardedInput): PeerView => {
   const header = input.headers["x-forwarded-for"];
   const raw = typeof header === "string" ? header : Array.isArray(header) ? header.join(",") : "";
   const entries = raw === "" ? [] : raw.split(",").map((entry) => normalizePeerAddress(entry));
-  // A proxy that names something that is not an address is not believed about any of them.
-  if (entries.some((entry) => entry === undefined)) return { peer, trusted: true, client: peer };
+  // A proxy that names something that is not an address is not believed about any of them, and
+  // its own address does not stand in for the client: who came is unknown, so nobody is vouched for.
+  if (entries.some((entry) => entry === undefined))
+    return { peer, trusted: true, client: undefined };
   let client = entries[0] ?? peer;
   for (let index = entries.length - 1; index >= 0; index -= 1) {
     const entry = entries[index]!;
