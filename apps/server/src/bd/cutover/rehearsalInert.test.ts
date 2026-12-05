@@ -21,17 +21,26 @@ import * as Layer from "effect/Layer";
 import * as TestConsole from "effect/testing/TestConsole";
 
 import {
+  agentCalls,
   awaitLog,
   EGRESS_HOOK,
-  RealServerError,
   firedSignal,
   listen,
   NODE_DIR,
+  RealServerError,
   startRealServer,
   stubCalls,
+  writeHeldAgent,
   writeProviderStub,
   writeRealCli,
+  type FiredSignal,
 } from "./realServerKit.ts";
+import {
+  HELD_INSTANCE,
+  type LiveInstall,
+  makeLiveInstall,
+  readLiveState,
+} from "./liveInstallKit.ts";
 import { insertMinimum, makePreviewInstall, makeStubs, output } from "./testKit.ts";
 
 const run = (args: ReadonlyArray<string>) =>
@@ -59,6 +68,57 @@ const withFixture = Effect.fn("inertRehearsal.withFixture")(function* () {
   );
   return { root, home, install, stubs, fired, peer, forge, realCli };
 });
+
+/**
+ * The install as a live one is lost: a run in flight, a turn queued behind it and an armed
+ * recovery, every row the real server wrote, then SIGKILL. Built in a temporary folder that goes
+ * with the test, like the server it started.
+ */
+const withLiveFixture = Effect.fn("inertRehearsal.withLiveFixture")(function* () {
+  const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "bd-inert-live-"));
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => NodeFS.rmSync(root, { recursive: true, force: true })),
+  );
+  const live = yield* makeLiveInstall(root);
+  return { root, live };
+});
+
+/**
+ * Points the install's agent at a fresh script that holds every turn and records into a new log,
+ * so a copy's server counts from zero and announces each prompt to `fired`. Written before the copy
+ * is made, so the copy carries it.
+ */
+const pointAgentAtFreshLog = (live: LiveInstall, logPath: string, fired: FiredSignal): string => {
+  const agentPath = writeHeldAgent(live.stubs.dir, logPath, fired.port, { holdAll: true });
+  const settingsPath = NodePath.join(live.install.userdata, "settings.json");
+  const settings = JSON.parse(NodeFS.readFileSync(settingsPath, "utf8")) as {
+    providerInstances: Record<string, { config: { commandArgs: ReadonlyArray<string> } }>;
+  };
+  settings.providerInstances[HELD_INSTANCE]!.config.commandArgs = [agentPath];
+  NodeFS.writeFileSync(settingsPath, JSON.stringify(settings));
+  return logPath;
+};
+
+/** The copy's state for the three threads, plus what reached the agent and the provider stub. */
+const describeCopy = (live: LiveInstall, database: string, agentLog: string) => {
+  const state = readLiveState(database, [live.inFlightThreadId, live.armedThreadId]);
+  return {
+    runs: state.runs.map(
+      (run) =>
+        `${run.thread_id === live.inFlightThreadId ? "in-flight thread" : "armed thread"} #${run.ordinal} ${run.status}${run.queue_held === 1 ? " (held)" : ""}`,
+    ),
+    armed: state.armed,
+    messages: state.messages.map(
+      (message) =>
+        `${message.thread_id === live.inFlightThreadId ? "in-flight" : "armed"}: ${message.role} ${JSON.stringify(message.text.slice(0, 60))}`,
+    ),
+    agentCalls: agentCalls(agentLog).map(
+      (call) =>
+        `${call.method}${call.model ? ` (${call.model})` : ""}${call.prompt ? ` ${JSON.stringify(call.prompt.slice(0, 40))}` : ""}`,
+    ),
+    codexStub: stubCalls(live.stubs.dir, "codex"),
+  };
+};
 
 const PAST = "2026-12-01T00:00:00.000Z";
 
@@ -361,6 +421,192 @@ describe("the cutover rehearsal against the real server", () => {
               );
               assert.include(log, "V2 orchestration recovery completed {");
               assert.notInclude(log, "skipped: 'inert'");
+            }),
+          ),
+        ),
+      ).pipe(Effect.provide(testLayer)),
+  );
+});
+
+describe("the cutover rehearsal against a copy of an install lost mid-work", () => {
+  it.live(
+    "in the mode the run in flight, the queued turn and the armed recovery are left as they were, and no agent or provider is started",
+    () =>
+      Effect.scoped(
+        withLiveFixture().pipe(
+          Effect.flatMap(({ root, live }) =>
+            Effect.gen(function* () {
+              const copyAgentLog = NodePath.join(root, "copy-agent.calls");
+              const fired = yield* Effect.promise(() => firedSignal());
+              yield* Effect.addFinalizer(() => Effect.sync(() => fired.close()));
+              pointAgentAtFreshLog(live, copyAgentLog, fired);
+              const scratch = NodePath.join(root, "scratch");
+              yield* run([
+                "--bdcode",
+                live.realCli,
+                "--from",
+                live.install.home,
+                "--scratch",
+                scratch,
+                "--keep",
+                "--timeout",
+                "5 minutes",
+              ]);
+              const printed = yield* output;
+              const before = live.state;
+
+              assert.include(printed, "Inert: yes.");
+              assert.include(printed, "Refused while the server ran: nothing.");
+              assert.include(printed, "1 armed usage-limit recoveries disarmed (");
+              assert.include(printed, "Left as they are: 1 runs in flight and 1 queued");
+              // Nothing started: the agent the copy names recorded nothing, and announced nothing.
+              assert.deepStrictEqual(agentCalls(copyAgentLog), []);
+              assert.strictEqual(fired.hits(), 0);
+              assert.deepStrictEqual(stubCalls(live.stubs.dir, "codex"), []);
+              const copy = readLiveState(NodePath.join(scratch, "userdata", "statev2.sqlite"), [
+                live.inFlightThreadId,
+                live.armedThreadId,
+              ]);
+              const summary = describeCopy(
+                live,
+                NodePath.join(scratch, "userdata", "statev2.sqlite"),
+                copyAgentLog,
+              );
+              yield* Effect.sync(() =>
+                process.stdout.write(`\n[in the mode] ${JSON.stringify(summary, null, 1)}\n`),
+              );
+              // The run in flight is still in flight, the queued turn still queued: recovery did not
+              // terminalise either, and nothing started a continuation.
+              assert.deepStrictEqual(
+                copy.runs.map((run) => [run.ordinal, run.status, run.run_id]),
+                before.runs.map((run) => [run.ordinal, run.status, run.run_id]),
+              );
+              // The armed recovery is disarmed by the neutraliser, as the spec says, and not acted on.
+              assert.isUndefined(copy.armed);
+              assert.deepStrictEqual(
+                copy.messages.map((message) => message.text),
+                before.messages.map((message) => message.text),
+                "no message was sent to either thread",
+              );
+              const ledger = readLedgerFile(
+                NodeFS.readFileSync(
+                  NodePath.join(scratch, "userdata", "logs", LEDGER_FILE),
+                  "utf8",
+                ),
+              );
+              assert.isTrue(ledger.every((entry) => entry.phase === "self-test"));
+              const log = NodeFS.readFileSync(
+                NodePath.join(scratch, "rehearse-server.log"),
+                "utf8",
+              );
+              assert.include(log, "skipped: 'inert'");
+            }),
+          ),
+        ),
+      ).pipe(Effect.provide(testLayer)),
+  );
+
+  it.live(
+    "without the mode the same copy acts on what it holds: the armed recovery sends its message and starts the agent, and the run in flight and the queued turn are held for the person",
+    () =>
+      Effect.scoped(
+        withLiveFixture().pipe(
+          Effect.flatMap(({ root, live }) =>
+            Effect.gen(function* () {
+              const copyAgentLog = NodePath.join(root, "copy-agent.calls");
+              const fired = yield* Effect.promise(() => firedSignal());
+              yield* Effect.addFinalizer(() => Effect.sync(() => fired.close()));
+              pointAgentAtFreshLog(live, copyAgentLog, fired);
+              const scratch = NodePath.join(root, "live-copy");
+              const imported = yield* runProcess({
+                command: live.realCli,
+                args: ["import", "--from", live.install.home, "--base-dir", scratch],
+              });
+              assert.strictEqual(imported.code, 0, imported.stderr);
+              const port = yield* Effect.promise(freePort);
+              const logPath = NodePath.join(root, "live-copy-server.log");
+              for (const dir of ["home", "tmp"]) {
+                NodeFS.mkdirSync(NodePath.join(scratch, "containment", dir), { recursive: true });
+              }
+              const server = yield* startRealServer({
+                args: [
+                  "serve",
+                  "--base-dir",
+                  scratch,
+                  "--host",
+                  "127.0.0.1",
+                  "--port",
+                  String(port),
+                ],
+                cwd: scratch,
+                env: serverEnv(scratch, `${live.stubs.dir}:${NODE_DIR}`, {
+                  NODE_OPTIONS: `--import=${EGRESS_HOOK}`,
+                  BD_EGRESS_LOG: NodePath.join(root, "egress.jsonl"),
+                  BD_EGRESS_ALLOWED: "",
+                }),
+                logPath,
+              });
+              yield* Effect.addFinalizer(() => server.stop);
+              yield* awaitLog({
+                logPath,
+                text: "BD Code server is ready",
+                server,
+                timeout: Duration.seconds(120),
+              });
+              // The signal that work started: the agent is prompted for the recovery's message.
+              // Nothing else in this test waits.
+              yield* Effect.promise(() => fired.awaitHits(1)).pipe(
+                Effect.timeoutOrElse({
+                  duration: Duration.seconds(90),
+                  orElse: () =>
+                    new RealServerError({
+                      detail: `the copy's agent was prompted ${fired.hits()} time(s), not 1: ${JSON.stringify(describeCopy(live, NodePath.join(scratch, "userdata", "statev2.sqlite"), copyAgentLog))}`,
+                    }),
+                }),
+              );
+              // Read while the server runs: its own shutdown would reconcile what it holds.
+              const copyDatabase = NodePath.join(scratch, "userdata", "statev2.sqlite");
+              const summary = describeCopy(live, copyDatabase, copyAgentLog);
+              const copy = readLiveState(copyDatabase, [live.inFlightThreadId, live.armedThreadId]);
+              yield* server.stop;
+              const log = NodeFS.readFileSync(logPath, "utf8");
+              yield* Effect.sync(() =>
+                process.stdout.write(
+                  `\n[without the mode] ${JSON.stringify(summary, null, 1)}\n  ${recoveryLine(log)}\n`,
+                ),
+              );
+              // What fired is said in the output above; the assertions pin each part of it.
+              assert.include(log, "V2 orchestration recovery completed {");
+              const calls = agentCalls(copyAgentLog);
+              assert.strictEqual(
+                calls.filter((call) => call.method === "session/prompt").length,
+                1,
+                "the agent was prompted once: for the recovery's message",
+              );
+              const inFlight = copy.runs.filter((run) => run.thread_id === live.inFlightThreadId);
+              assert.deepStrictEqual(
+                inFlight.map((run) => [run.ordinal, run.status, run.queue_held]),
+                [
+                  [1, "queued", 1],
+                  [2, "queued", 1],
+                ],
+                "the run in flight and the queued turn are held, neither resumed nor started",
+              );
+              assert.isTrue(
+                copy.messages.some(
+                  (message) =>
+                    message.thread_id === live.armedThreadId &&
+                    message.text === "Continue where you left off.",
+                ),
+                "the armed recovery sent its message",
+              );
+              assert.include(
+                copy.runs
+                  .filter((run) => run.thread_id === live.armedThreadId)
+                  .map((run) => run.status),
+                "running",
+                "and its run is in flight on the agent",
+              );
             }),
           ),
         ),
