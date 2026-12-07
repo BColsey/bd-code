@@ -450,6 +450,8 @@ const make = Effect.gen(function* () {
     }
     // Only streamed replies can run away; a turned-off watchdog leaves the server to its limits.
     const watching = prepared.streaming && config.watchdog?.enabled !== false;
+    const firstContentTimeoutMs =
+      config.watchdog?.firstContentTimeoutMs ?? FIRST_CONTENT_TIMEOUT_MS;
     const watchdog = makeInferenceWatchdog();
     let pendingStop: WatchdogReason | undefined;
     let upstreamHttpStatus: number | null = null;
@@ -616,7 +618,7 @@ const make = Effect.gen(function* () {
       // runs from dispatch.
       const answered = yield* (
         watching
-          ? execute.pipe(Effect.timeoutOption(Duration.millis(FIRST_CONTENT_TIMEOUT_MS)))
+          ? execute.pipe(Effect.timeoutOption(Duration.millis(firstContentTimeoutMs)))
           : Effect.asSome(execute)
       ).pipe(Scope.provide(attempt), Effect.result);
       if (answered._tag === "Success") {
@@ -684,7 +686,7 @@ const make = Effect.gen(function* () {
         return errorResponse(
           504,
           "t3_watchdog_idle",
-          "BD Code stopped this reply: the inference server sent nothing for 5 minutes.",
+          "BD Code stopped this reply: the inference server sent nothing before the first-content deadline.",
         );
       }
       if (next === undefined || !isPreDispatchFailure(answered.failure)) {
@@ -712,7 +714,7 @@ const make = Effect.gen(function* () {
           const now = yield* Clock.currentTimeMillis;
           const marks = yield* Ref.get(milestones);
           const limit =
-            marks.firstContentAt === undefined ? FIRST_CONTENT_TIMEOUT_MS : IDLE_TIMEOUT_MS;
+            marks.firstContentAt === undefined ? firstContentTimeoutMs : IDLE_TIMEOUT_MS;
           if (now - (yield* Ref.get(lastProgressAt)) > limit) return yield* stopFor("idle");
         }
       }).pipe(Effect.forkIn(lifetime));

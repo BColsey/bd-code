@@ -668,6 +668,7 @@ const controlledBody = (init: ResponseInit = {}) => {
 };
 
 interface LifecycleOptions {
+  readonly firstContentTimeoutMs?: number | undefined;
   readonly fallback?: boolean;
   readonly snapshots?: ReadonlyArray<InferenceServerSnapshot>;
 }
@@ -720,6 +721,9 @@ const makeLifecycle = Effect.fnUntraced(function* (options: LifecycleOptions = {
     baseUrl: "http://rtx.test/v1",
     apiKey: "rtx-key",
     enabled: true,
+    ...(options.firstContentTimeoutMs === undefined
+      ? {}
+      : { watchdog: { firstContentTimeoutMs: options.firstContentTimeoutMs } }),
     ...(options.fallback === true ? { fallbackServerId: spark } : {}),
   };
   const gateway = yield* Layer.build(
@@ -835,14 +839,54 @@ it.effect("a client leaving while upstream headers are pending aborts the upstre
   }),
 );
 
-it.effect("stops a server that holds back its headers past the first-content limit", () =>
+it.effect.each([
+  { firstContentTimeoutMs: undefined, beforeDeadline: "4 minutes" },
+  { firstContentTimeoutMs: 900_000, beforeDeadline: "14 minutes" },
+] as const)(
+  "stops pending headers at the configured first-content limit: $firstContentTimeoutMs",
+  (options) =>
+    Effect.gen(function* () {
+      const { start, exchanges, gate, records, settledOnce } = yield* makeLifecycle(options);
+      yield* Deferred.succeed(gate, undefined);
+      const { handler } = yield* start();
+      const exchange = yield* Queue.take(exchanges);
+      yield* TestClock.adjust(options.beforeDeadline);
+      expect(yield* Queue.size(records)).toBe(0);
+      yield* TestClock.adjust("1 minute");
+      expect((yield* Fiber.join(handler)).status).toBe(504);
+      yield* Deferred.await(exchange.aborted);
+      expect(yield* settledOnce()).toMatchObject({
+        status: "failed",
+        failureCause: "watchdog-idle",
+      });
+    }),
+);
+
+it.effect("allows a slow cold prefill but keeps the post-content idle limit", () =>
   Effect.gen(function* () {
-    const { start, exchanges, gate, settledOnce } = yield* makeLifecycle();
+    const { start, exchanges, gate, records, settledOnce } = yield* makeLifecycle({
+      firstContentTimeoutMs: 900_000,
+    });
     yield* Deferred.succeed(gate, undefined);
-    const { handler } = yield* start();
+    const { handler, requestScope } = yield* start();
     const exchange = yield* Queue.take(exchanges);
-    yield* TestClock.adjust("5 minutes");
-    expect((yield* Fiber.join(handler)).status).toBe(504);
+    const upstream = controlledBody();
+    yield* Deferred.succeed(exchange.reply, upstream.response);
+    const response = yield* Fiber.join(handler);
+    const received = yield* Queue.unbounded<Uint8Array>();
+    const writer = yield* Stream.runForEach(bodyText(response), (chunk) =>
+      Queue.offer(received, chunk),
+    ).pipe(Effect.forkChild({ startImmediately: true }));
+
+    yield* TestClock.adjust("6 minutes");
+    expect(yield* Queue.size(records)).toBe(0);
+    const thinking =
+      'data: {"choices":[{"delta":{"reasoning_content":"Considering the request."}}]}\n\n';
+    yield* upstream.push(thinking);
+    expect(new TextDecoder().decode(yield* Queue.take(received))).toBe(thinking);
+    yield* TestClock.adjust("125 seconds");
+    yield* Fiber.join(writer);
+    yield* Scope.close(requestScope, Exit.void);
     yield* Deferred.await(exchange.aborted);
     expect(yield* settledOnce()).toMatchObject({ status: "failed", failureCause: "watchdog-idle" });
   }),

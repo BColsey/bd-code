@@ -100,6 +100,7 @@ Code's gateway, which:
   tool, and one that sends nothing for 5 minutes before its first token or for 2 minutes after.
   The thread then shows why, with **Continue** and **Choose model**. To turn this off for one
   server, add `"watchdog": { "enabled": false }` to that server under `inferenceServers` in `settings.json`.
+  To wait longer for a first token from a cold model, set `"firstContentTimeoutMs"` there instead.
 
 Pi and OpenCode pass your image attachments to a linked model unless it is known to read text
 only, as its engine (Ollama, LM Studio, llama.cpp) reports or BD Code's check found. To check a

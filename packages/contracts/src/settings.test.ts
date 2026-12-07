@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
 import { type CommandId, ProjectId } from "./baseSchemas.ts";
+import { InferenceServerId } from "./inference.ts";
 import {
   ProviderDriverKind,
   ProviderInstanceEnvironment,
@@ -53,6 +54,32 @@ it("drops theme defaults from a client's settings patch", () => {
       defaultAppearanceSetAt: "2026-11-13T00:00:00.000Z",
     }),
   ).toEqual({ newWorktreesStartFromOrigin: false });
+});
+
+describe("inference server watchdog settings", () => {
+  it("round-trips a per-server first-content limit and rejects invalid limits", () => {
+    const local = InferenceServerId.make("local");
+    const server = {
+      baseUrl: "http://local.test/v1",
+      apiKey: "",
+      enabled: true,
+      watchdog: { firstContentTimeoutMs: 900_000 },
+    };
+    const settings = decodeServerSettings({ inferenceServers: { local: server } });
+    expect(decodeServerSettings(encodeServerSettings(settings)).inferenceServers[local]).toEqual(
+      server,
+    );
+    expect(
+      decodeServerSettingsPatch({ inferenceServers: { local: server } }).inferenceServers?.[local],
+    ).toEqual(server);
+    for (const firstContentTimeoutMs of [0, -1, 0.5]) {
+      expect(() =>
+        decodeServerSettingsPatch({
+          inferenceServers: { local: { ...server, watchdog: { firstContentTimeoutMs } } },
+        }),
+      ).toThrow();
+    }
+  });
 });
 
 describe("storage cleanup settings", () => {
