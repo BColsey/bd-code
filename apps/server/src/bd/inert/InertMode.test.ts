@@ -12,13 +12,17 @@ import * as Layer from "effect/Layer";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Schema from "effect/Schema";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { EnvironmentAuthorizationError, WS_METHODS } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { INERT_ENV } from "@bdcode/kit/inert/shared";
 import * as Ledger from "./ledger.ts";
+import * as ServerConfig from "../../config.ts";
+import * as ResourceMonitorBinary from "../../resourceMonitor/ResourceMonitorBinary.ts";
 import * as InertModeModule from "./InertMode.ts";
 import {
   disabledMode,
@@ -211,3 +215,32 @@ describe("the inert server mode", () => {
     }).pipe(Effect.provideService(InertModeModule.InertMode, mode));
   });
 });
+
+it.effect(
+  "in the mode the resource monitor is looked for nowhere, so its supervisor starts nothing",
+  () =>
+    Effect.gen(function* () {
+      const inert = InertModeModule.layerResourceMonitorBinary.pipe(
+        Layer.provide(Layer.succeed(InertModeModule.InertMode, { ...disabledMode, enabled: true })),
+      );
+      // Off the mode this is the real lookup, so the test gives it what that needs and never uses.
+      const lookup = yield* ResourceMonitorBinary.ResourceMonitorBinary.pipe(
+        Effect.provide(
+          inert.pipe(
+            Layer.provideMerge(
+              ServerConfig.layerTest(process.cwd(), { prefix: "bd-inert-monitor-" }),
+            ),
+            Layer.provideMerge(NodeServices.layer),
+          ),
+        ),
+      );
+      assert.deepStrictEqual(
+        yield* Effect.flip(lookup.resolve),
+        new ResourceMonitorBinary.ResourceMonitorBinaryNotFound({
+          platform: yield* HostProcess.Platform,
+          architecture: yield* HostProcess.Architecture,
+          candidates: [],
+        }),
+      );
+    }),
+);

@@ -25,11 +25,13 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as CommandLine from "effect/process/CommandLine";
 import { HttpRouter } from "effect/http";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
@@ -37,6 +39,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { LEDGER_FILE } from "@bdcode/kit/inert/shared";
 import * as ServerConfig from "../../config.ts";
+import * as ResourceMonitorBinary from "../../resourceMonitor/ResourceMonitorBinary.ts";
 import { requiredScopeForRpcMethod } from "../../auth/RpcAuthorization.ts";
 import { ledger, open as openLedger, refusalStack } from "./ledger.ts";
 import { installFileGuard, selfTestFileGuard } from "./fileGuard.ts";
@@ -388,5 +391,32 @@ export const layerConnectReachability = Layer.unwrap(
           latest: Effect.succeedNone,
         })
       : ConnectReachability.layer,
+  ),
+);
+
+/**
+ * In the mode the resource monitor is looked for nowhere, so its supervisor starts no process. Left
+ * to the real lookup, a binary beside the executable or in a source checkout is tried at construction,
+ * and each try is a refusal the rehearsal reports.
+ */
+export const layerResourceMonitorBinary = Layer.unwrap(
+  Effect.all([
+    Effect.serviceOption(InertMode),
+    HostProcess.Platform,
+    HostProcess.Architecture,
+  ]).pipe(
+    Effect.map(([mode, platform, architecture]): typeof ResourceMonitorBinary.layer =>
+      Option.isSome(mode) && mode.value.enabled
+        ? Layer.succeed(ResourceMonitorBinary.ResourceMonitorBinary, {
+            resolve: Effect.fail(
+              new ResourceMonitorBinary.ResourceMonitorBinaryNotFound({
+                platform,
+                architecture,
+                candidates: [],
+              }),
+            ),
+          })
+        : ResourceMonitorBinary.layer,
+    ),
   ),
 );

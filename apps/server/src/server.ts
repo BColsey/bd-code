@@ -235,7 +235,6 @@ import * as TriageService from "./triage/TriageService.ts";
 import * as DesktopHostChannel from "./resourceMonitor/DesktopHostChannel.ts";
 import * as NativeMonitorClient from "./resourceMonitor/NativeMonitorClient.ts";
 import * as ResourceAttribution from "./resourceMonitor/ResourceAttribution.ts";
-import * as ResourceMonitorBinary from "./resourceMonitor/ResourceMonitorBinary.ts";
 import * as ResourceMonitor from "./resourceMonitor/ResourceMonitor.ts";
 import * as AntigravityUsage from "./provider/Drivers/AntigravityUsage.ts";
 import { MuseUsageHome } from "@t3tools/provider-muse/server";
@@ -313,7 +312,8 @@ const layerServerSettings = ServerSettings.layer.pipe(
 );
 
 const layerNativeMonitor = NativeMonitorClient.layer.pipe(
-  Layer.provide(ResourceMonitorBinary.layer),
+  // BD Code: the inert server mode starts no resource monitor (bd/inert/InertMode.ts).
+  Layer.provide(InertMode.layerResourceMonitorBinary),
 );
 const layerDesktopHostChannel = DesktopHostChannel.layer.pipe(
   Layer.provideMerge(layerServerSettings),
