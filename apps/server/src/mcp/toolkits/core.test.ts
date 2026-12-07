@@ -1,4 +1,5 @@
 import * as AssetSigner from "../../assets/AssetSigner.ts";
+import * as CoordinatorPolicy from "../../bd/CoordinatorPolicy.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -9,6 +10,7 @@ import {
   CommandId,
   EnvironmentId,
   NodeId,
+  OrchestratorMcpFailure,
   OrchestratorMcpThreadReadResult,
   ProjectId,
   ProviderDriverKind,
@@ -1519,6 +1521,76 @@ it.effect.each([
     ),
   );
 });
+
+it.effect(
+  "t3_thread_send_attachments is refused by the coordinator's send limit before anything is sent",
+  () => {
+    const stored = ChatImageAttachment.make({
+      type: "image",
+      id: "owned-image",
+      name: "original.png",
+      mimeType: "image/png",
+      sizeBytes: 12,
+    });
+    let sent = false;
+    const limit = {
+      _tag: "OrchestratorMcpFailure",
+      code: "capability_denied",
+      message: "The coordinator's limit was reached.",
+    } as const;
+    // The policy is read where the tool runs, not where the toolkit is built.
+    const policy = Layer.mock(CoordinatorPolicy.CoordinatorPolicy)({
+      checkThreadWrite: () => Effect.void,
+      checkSend: () => Effect.fail(new OrchestratorMcpFailure(limit)),
+    });
+    return Effect.gen(function* () {
+      const server = yield* McpServer.McpServer;
+      const result = yield* server
+        .callTool({
+          name: "t3_thread_send_attachments",
+          arguments: { threadId: sendTargetId, message: "See the file.", attachments: [stored] },
+        })
+        .pipe(
+          Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+          Effect.provideService(McpSchema.McpServerClient, client),
+          Effect.provide(policy),
+        );
+      expect(declaredFailure(result)).toEqual(limit);
+      expect(sent).toBe(false);
+    }).pipe(
+      Effect.provide(
+        McpHttpServer.layerAttachmentToolkit.pipe(
+          Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+          Layer.provide(
+            Layer.mock(ThreadManagement.ThreadManagementService)({
+              getThreadShell: (id) => Effect.succeed(McpToolAccessTestkit.liveThreadShell(id)),
+              getProjectThreadRecords: () =>
+                Effect.succeed({
+                  ...McpToolAccessTestkit.idleThreadProjection(
+                    McpToolAccessTestkit.liveThreadShell(sendTargetId),
+                  ),
+                  messages: [{ attachments: [stored] }],
+                } as never),
+              sendToThread: () =>
+                Effect.suspend(() => {
+                  sent = true;
+                  return Effect.die("sent without the send limit checked");
+                }),
+            }),
+          ),
+          Layer.provide(AssetSigner.layer.pipe(Layer.provideMerge(ServerSecretStore.layer))),
+          Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-attachment-" })),
+          Layer.provide(
+            DocumentText.layer.pipe(
+              Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+            ),
+          ),
+          Layer.provide(NodeCrypto.layer),
+        ),
+      ),
+    );
+  },
+);
 
 it.effect(
   "t3_thread_list settled:false with an empty statuses list lists the unsettled threads",
