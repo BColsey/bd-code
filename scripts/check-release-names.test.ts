@@ -48,6 +48,12 @@ describe("check-release-names", () => {
     expect(found[1]).toMatch(/client\/assets\/app\.js: product name: .*T3 Code/);
   });
 
+  it("sees a name right after a string escape, as minified code keeps it", () => {
+    expect(findReleaseNames("x", String.raw`a="Made with\nT3 Code"`)).toEqual([
+      expect.stringContaining("product name"),
+    ]);
+  });
+
   it("reads the executable's printable strings", () => {
     const found = scanRelease(
       release({ bdcode: executable("\0\0T3CODE_HOME\0window.M3Plugin = {\0") }),

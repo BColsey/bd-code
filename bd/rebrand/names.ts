@@ -21,11 +21,30 @@ const TOOL_GROUPS =
   "thread|project|worktree|queue|pending_request|environment|theme|preview|attachment|background|submit|workflow";
 const VERSION = String.raw`(?:\$\{?[\w.]*(?:version|VERSION|Version)\w*\}?|<version>|\d+\.\d+\.\d+)`;
 
+/**
+ * A name that is not preceded by `notAfter`, or that follows a string escape such as `\n`, whose
+ * letter would otherwise read as part of a longer word.
+ */
+export const namePattern = (notAfter: string, name: string) =>
+  new RegExp(String.raw`(?:(?<!${notAfter})|(?<=\\[nrt]))${name}`, "g");
+
 export const NAME_RULES: readonly NameRule[] = [
-  { name: "environment variable", pattern: /\bT3CODE_(?=[A-Z0-9])/g, to: BD_BUILD_ENV_PREFIX },
-  { name: "environment variable", pattern: /\bT3_(?=[A-Z0-9])/g, to: "BD_" },
-  { name: "header", pattern: /(?<![\w/.-])x-t3code-(?=[a-z])/g, to: `x-${id.cliBinary}-` },
-  { name: "header", pattern: /(?<![\w/.-])x-t3-(?=[a-z])/g, to: "x-bd-" },
+  {
+    name: "environment variable",
+    pattern: namePattern(String.raw`\w`, "T3CODE_(?=[A-Z0-9])"),
+    to: BD_BUILD_ENV_PREFIX,
+  },
+  {
+    name: "environment variable",
+    pattern: namePattern(String.raw`\w`, "T3_(?=[A-Z0-9])"),
+    to: "BD_",
+  },
+  {
+    name: "header",
+    pattern: namePattern(String.raw`[\w/.-]`, "x-t3code-(?=[a-z])"),
+    to: `x-${id.cliBinary}-`,
+  },
+  { name: "header", pattern: namePattern(String.raw`[\w/.-]`, "x-t3-(?=[a-z])"), to: "x-bd-" },
   {
     name: "well-known path",
     pattern: /\/\.well-known\/t3\//g,
@@ -33,32 +52,51 @@ export const NAME_RULES: readonly NameRule[] = [
   },
   {
     name: "MCP tool",
-    pattern: new RegExp(
-      String.raw`(?<![A-Za-z0-9])t3_(?=(?:queue|pending_request|workflow)(?![\w])|(?:${TOOL_GROUPS})_(?:[a-z]|\*))`,
-      "g",
+    pattern: namePattern(
+      "[A-Za-z0-9]",
+      String.raw`t3_(?=(?:queue|pending_request|workflow)(?![\w])|(?:${TOOL_GROUPS})_(?:[a-z]|\*))`,
     ),
     to: "bd_",
   },
-  { name: "project file", pattern: /(?<![\w.-])t3\.json\b/g, to: `${id.cliBinary}.json` },
-  { name: "thread link", pattern: /(?<![\w-])t3-thread(?![\w-])/g, to: "bd-thread" },
+  {
+    name: "project file",
+    pattern: namePattern(String.raw`[\w.-]`, String.raw`t3\.json\b`),
+    to: `${id.cliBinary}.json`,
+  },
+  {
+    name: "thread link",
+    pattern: namePattern(String.raw`[\w-]`, String.raw`t3-thread(?![\w-])`),
+    to: "bd-thread",
+  },
   {
     name: "release archive",
-    pattern: new RegExp(String.raw`(?<![\w$-])t3-(?=${VERSION}-|\*\.(?:tar\.gz|zip)\b)`, "g"),
+    pattern: namePattern(String.raw`[\w$-]`, String.raw`t3-(?=${VERSION}-|\*\.(?:tar\.gz|zip)\b)`),
     to: `${id.cliBinary}-`,
   },
   {
     name: "resource monitor",
-    pattern: /(?<![\w-])t3-resource-monitor\b/g,
+    pattern: namePattern(String.raw`[\w-]`, String.raw`t3-resource-monitor\b`),
     to: "bd-resource-monitor",
   },
   {
     name: "template",
-    pattern: /(?<![\w-])t3code(?=\.admx\b|\.adml\b|\.mobileconfig\b|-url-handler\.desktop\b)/g,
+    pattern: namePattern(
+      String.raw`[\w-]`,
+      String.raw`t3code(?=\.admx\b|\.adml\b|\.mobileconfig\b|-url-handler\.desktop\b)`,
+    ),
     to: id.cliBinary,
   },
-  { name: "skill", pattern: /(?<![\w-])test-t3-(?=app\b|mobile\b)/g, to: "test-bd-" },
-  { name: "skill", pattern: /(?<![\w-])t3-workflows\b/g, to: "bd-workflows" },
-  { name: "icon asset", pattern: /(?<![\w-])t3-black-/g, to: "black-" },
+  {
+    name: "skill",
+    pattern: namePattern(String.raw`[\w-]`, String.raw`test-t3-(?=app\b|mobile\b)`),
+    to: "test-bd-",
+  },
+  {
+    name: "skill",
+    pattern: namePattern(String.raw`[\w-]`, String.raw`t3-workflows\b`),
+    to: "bd-workflows",
+  },
+  { name: "icon asset", pattern: namePattern(String.raw`[\w-]`, "t3-black-"), to: "black-" },
 ];
 
 /** Where the upstream names stay: section 4 of the spec. A trailing `/` or `*` is a prefix. */
@@ -83,6 +121,7 @@ export const NAMES_KEPT: readonly string[] = [
   "bd/specs/rehearsal-isolation.md",
   "docs/operations/04_cutover-from-t3-code.md",
   "apps/server/src/cli/import*",
+  "apps/server/src/bd/cutover/",
   "apps/server/src/bd/legacyProjectFile.ts",
   "packages/shared/src/legacyThreadLink.ts",
   "apps/server/src/orchestration-v2/testkit/fixtures/",

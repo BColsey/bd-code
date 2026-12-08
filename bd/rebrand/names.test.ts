@@ -6,7 +6,7 @@ import * as NodePath from "node:path";
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { findUpstreamNames } from "./names.ts";
+import { findUpstreamNames, renameUpstreamNames } from "./names.ts";
 
 const made: string[] = [];
 afterEach(() => {
@@ -24,6 +24,18 @@ const repo = (files: Record<string, string>) => {
   NodeChildProcess.execFileSync("git", ["add", "-A"], { cwd: dir });
   return dir;
 };
+
+describe("renameUpstreamNames", () => {
+  it("renames a name right after a string escape, and none inside a longer word", () => {
+    expect(
+      renameUpstreamNames(String.raw`"./t3-1.2.3-linux-x64/bdcode\r\nt3-1.2.3-linux-x64/client/"`)
+        .text,
+    ).toBe(String.raw`"./bdcode-1.2.3-linux-x64/bdcode\r\nbdcode-1.2.3-linux-x64/client/"`);
+    expect(renameUpstreamNames(String.raw`env="a\nT3CODE_LAN=1";nota3-thread`).text).toBe(
+      String.raw`env="a\nBDCODE_LAN=1";nota3-thread`,
+    );
+  });
+});
 
 describe("findUpstreamNames", () => {
   it("names each upstream name with its line, and each path that holds one", () => {

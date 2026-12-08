@@ -4,7 +4,7 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import { NAME_RULES } from "../bd/rebrand/names.ts";
+import { NAME_RULES, namePattern } from "../bd/rebrand/names.ts";
 
 interface ReleaseRule {
   readonly name: string;
@@ -17,11 +17,14 @@ interface ReleaseRule {
  */
 export const RELEASE_RULES: readonly ReleaseRule[] = [
   ...NAME_RULES,
-  { name: "product name", pattern: /\b[TM]3 Code\b/g },
-  { name: "upstream site", pattern: /\bt3\.codes\b/g },
-  { name: "upstream app id", pattern: /\bcom\.t3tools\.t3code\b/g },
-  { name: "plugin SDK", pattern: /\bM3Plugin\b/g },
-  { name: "plugin route", pattern: /\bm3-plugins\b/g },
+  { name: "product name", pattern: namePattern(String.raw`\w`, String.raw`[TM]3 Code\b`) },
+  { name: "upstream site", pattern: namePattern(String.raw`\w`, String.raw`t3\.codes\b`) },
+  {
+    name: "upstream app id",
+    pattern: namePattern(String.raw`\w`, String.raw`com\.t3tools\.t3code\b`),
+  },
+  { name: "plugin SDK", pattern: namePattern(String.raw`\w`, String.raw`M3Plugin\b`) },
+  { name: "plugin route", pattern: namePattern(String.raw`\w`, String.raw`m3-plugins\b`) },
 ];
 
 /** The compatibility names a release keeps on purpose (section 4, and item 6 of section 3.3). */
