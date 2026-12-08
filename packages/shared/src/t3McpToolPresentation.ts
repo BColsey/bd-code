@@ -1,3 +1,5 @@
+import { LEGACY_MCP_SERVER_ALIASES, LEGACY_MCP_TOOL_PREFIX } from "./legacyMcpServerName.ts";
+
 export type T3McpToolLogo = "t3-code";
 
 export interface T3McpToolPresentation {
@@ -109,14 +111,18 @@ function tool(
   return { displayName, labels, icon, summaryAction };
 }
 
-// Codex registers "t3-code-direct" for the tools kept out of Code Mode.
+// Codex registers "bd-code-direct" for the tools kept out of Code Mode.
 const BD_MCP_SERVER_ALIASES = new Set([
-  "t3-code",
-  "t3_code",
-  "t3code",
-  "t3-code-direct",
-  "t3_code_direct",
+  "bd-code",
+  "bd_code",
+  "bdcode",
+  "bd-code-direct",
+  "bd_code_direct",
+  ...LEGACY_MCP_SERVER_ALIASES,
 ]);
+// `t3` is the server's name before the rename, still found in stored threads.
+const BD_MCP_SERVER_NAMESPACE =
+  /^(?<server>(?:bd|t3)[-_]code[-_]direct|(?:bd|t3)[-_]?code)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i;
 
 const BD_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   link_pull_request: tool(
@@ -471,8 +477,10 @@ function resolveT3McpToolName(value: string): string | null {
   return name;
 }
 
-// Transcripts stored before the rename call the tools by their old `t3_` names.
-const currentToolName = (tool: string) => (tool.startsWith("t3_") ? `bd_${tool.slice(3)}` : tool);
+const currentToolName = (tool: string) =>
+  tool.startsWith(LEGACY_MCP_TOOL_PREFIX)
+    ? `bd_${tool.slice(LEGACY_MCP_TOOL_PREFIX.length)}`
+    : tool;
 
 // ACP tool prefixes vary; match loosely but require a known display-name entry.
 function parseT3McpToolName(value: string): string | null {
@@ -487,10 +495,7 @@ function parseT3McpToolName(value: string): string | null {
       : null;
   }
 
-  const namespaceMatch =
-    /^(?<server>t3[-_]code[-_]direct|t3-code|t3_code|t3code)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
-      label,
-    );
+  const namespaceMatch = BD_MCP_SERVER_NAMESPACE.exec(label);
   if (namespaceMatch?.groups) {
     const tool = namespaceMatch.groups.tool;
     return tool === undefined ? null : currentToolName(tool);
@@ -502,7 +507,7 @@ function parseT3McpToolName(value: string): string | null {
   const candidate = currentToolName(prefixed?.groups?.tool ?? label);
   if (Object.hasOwn(BD_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
-  if (!/^t3-code-/i.test(label)) return null;
+  if (!/^(?:bd|t3)-code-/i.test(label)) return null;
   let longest: string | null = null;
   for (const tool of Object.keys(BD_MCP_TOOLS)) {
     if (label.endsWith(`_${tool}`) && tool.length > (longest?.length ?? 0)) longest = tool;

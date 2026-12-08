@@ -435,13 +435,13 @@ const rule = (action: string, effect: Rule["effect"]): Rule => ({ action, resour
 
 /** OpenCode hides tools for names over 64 chars and rejects names over 100; hash long thread IDs. */
 export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId: string) {
-  const name = `t3-code-${threadId.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}`;
+  const name = `bd-code-${threadId.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}`;
   if (name.length <= 64) return name;
   const crypto = yield* Digest.Digest;
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
     .pipe(Effect.orDie);
-  return `t3-code-${Hex.encode(digest).slice(0, 16)}`;
+  return `bd-code-${Hex.encode(digest).slice(0, 16)}`;
 });
 
 // Last match wins: deny all threads' T3 servers, then allow only this thread's.
@@ -449,7 +449,7 @@ const mcpRules = (mcpServerName: string | null): ReadonlyArray<Rule> =>
   mcpServerName === null
     ? []
     : [
-        { action: "t3-code-*", resource: "*", effect: "deny" },
+        { action: "bd-code-*", resource: "*", effect: "deny" },
         { action: `${mcpServerName}_*`, resource: "*", effect: "allow" },
       ];
 
@@ -643,6 +643,8 @@ const isUsageLimit = (error: {
   claudeUsageLimit(error.message) !== undefined;
 
 const INTERRUPT_TIMEOUT = 10_000;
+// OpenCode stores this entry with the session; a new key would leave the old instructions beside
+// the new ones in every session created before the server rename.
 const INSTRUCTIONS_KEY = "t3-code";
 const RECONNECT_ATTEMPTS = 5;
 const RECONNECT_DELAY = "2 seconds";
@@ -1573,7 +1575,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       }> = nestedSentMessages.map(({ index, messageId, sentMessage }) => ({
         index,
         id: messageId,
-        toolName: `t3-code.${SEND_TO_USER_TOOL_NAME}`,
+        toolName: `bd-code.${SEND_TO_USER_TOOL_NAME}`,
         input: { message: sentMessage },
         output: { sentMessage },
       }));
@@ -1586,7 +1588,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         recoveredItems.push({
           index,
           id: pageId,
-          toolName: `t3-code.${HTML_RENDER_TOOL_NAME}`,
+          toolName: `bd-code.${HTML_RENDER_TOOL_NAME}`,
           input: { title: page.title, height: page.height },
           output: { htmlRender: page },
         });

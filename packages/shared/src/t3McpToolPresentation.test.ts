@@ -6,24 +6,29 @@ import {
   resolveT3McpToolDefinition,
   resolveT3McpToolPresentation,
 } from "./t3McpToolPresentation.ts";
+import {
+  LEGACY_MCP_SERVER_ALIASES,
+  LEGACY_MCP_SERVER_NAME,
+  LEGACY_MCP_TOOL_PREFIX,
+} from "./legacyMcpServerName.ts";
 
 describe("resolveT3McpToolPresentation", () => {
   it("recognizes every T3 tool across provider prefixes and completion suffixes", () => {
     for (const tool of BD_MCP_TOOL_NAMES) {
       const presentation = resolveT3McpToolPresentation(tool);
       for (const prefix of [
-        "mcp__t3-code__",
-        "mcp__t3_code__",
-        "mcp__t3code__",
-        "T3-code.",
-        "t3code.",
-        "t3-code-direct.",
-        "mcp__t3_code_direct__",
-        "t3_code/",
-        "t3code:",
-        "mcp_t3-code_",
+        "mcp__bd-code__",
+        "mcp__bd_code__",
+        "mcp__bdcode__",
+        "BD-code.",
+        "bdcode.",
+        "bd-code-direct.",
+        "mcp__bd_code_direct__",
+        "bd_code/",
+        "bdcode:",
+        "mcp_bd-code_",
         "BD Code ",
-        "t3-code · ",
+        "bd-code · ",
       ]) {
         expect(resolveT3McpToolPresentation(`${prefix}${tool} completed`), tool).toEqual(
           presentation,
@@ -35,12 +40,41 @@ describe("resolveT3McpToolPresentation", () => {
 
   it("labels a call stored under a tool's old t3_ name as the tool it became", () => {
     for (const tool of ["bd_thread_read", "bd_queue", "bd_worktree_handoff"]) {
-      const old = `t3_${tool.slice(3)}`;
-      expect(resolveT3McpToolPresentation(`mcp__t3-code__${old}`), old).toEqual(
+      const old = `${LEGACY_MCP_TOOL_PREFIX}${tool.slice(3)}`;
+      expect(resolveT3McpToolPresentation(`mcp__bd-code__${old}`), old).toEqual(
         resolveT3McpToolPresentation(tool),
       );
       expect(resolveT3McpToolPresentation(old), old).not.toBeNull();
     }
+  });
+
+  it("labels a call stored under the server's old name, with the tool's old or new name", () => {
+    const legacy = LEGACY_MCP_SERVER_NAME;
+    const legacyUnderscore = legacy.replace("-", "_");
+    for (const tool of ["bd_thread_read", "bd_queue", "delegate_task", "preview_click"]) {
+      const presentation = resolveT3McpToolPresentation(tool);
+      expect(presentation, tool).not.toBeNull();
+      const names = [tool, `${LEGACY_MCP_TOOL_PREFIX}${tool.slice(3)}`].filter(
+        (name) => resolveT3McpToolPresentation(name) !== null,
+      );
+      for (const name of names) {
+        for (const stored of [
+          `mcp__${legacy}__${name}`,
+          `mcp__${legacyUnderscore}__${name}`,
+          `${legacy}.${name}`,
+          `${legacy} · ${name} completed`,
+          `${legacyUnderscore}/${name}`,
+          ...LEGACY_MCP_SERVER_ALIASES.map((alias) => `mcp__${alias}__${name}`),
+          ...LEGACY_MCP_SERVER_ALIASES.map((alias) => `${alias}.${name}`),
+        ]) {
+          expect(resolveT3McpToolPresentation(stored), stored).toEqual(presentation);
+        }
+      }
+    }
+    expect(
+      resolveT3McpToolPresentation(`${legacy}-thread_opencode2-adapter_delegate_task`)?.displayName,
+    ).toBe("Delegate a child task");
+    expect(resolveT3McpToolPresentation(`${legacy}.unknown_tool`)).toBeNull();
   });
 
   it("names no upstream product in a label", () => {
@@ -51,16 +85,16 @@ describe("resolveT3McpToolPresentation", () => {
 
   it("matches OpenCode 2's per-thread server names, whose thread ids hold underscores", () => {
     expect(
-      resolveT3McpToolPresentation("t3-code-thread_opencode2-adapter_delegate_task")?.displayName,
+      resolveT3McpToolPresentation("bd-code-thread_opencode2-adapter_delegate_task")?.displayName,
     ).toBe("Delegate a child task");
-    expect(resolveT3McpToolPresentation("t3-code-thread_opencode2-adapter_not_a_tool")).toBeNull();
+    expect(resolveT3McpToolPresentation("bd-code-thread_opencode2-adapter_not_a_tool")).toBeNull();
   });
 });
 
 describe("resolveT3McpToolDefinition", () => {
   it("labels an action tool call as the action it ran", () => {
     expect(
-      resolveT3McpToolDefinition("mcp__t3-code__preview_act", { action: "type" })?.labels,
+      resolveT3McpToolDefinition("mcp__bd-code__preview_act", { action: "type" })?.labels,
     ).toEqual(resolveT3McpToolDefinition("preview_type")?.labels);
     expect(resolveT3McpToolDefinition("bd_thread_transfer", { action: "fork" })?.displayName).toBe(
       resolveT3McpToolDefinition("bd_thread_fork")?.displayName,
@@ -73,7 +107,7 @@ describe("resolveT3McpToolDefinition", () => {
 
 describe("resolveT3McpSummaryAction", () => {
   it("summarizes an action tool by the action each call ran", () => {
-    expect(resolveT3McpSummaryAction("mcp__t3-code__bd_queue", { action: "list" })).toBe(
+    expect(resolveT3McpSummaryAction("mcp__bd-code__bd_queue", { action: "list" })).toBe(
       "queue-list",
     );
     expect(resolveT3McpSummaryAction("bd_queue", { action: "edit" })).toBe("queue-edit");
@@ -88,7 +122,7 @@ describe("resolveT3McpSummaryAction", () => {
   });
 
   it("names the worker board tools instead of their raw MCP names", () => {
-    expect(resolveT3McpToolPresentation("mcp__t3-code__board_post")).toEqual({
+    expect(resolveT3McpToolPresentation("mcp__bd-code__board_post")).toEqual({
       displayName: "Post to the board",
       logo: "t3-code",
     });

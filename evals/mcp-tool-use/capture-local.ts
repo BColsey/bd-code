@@ -30,7 +30,7 @@ const isRecord = (value: unknown): value is Json =>
 const mcpTools = (variant: OpenCodeVariant) =>
   visibleT3Tools({ subagent: variant.subagent, links: variant.links, profile: "full" }).map(
     (tool) => ({
-      name: tool.name.replace(/^mcp__t3-code__/, ""),
+      name: tool.name.replace(/^mcp__bd-code__/, ""),
       description: tool.description,
       inputSchema: tool.input_schema,
     }),
@@ -150,7 +150,7 @@ const captureCodex = async (scratch: string) => {
         type: "function_call",
         id: "fc_1",
         call_id: "call_mcp",
-        namespace: "mcp__t3_code",
+        namespace: "mcp__bd_code",
         name: "orchestrator_capabilities",
         arguments: "{}",
         status: "completed",
@@ -221,8 +221,8 @@ const captureCodex = async (scratch: string) => {
       config: {
         "tools.update_plan.enabled": true,
         mcp_optional_startup_grace_ms: 10_000,
-        "mcp_servers.t3-code": { ...stub, disabled_tools: ["bd_thread_wait"] },
-        "mcp_servers.t3-code-direct": {
+        "mcp_servers.bd-code": { ...stub, disabled_tools: ["bd_thread_wait"] },
+        "mcp_servers.bd-code-direct": {
           ...stub,
           enabled_tools: ["bd_thread_wait"],
           omit_tools_from: ["code_mode", "deferred"],
@@ -315,7 +315,7 @@ const captureOpenCodeVariant = async (scratch: string, variant: OpenCodeVariant)
   const tools = mcpTools(variant);
   const toolsFile = NodePath.join(dir, "tools.json");
   NodeFS.writeFileSync(toolsFile, JSON.stringify(tools));
-  const server = `t3-code-${OPENCODE_THREAD_ID}`;
+  const server = `bd-code-${OPENCODE_THREAD_ID}`;
   // Every item search can list, and one T3 call to show how a result comes back.
   const code = `const found = await search({ limit: 1000 }); const call = await tools[${JSON.stringify(server)}].orchestrator_capabilities({}); return { found, call };`;
   const model = await startModel("chat", {
@@ -387,7 +387,7 @@ const captureOpenCodeVariant = async (scratch: string, variant: OpenCodeVariant)
       location: { directory: project },
       permissions: [
         { action: "*", resource: "*", effect: "allow" },
-        { action: "t3-code-*", resource: "*", effect: "deny" },
+        { action: "bd-code-*", resource: "*", effect: "deny" },
         { action: `${server}_*`, resource: "*", effect: "allow" },
       ],
     })) as Json;
@@ -465,7 +465,7 @@ const captureOpenCode = async (scratch: string) => {
       captured: new Date().toISOString().slice(0, 10),
     },
     request: { provider_native: rest },
-    mcpServer: `t3-code-${OPENCODE_THREAD_ID}`,
+    mcpServer: `bd-code-${OPENCODE_THREAD_ID}`,
     variants,
     replay: { callResult, truncated },
   };

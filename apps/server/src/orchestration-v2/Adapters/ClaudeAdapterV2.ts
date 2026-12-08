@@ -2818,28 +2818,28 @@ export const readClaudeLaunchArgSettings = Effect.fn("ClaudeAdapterV2.readLaunch
   },
 );
 
-export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__t3-code__*";
+export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__bd-code__*";
 
 // Keep in sync with OrchestratorToolkit Tool.Readonly annotations; ClaudeAdapterV2.test.ts checks this.
 export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
-  "mcp__t3-code__orchestrator_capabilities",
-  "mcp__t3-code__list_scheduled_tasks",
-  "mcp__t3-code__bd_background_wait",
-  "mcp__t3-code__bd_thread_list",
-  "mcp__t3-code__bd_thread_wait",
-  "mcp__t3-code__bd_worktree_status",
-  "mcp__t3-code__bd_worktree_list",
-  "mcp__t3-code__bd_project_list",
-  "mcp__t3-code__bd_project_read",
-  "mcp__t3-code__bd_thread_search",
-  "mcp__t3-code__bd_preview_list",
-  "mcp__t3-code__bd_environment_read",
-  "mcp__t3-code__bd_environment_links",
-  "mcp__t3-code__bd_theme_read",
-  "mcp__t3-code__html_preview",
-  "mcp__t3-code__html_render",
-  "mcp__t3-code__send_to_user",
-  "mcp__t3-code__bd_submit_output",
+  "mcp__bd-code__orchestrator_capabilities",
+  "mcp__bd-code__list_scheduled_tasks",
+  "mcp__bd-code__bd_background_wait",
+  "mcp__bd-code__bd_thread_list",
+  "mcp__bd-code__bd_thread_wait",
+  "mcp__bd-code__bd_worktree_status",
+  "mcp__bd-code__bd_worktree_list",
+  "mcp__bd-code__bd_project_list",
+  "mcp__bd-code__bd_project_read",
+  "mcp__bd-code__bd_thread_search",
+  "mcp__bd-code__bd_preview_list",
+  "mcp__bd-code__bd_environment_read",
+  "mcp__bd-code__bd_environment_links",
+  "mcp__bd-code__bd_theme_read",
+  "mcp__bd-code__html_preview",
+  "mcp__bd-code__html_render",
+  "mcp__bd-code__send_to_user",
+  "mcp__bd-code__bd_submit_output",
 ];
 
 // request_secret can wait an hour; exceed Claude's default 60 s timeout.
@@ -2866,7 +2866,7 @@ export function claudeMcpQueryOverrides(input: {
   return {
     allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
     mcpServers: {
-      "t3-code": {
+      "bd-code": {
         type: "http",
         url: session.endpoint,
         headers: {
@@ -9227,7 +9227,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             const { liveQuery, toolCall } = input;
             if (
               !toolCall.toolName.startsWith("mcp__") ||
-              toolCall.toolName.startsWith("mcp__t3-code__") ||
+              toolCall.toolName.startsWith("mcp__bd-code__") ||
               !claudeSupportsMcpApps(liveQuery.capabilities)
             ) {
               return undefined;

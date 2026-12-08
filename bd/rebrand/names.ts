@@ -58,6 +58,33 @@ export const NAME_RULES: readonly NameRule[] = [
     ),
     to: "bd_",
   },
+  // BD Code's MCP server. The mobile colour theme and the timeline icon share its bare id, and a
+  // saved setting holds the theme id, so every form here is anchored to a server context.
+  {
+    name: "MCP server",
+    pattern:
+      /(?<=(?:^|[^A-Za-z0-9]|\\[nrt])mcp__?|mcp__editor_|mcp_servers\.)t3(?=[-_]code(?![A-Za-z0-9]))/g,
+    to: "bd",
+  },
+  { name: "MCP server", pattern: /(?<![\w.@/-])t3(?=[-_]code[-_]direct\b)/g, to: "bd" },
+  {
+    name: "MCP server",
+    pattern:
+      /(?<=\b(?:name|clientName|serverId|server|serverName|ServerName|server_name|extensionName|added|removed|requireMcpServersOff|CLAUDE_CODE_ENTRYPOINT)\s*(?:[:=]|[!=]==)\s*\[?\s*["'`])t3(?=[-_]code(?:-[a-z-]+)?["'`])/g,
+    to: "bd",
+  },
+  { name: "MCP server", pattern: /(?<!case\s+["'])(?<=["'])t3(?=-code["']\s*:\s*\{)/g, to: "bd" },
+  {
+    name: "MCP server",
+    pattern: /(?<=\b(?:mcpServers|servers|mcp_servers)\s*:\s*\{\s*["'])t3(?=-code["'])/g,
+    to: "bd",
+  },
+  {
+    name: "MCP server",
+    pattern:
+      /(?<![\w/.-])t3(?=-code(?:[./](?:\$\{|[a-z<"])|::|_+[a-z]|-(?:\$\{|\*|\[|<|thread_|web_|[0-9a-f]{16}\b)| (?:MCP|·)))/g,
+    to: "bd",
+  },
   {
     name: "project file",
     pattern: namePattern(String.raw`[\w.-]`, String.raw`t3\.json\b`),
@@ -156,6 +183,7 @@ export const NAMES_KEPT: readonly string[] = [
   "apps/server/src/bd/cutover/",
   "apps/server/src/bd/legacyProjectFile.ts",
   "packages/shared/src/legacyThreadLink.ts",
+  "packages/shared/src/legacyMcpServerName.ts",
   "apps/server/src/orchestration-v2/testkit/fixtures/",
   // Inside the source.
   "patches/",

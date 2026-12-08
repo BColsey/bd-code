@@ -16,7 +16,7 @@ describe("T3 device instructions", () => {
     }
     assert.notInclude(BD_CODE_DEVICE_TOOL_INSTRUCTIONS, "ToolSearch");
     const loadLine =
-      " Load them with ToolSearch `select:mcp__t3-code__device_list,mcp__t3-code__device_open,mcp__t3-code__device_screenshot,mcp__t3-code__device_close`.";
+      " Load them with ToolSearch `select:mcp__bd-code__device_list,mcp__bd-code__device_open,mcp__bd-code__device_screenshot,mcp__bd-code__device_close`.";
     assert.include(BD_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH, loadLine);
     assert.equal(
       BD_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH.replace(loadLine, ""),
