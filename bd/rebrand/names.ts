@@ -132,8 +132,10 @@ export function findUpstreamNames(root: string): string[] {
   const found: string[] = [];
   for (const file of new Set(listed.split("\0"))) {
     if (file.length === 0 || keepsNames(file)) continue;
-    if (renameUpstreamNames(file).count > 0) found.push(`${file}: the path holds an upstream name`);
     const full = NodePath.join(root, file);
+    // The index lists a path the rebrand has just moved until the move is staged.
+    if (!NodeFS.existsSync(full)) continue;
+    if (renameUpstreamNames(file).count > 0) found.push(`${file}: the path holds an upstream name`);
     let bytes: Buffer;
     try {
       if (!NodeFS.lstatSync(full).isFile()) continue;
