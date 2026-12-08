@@ -21,13 +21,11 @@ BD Code is being built for two people, in milestones. The plan, with what is dec
 - **A worker message board**, so agents in different threads on different providers can leave each other notes.
 - **Hermes Agent as the coordinator**: it plans and hands out work; BD Code runs it in worktrees, where a person reviews it.
 
-## What it starts from
+## Built-in capabilities and data
 
-Everything M3 Code and T3 Code do today still works. That includes the providers above, worktree threads, checkpoints, diffs and pull requests, the terminal and preview browser, remote access over your own network, and M3 Code's local-model support. M3 Code's changes are listed in [MIA_CHANGELOG.md](./MIA_CHANGELOG.md), and [T3 Code's README](https://github.com/pingdotgg/t3code#readme) describes the app in detail.
+BD Code includes the coding-agent providers above, worktree threads, checkpoints, diffs and pull requests, the terminal and preview browser, remote access over your own network, and local-model support. See [bd/origin/README.md](./bd/origin/README.md) for what this project started from and its earlier changelog.
 
-One thing differs from day one:
-
-- The app is called **BD Code**. It installs beside T3 Code and M3 Code and keeps its own data in `~/.bdcode`. It never reads, moves or deletes `~/.t3` or `~/.m3`.
+- **Own data folder.** BD Code keeps its own data in `~/.bdcode`. It never reads, moves or deletes other installs' data folders.
 
 ## Develop
 
@@ -38,12 +36,12 @@ vp i
 vp run dev
 ```
 
-Read [AGENTS.md](./AGENTS.md) first. It starts with the rules for this fork: new code goes under `bd/`, changes to upstream files stay as small as possible, and `scripts/check-fork-invariants.sh` must pass before every push.
+Read [AGENTS.md](./AGENTS.md) first. It starts with the rules for this fork: new code goes under `bd/`, changes to existing files stay as small as possible, and `scripts/check-fork-invariants.sh` must pass before every push.
 
-This repository tracks M3 Code, which tracks T3 Code, so that M3 Code resolves the conflicts with T3 Code and this fork resolves only its own. The procedure for the weekly merge is section 11.3 of the implementation guide.
+See section 11.3 of the implementation guide for the repository sync procedure.
 
 ## Credits and licence
 
-T3 Code is built by [T3 Tools](https://github.com/pingdotgg/t3code) and its contributors. M3 Code is built by [MiaAI-Lab](https://github.com/MiaAI-Lab) and its contributors. BD Code builds on both and keeps their copyright notices.
+BD Code preserves the copyright notices from the projects it started from (see [bd/origin/README.md](./bd/origin/README.md)).
 
-Released under the [MIT License](./LICENSE), the same as upstream. The licence covers the source code only; see [TRADEMARK.md](./TRADEMARK.md). Third-party notices are in [third-party-licenses](./third-party-licenses).
+Released under the [MIT License](./LICENSE). The licence covers the source code only; see [TRADEMARK.md](./TRADEMARK.md). Third-party notices are in [third-party-licenses](./third-party-licenses).

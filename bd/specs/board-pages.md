@@ -25,7 +25,7 @@ desktop get all three; mobile is unchanged (see "Mobile").
   `proposed_plan` artifact (markdown) is the `ProposedPlanCard` in the timeline. There is no
   right-panel view for either. **Nothing duplicates the to-do list as a view, so the Checklist
   tab is new and reuses `projection.plans`; the proposed plan stays in the timeline.**
-- **Tool labels.** `packages/shared/src/t3McpToolPresentation.ts` names each T3 tool for the
+- **Tool labels.** `packages/shared/src/t3McpToolPresentation.ts` names each BD Code tool for the
   timeline; its copies are `t3McpToolPresentationCopy.ts` (display names) and
   `packages/client-runtime/src/t3ToolSummary.ts` (grouped labels). Board calls show as the raw
   MCP name until these gain entries.

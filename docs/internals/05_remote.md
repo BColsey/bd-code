@@ -1,7 +1,7 @@
 # Remote architecture
 
 Each connection joins a client to one environment over HTTP and WebSocket. Direct access, Tailscale,
-SSH, and T3 Connect change how the client reaches the server; they do not introduce a different
+SSH, and a relay (disabled in BD Code) change how the client reaches the server; they do not introduce a different
 execution model.
 
 ## Identity is independent of the route
@@ -47,7 +47,7 @@ side lists and revokes it in Sharing & access like any other session, and owns i
 
 ## Hosted web is a client
 
-The hosted web app stores its connection catalog in the browser and connects directly to each
+BD Code ships no hosted web app, though `apps/web/src/hostedPairing.ts` retains the client-side pairing flow: a browser client stores its connection catalog in the browser and connects directly to each
 environment without proxying traffic. A [hosted pairing URL](../../apps/web/src/hostedPairing.ts)
 puts the backend target in the query and the pairing secret in the URL fragment so the secret never
 reaches the hosted origin, then strips it from history.

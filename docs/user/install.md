@@ -187,14 +187,14 @@ For provider-specific setup and accounts, see [Local models](./local-models.md),
 ### Provider check timeouts
 
 If a provider works in its CLI but BD Code reports a timeout while checking it,
-allow more time in the T3 server's environment. For example, give Codex and
+allow more time in the BD Code server's environment. For example, give Codex and
 Claude readiness checks 60 seconds:
 
 ```bash
-BDCODE_CODEX_PROBE_TIMEOUT_MS=60000 BDCODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
+BDCODE_CODEX_PROBE_TIMEOUT_MS=60000 BDCODE_CLAUDE_PROBE_TIMEOUT_MS=60000 bdcode serve
 ```
 
-For a remote environment, set these on the machine running the T3 server.
+For a remote environment, set these on the machine running the BD Code server.
 Keep them in your launcher or service configuration to retain them across
 updates, then restart the server. For systemd, add
 `Environment=BDCODE_CODEX_PROBE_TIMEOUT_MS=60000` under `[Service]` in a service

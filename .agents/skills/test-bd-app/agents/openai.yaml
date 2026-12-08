@@ -1,0 +1,4 @@
+interface:
+  display_name: "BD App Testing"
+  short_description: "Test web and desktop in BD Code's Browser panel"
+  default_prompt: "Use $test-bd-app to verify the affected web or desktop flow through BD Code's Browser panel."

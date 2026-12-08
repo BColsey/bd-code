@@ -37,7 +37,7 @@ picker. See [Use multiple accounts](#use-multiple-accounts).
 
 If an authenticated Codex installation reports “Timed out while checking Codex
 app-server provider status,” set `BDCODE_CODEX_PROBE_TIMEOUT_MS=60000` in the
-T3 server's environment and restart it. See [Provider check timeouts](./install.md#provider-check-timeouts)
+BD Code server's environment and restart it. See [Provider check timeouts](./install.md#provider-check-timeouts)
 for configuration and other providers.
 
 ## Generate images
@@ -133,7 +133,7 @@ for command and file approvals.
 When an MCP server you added to Codex needs you to sign in, the thread shows a notice with
 **Sign in**; on mobile, tap the notice. Approve access on the page it opens. Your browser then goes
 to a page that may not load, especially when Codex runs on another machine: copy that page's
-address, paste it into T3 Code, and choose **Finish sign-in**. Codex reconnects the server in that
+address, paste it into BD Code, and choose **Finish sign-in**. Codex reconnects the server in that
 thread and keeps the sign-in for other threads on the same Codex instance; an instance with its own
 home, such as a second account, may need to sign in separately. Signing in needs permission to
 manage providers.

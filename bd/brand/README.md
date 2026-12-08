@@ -11,7 +11,6 @@ BD Code's name, logo, colours and the rules for using them. Read this before you
 - [Colour](#colour)
 - [Type](#type)
 - [The Nebnet family](#the-nebnet-family)
-- [T3 Code](#t3-code)
 - [What's in this folder](#whats-in-this-folder)
 
 ## The idea
@@ -119,12 +118,10 @@ BD Code is a Nebnet product, so its logo is built the same way as Nebnet's and e
 
 What changes from product to product is the figure and the palette. Do not change the construction.
 
-## T3 Code
+## Origin and licences
 
-BD Code is built on T3 Code, an open-source project under the MIT licence.
-
-- Keep T3 Code's licence and copyright notice with the source, as the MIT licence requires.
-- Do not use T3's name, logo or colours in BD Code's logo or branding. Saying in words that BD Code is built on T3 Code is fine.
+- Keep the copyright notices in [LICENSE](../../LICENSE) with the source, as required by the MIT licence.
+- Follow [TRADEMARK.md](../../TRADEMARK.md) and never use upstream names, logos or colours in BD Code's branding. Origin details live in [bd/origin/README.md](../origin/README.md).
 
 ## What's in this folder
 

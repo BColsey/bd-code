@@ -32,8 +32,8 @@ BD Code has none. GitHub is the source of truth, and `gh` is the forge CLI
 ## Running dev servers
 
 - `vp run dev` (server + web), `vp run dev:desktop` (Electron), `vp run dev:server`, `vp run dev:web`. See [apps/mobile/README.md](../../apps/mobile/README.md) for mobile.
-- Pass flags directly after the task name (e.g. `vp run dev --home-dir /tmp/t3code-dev`, `--browser`).
-- **State and ports:** Linked worktrees default to `<worktree>/.bdcode/userdata` (outranking `BDCODE_HOME` and `BDCODE_HOME`) and seed on first start from a read-only snapshot of `~/.bdcode/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `BDCODE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.bdcode/dev`. Never point a dev server at `~/.bdcode/userdata`. Read actual ports from `[dev-runner]` output (`BDCODE_PORT_OFFSET` / `BDCODE_DEV_INSTANCE` override).
+- Pass flags directly after the task name (e.g. `vp run dev --home-dir /tmp/bdcode-dev`, `--browser`).
+- **State and ports:** Linked worktrees default to `<worktree>/.bdcode/userdata` (outranking `BDCODE_HOME`) and seed on first start from a read-only snapshot of `~/.bdcode/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `BDCODE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.bdcode/dev`. Never point a dev server at `~/.bdcode/userdata`. Read actual ports from `[dev-runner]` output (`BDCODE_PORT_OFFSET` / `BDCODE_DEV_INSTANCE` override).
 - **Resource monitor:** First start builds `native/resource-monitor` via Cargo when missing; without Rust, dev starts without process telemetry.
 - **Sharing:** `vp run dev --share` exposes the web port over Tailscale and prints a pairing URL. Add `--built` to serve `apps/web/dist` via `vp build --watch` (no HMR, faster over slow links). Never set `VITE_HTTP_URL` or `VITE_WS_URL` in dev—Vite proxies `/api` and `/ws` single-origin.
 - **Startup profiling:** `vp run profile:startup` captures the first 20 s of Node processes under `.bdcode/startup-profiles/<timestamp>`.
@@ -44,7 +44,7 @@ BD Code has none. GitHub is the source of truth, and `gh` is the forge CLI
 
 ### Reusable dev credential
 
-Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which `t3.json` links into worktrees):
+Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which `bdcode.json` links into worktrees):
 
 ```sh
 openssl rand -hex 32

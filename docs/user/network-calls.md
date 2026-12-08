@@ -6,8 +6,7 @@ you or your tools explicitly initiate:
 
 - **Provider traffic**: your prompts, replies, and file context go to the model providers you
   configure (Anthropic, OpenAI, local servers, and so on), under their own privacy policies.
-- **Explicit update / release lookups**: if you explicitly trigger a provider CLI update check or
-  open the update-track dialog, BD Code queries your configured npm registry.
+- **Explicit update / release lookups**: if you explicitly trigger a provider CLI update check, BD Code queries your configured npm registry.
 - **Desktop app updates**: packaged builds from this fork embed no update feed; set
   `BDCODE_DISABLE_AUTO_UPDATE=1` to guarantee auto-update checks stay off even with a custom feed.
 

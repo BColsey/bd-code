@@ -143,6 +143,8 @@ The repository does not use Git LFS.
 
 ### 3.3 Rename to BD Code
 
+> **Note:** The rule below on keeping upstream environment variables and visible integration names was superseded by [ADR-0010](../adr/0010-upstream-names-outside-the-source.md).
+
 The rule: **change identity and visible text, leave internal names alone.** Do not rename `@t3tools/*` packages, internal types, or the 136 `T3CODE_*` environment variables. Renaming them would make every upstream merge conflict.
 
 | What                | Where (Verified)                                                                                                                    | Change to                                                                                                                  |

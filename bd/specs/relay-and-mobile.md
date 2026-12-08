@@ -79,7 +79,7 @@ The marks used below:
   `apps/mobile/modules/t3-agent-notifications`.
 - **V**: A notification tap reads `environmentId`, `threadId` and a deep link of the form
   `/threads/<environment>/<thread>` (`apps/mobile/src/features/agent-awareness/notificationPayload.ts`).
-- **V**: The user doc says background delivery needs T3 Connect
+- **V**: The user doc says background delivery needs the hosted cloud relay
   ([mobile-notifications.md](../../docs/user/mobile-notifications.md)).
 
 ### 1.4 How clients find a relay
@@ -88,7 +88,7 @@ The marks used below:
   `__T3CODE_BUILD_RELAY_URL__`, which is empty in the fork. The URL must be https
   (`apps/server/src/cloud/publicConfig.ts`). The `infra/relay` deploy writes `BDCODE_RELAY_URL`
   into the repo-root `.env` (`infra/relay/src/clientConfig.ts`).
-- **V**: On web and mobile, `hasCloudPublicConfig()` returns false, which hides all T3 Connect UI.
+- **V**: On web and mobile, `hasCloudPublicConfig()` returns false, which hides all hosted cloud relay UI.
   The mobile `extra.relay.url` is null (`apps/web/src/cloud/publicConfig.ts`,
   `apps/mobile/src/features/cloud/publicConfig.ts`).
 - **V**: Without a relay, clients reach an environment by its routes: LAN, Tailscale, another VPN, a
@@ -104,14 +104,14 @@ The marks used below:
   PKCE and scoped sessions (`apps/server/src/auth/McpOAuth.ts`,
   [04_environment-auth.md](../../docs/internals/04_environment-auth.md)). Local agents already use it
   over loopback.
-- **V**: T3 Connect plays two parts:
+- **V**: The hosted cloud relay plays two parts:
   - The hosted approval redirect goes to `agentApprovalAppUrlConfig`, which defaults to
     `https://app.t3.codes`, or `nightly.app.t3.codes` on nightly. It fires only when CloudLink is
     linked and the issuer host is the tunnel hostname (`apps/server/src/auth/mcpOAuthHttp.ts`,
     `apps/server/src/cloud/publicConfig.ts`).
   - Thread links given to outside agents point at `DEFAULT_HOSTED_APP_URL`
     (`apps/server/src/auth/McpOAuth.ts`, `packages/shared/src/threadLinks.ts`).
-- **V**: The user doc sends cloud assistants to T3 Connect for a public https address
+- **V**: The user doc sends cloud assistants to the hosted cloud relay for a public https address
   ([outside-agents.md](../../docs/user/outside-agents.md)).
 
 ### 1.6 What the fork already turned off
@@ -132,19 +132,19 @@ The marks used below:
   - The consented `cloudflared` download (`packages/shared/src/relayClient.ts`) is still reachable
     if `BDCODE_RELAY_URL` is set at run time.
 
-### 1.7 What on the phone is still T3's
+### 1.7 What on the phone is still upstream's
 
 - **V**: The bundle ids and schemes are ours (`apps/mobile/app.config.ts`,
   `bd/rebrand/identity.ts`):
   - bundle ids `io.github.bcolsey.bdcode`, `.dev` and `.preview`
   - schemes `bdcode`, `bdcode-dev` and `bdcode-preview`
-- **V**: `apps/mobile/app.config.ts` still holds T3 values. They are mirrored in
+- **V**: `apps/mobile/app.config.ts` still holds upstream values. They are mirrored in
   `apps/web/public/.well-known/` and asserted in `apps/mobile/app.config.test.ts`:
   - associated domains `applinks:clerk.t3.codes`, `webcredentials:clerk.t3.codes` and
     `applinks:app.t3.codes`
   - `relyingParty: "clerk.t3.codes"`
   - an Android `autoVerify` filter for `https://app.t3.codes/threads/`
-  - `appleTeamId: "ARK85ZXQ4Z"` (**A**: this is T3's team, not ours)
+  - `appleTeamId: "ARK85ZXQ4Z"` (**A**: this is upstream's team, not ours)
 
   The legal link is `https://t3.codes`
   (`apps/mobile/src/features/settings/lib/legal-document-url.ts`).
@@ -231,7 +231,7 @@ depend on the relay. The relay adds two things: access from phones without Tails
 The relay address is a route like any other. Nothing is baked in.
 
 - There is no build constant and no default. `__T3CODE_BUILD_RELAY_URL__` stays empty, and a guard
-  rule keeps it so. T3 Connect stays hidden.
+  rule keeps it so. Hosted cloud relay UI stays hidden.
 - To pair a device, the owner makes a link for `https://<environment>.<relay domain>` in
   **Settings → Sharing & access → Create link**; that link carries the host key. To use the relay
   from an already-paired machine, the owner adds the same address with **Add route**.
@@ -277,8 +277,8 @@ The relay address is a route like any other. Nothing is baked in.
 
 - **Local agents** keep using `http://127.0.0.1:3773/mcp`.
 - **Cloud assistants** use `https://<environment>.<relay domain>/mcp`. The environment is the OAuth
-  server, and the approval page and the approval itself stay on the environment. There is no T3
-  Connect and no hosted app.
+  server, and the approval page and the approval itself stay on the environment. There is no hosted
+  relay and no hosted app.
 - **Hosted-app defaults go** ([guide 4.5](./implementation-guide.md#45-t3-services)):
   `agentApprovalAppUrlConfig`, `hostedAppUrlConfig` and `DEFAULT_HOSTED_APP_URL` lose their
   defaults. Thread links given to agents use the environment's own address, or are left out when it
@@ -364,7 +364,7 @@ These apply to every task:
 - BD code lives under `bd/`, and upstream edits stay as small as possible.
 - New user-facing copy goes through i18n.
 - A doc the change makes wrong is fixed in the same task.
-- When a task removes a T3 address, it adds a guard rule so the address cannot come back.
+- When a task removes an upstream address, it adds a guard rule so the address cannot come back.
 
 J1, J3, J5, J6 and J7 need nothing and can start at once. Before J14 the owner is needed only for
 decisions:
@@ -424,7 +424,7 @@ decisions:
     `apps/web/src`.
 - **Depends on**: J1 (both edit the hosted-URL import). **Size**: M.
 
-### J3. Phone app config without T3 domains or team
+### J3. Phone app config without upstream domains or team
 
 - **Goal**:
   - Remove `relyingParty`, all associated domains and the Android `autoVerify` filter.
@@ -440,7 +440,7 @@ decisions:
   - `apps/mobile/eas.json`
   - `scripts/check-fork-invariants.sh`
 - **Rules**:
-  - Never ship T3's team ID.
+  - Never ship upstream's team ID.
   - An iOS build without the team ID fails with a clear message.
   - Development builds keep working on the simulator without a team.
 - **Tests**:
@@ -538,7 +538,7 @@ decisions:
 - **Goal**:
   - A hook of a few lines in `AgentAwarenessRelay.ts` feeds each thread's
     `RelayAgentActivityState` to a `bd/push` sink. It sits before the relay-credential check, so it
-    runs without T3 Connect.
+    runs without the hosted cloud relay.
   - Port the alert rule from `infra/relay/src/agentActivity/`: which phase changes alert, one alert
     per change, and how subagents are handled.
   - Add the server setting `enablePushNotifications`, off by default, with its Settings row.
@@ -640,14 +640,14 @@ decisions:
     descriptor as the Tailscale path in `apps/server/src/cli/pair.ts` does.
   - Confirm that OAuth metadata and issuer come out as `https://<host>` behind the proxy.
   - Rewrite the cloud-assistant part of [outside-agents.md](../../docs/user/outside-agents.md)
-    without T3 Connect.
+    without the hosted cloud relay.
 - **Files**:
   - `apps/server/src/cli/pair.ts` (only if needed)
   - auth tests
   - `docs/user/outside-agents.md` and `remote-access.md`
 - **Rules**:
   - The issuer and links come from the request's host and the forwarded proto, never from a
-    configured T3 address.
+    configured relay address.
   - This touches sign-in, so the owner reviews it.
 - **Tests**:
   - OAuth metadata for `Host: env.example.invalid` with `X-Forwarded-Proto: https`.
@@ -682,22 +682,22 @@ decisions:
 - **Goal**: run section 6 and record the evidence in this spec.
 - **Depends on**: J1 to J13, D1 to D5 and O1 to O10. **Size**: about half a day with the owner.
 
-| Id  | Title                                         | Depends on            | Size       |
-| --- | --------------------------------------------- | --------------------- | ---------- |
-| J1  | Server and shared code without the hosted app | none                  | M          |
-| J2  | Client links under our schemes                | J1                    | M          |
-| J3  | Phone app config without T3 domains or team   | none                  | S          |
-| J4  | Phones keep the host key                      | J2                    | S          |
-| J5  | Push senders                                  | none                  | M          |
-| J6  | Phone registrations on the environment        | none                  | M          |
-| J7  | The egress test learns a second setting       | none                  | S          |
-| J8  | Send on agent activity                        | J5, J6, J7            | M          |
-| J9  | Push credentials from the CLI                 | J8                    | S          |
-| J10 | The phone registers with its environments     | J6                    | M          |
-| J11 | Relay kit                                     | D1                    | M          |
-| J12 | Pairing and sign-in through a public address  | J1                    | S          |
-| J13 | Release builds on our own devices             | J3                    | S          |
-| J14 | Acceptance on the owner's devices             | J1–J13, D1–D5, O1–O10 | half a day |
+| Id  | Title                                             | Depends on            | Size       |
+| --- | ------------------------------------------------- | --------------------- | ---------- |
+| J1  | Server and shared code without the hosted app     | none                  | M          |
+| J2  | Client links under our schemes                    | J1                    | M          |
+| J3  | Phone app config without upstream domains or team | none                  | S          |
+| J4  | Phones keep the host key                          | J2                    | S          |
+| J5  | Push senders                                      | none                  | M          |
+| J6  | Phone registrations on the environment            | none                  | M          |
+| J7  | The egress test learns a second setting           | none                  | S          |
+| J8  | Send on agent activity                            | J5, J6, J7            | M          |
+| J9  | Push credentials from the CLI                     | J8                    | S          |
+| J10 | The phone registers with its environments         | J6                    | M          |
+| J11 | Relay kit                                         | D1                    | M          |
+| J12 | Pairing and sign-in through a public address      | J1                    | S          |
+| J13 | Release builds on our own devices                 | J3                    | S          |
+| J14 | Acceptance on the owner's devices                 | J1–J13, D1–D5, O1–O10 | half a day |
 
 ## 5. What only the owner can supply
 
@@ -785,7 +785,7 @@ Not determined, and not guessed at above:
 
 - Whether Effect's HTTP client can do HTTP/2 to APNs (R1).
 - Whether Create link accepts an address the owner types (2.2; J12 checks).
-- Whether `ARK85ZXQ4Z` is T3's team. It matches upstream and is not in `identity.ts`.
+- Whether `ARK85ZXQ4Z` is upstream's team. It matches upstream and is not in `identity.ts`.
 - Whether the owner already runs a VPS, or Tailscale on the phone.
 - How the egress test covers Electron ([egress-test.md](./egress-test.md) leaves it open). This
   design adds no desktop requests.

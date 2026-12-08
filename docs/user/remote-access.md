@@ -224,10 +224,10 @@ In the desktop app, open **Settings → Environments → Add environment**, choo
 or reuses a server there and opens the port forward for you. Projects, provider
 credentials, and agent work stay on the remote machine.
 
-The remote host must be Linux or an Apple Silicon Mac with `curl` or `wget`,
-`tar`, `sha256sum` or `shasum`, and [provider setup](./install.md#providers).
-The first launch downloads BD Code's server to `~/.bdcode/runtime` on the host, so
-it takes longer than later ones.
+The remote host must be Linux or an Apple Silicon Mac with `tar`, `sha256sum` or
+`shasum`, and [provider setup](./install.md#providers).
+On the first launch, the desktop app uploads its bundled BD Code server archive
+to `~/.bdcode/runtime` on the host, so it takes longer than later ones.
 Provider CLIs must be on the `PATH` of a non-interactive login shell there;
 check with:
 
@@ -381,7 +381,7 @@ BDCODE_SERVER_BROWSER_SANDBOX=0 bdcode serve
 
 For a systemd service, add `Environment=BDCODE_SERVER_BROWSER_SANDBOX=0` under
 `[Service]` in its configuration, run `sudo systemctl daemon-reload`, then restart
-your T3 service. Setting the variable in an agent's terminal does not change the
+your BD Code service. Setting the variable in an agent's terminal does not change the
 environment of an already running BD Code server.
 
 ## Connect an outside agent
@@ -446,7 +446,7 @@ an address you trust: the code is sent there.
 - The link shows up in that machine's **Settings → Sharing & access** like any
   outside agent, and can be revoked there. **Forget** on this machine also ends
   it there when that machine confirms it. If it can't, such as when it is
-  offline or on an older T3 Code, Forget says so; revoke it in that machine's
+  offline or on an older BD Code, Forget says so; revoke it in that machine's
   Sharing & access.
 - A link stays valid while agents use it. One unused for 30 days expires, as
   does one to a machine on an older BD Code after 30 days; link again with a
@@ -533,7 +533,7 @@ any other thread on web and desktop, and a shorter read-only list on mobile.
 - If this app is already connected to that machine, the thread opens there as
   usual instead.
 - You need permission to read threads on the machine you are connected to, and
-  Linked environments must be on there. Both machines need a version of T3 Code
+  Linked environments must be on there. Both machines need a version of BD Code
   that has this view.
 
 ## Manage or revoke access

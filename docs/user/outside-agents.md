@@ -99,7 +99,7 @@ policy. Approving without a code starts at **Read only**:
 
 ## What outside agents can call
 
-Some tools only work for an agent running inside a T3 thread, because they act
+Some tools only work for an agent running inside a BD Code thread, because they act
 as that thread: subagents, secret requests, rendered HTML, the browser preview,
 devices, and worktree handoff. They still appear in an outside agent's tool
 list, but calling one returns an error saying it needs an agent running inside
@@ -116,8 +116,8 @@ BD Code.
 ## Claude Code
 
 ```sh
-claude mcp add --transport http t3 https://<environment-address>/mcp
-claude mcp login t3
+claude mcp add --transport http bdcode https://<environment-address>/mcp
+claude mcp login bdcode
 ```
 
 `claude mcp login` opens the sign-in page in your browser. On a machine
@@ -128,8 +128,8 @@ once you approve.
 ## Codex
 
 ```sh
-codex mcp add t3 --url https://<environment-address>/mcp
-codex mcp login t3
+codex mcp add bdcode --url https://<environment-address>/mcp
+codex mcp login bdcode
 ```
 
 `codex mcp login --no-browser` prints the sign-in URL instead of opening it.

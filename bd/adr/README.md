@@ -17,5 +17,6 @@ Status: `Accepted` unless the record says otherwise. `Proposed` means it is bein
 | [0007](0007-ci-runs-only-for-pushes-to-main.md)               | CI runs only for pushes to `main`, because the repository is public     | Accepted           |
 | [0008](0008-queue-local-delegation-with-durable-admission.md) | Queue local delegation with durable admission                           | Accepted           |
 | [0009](0009-no-program-downloads-update-code-stubbed.md)      | BD Code downloads no program; the update code is stubbed                | Accepted           |
+| [0010](0010-upstream-names-outside-the-source.md)             | Remove upstream names outside the source                                | Accepted           |
 
 The plan these decisions serve is [bd/specs/implementation-guide.md](../specs/implementation-guide.md).

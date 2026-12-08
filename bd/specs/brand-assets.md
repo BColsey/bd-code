@@ -1,7 +1,7 @@
 # Brand assets
 
 Implementation guide: section 3.3 (icons and wordmarks) and `TRADEMARK.md`. BD Code must not
-ship T3's or M3's marks. The owner's brand kit has arrived; this says where it lives, how it
+ship upstream's marks. The owner's brand kit has arrived; this says where it lives, how it
 reaches the build, and what is still owed.
 
 ## The kit
@@ -42,11 +42,11 @@ bring the old art back.
 
 ## Still owed: a Mac
 
-1. The three Icon Composer projects, `assets/{prod,dev,nightly}/app-icon.icon`, still hold T3's
+1. The three Icon Composer projects, `assets/{prod,dev,nightly}/app-icon.icon`, still hold upstream's
    `text.svg` and `background.svg`. They cannot be authored on Linux. Redraw them from the kit's
    `app-icon-1024.png`, export the macOS PNGs with the settings in `assets/README.md`, and only
    then distribute a macOS or iOS build: an iOS build takes its App Store icon from the projects,
-   so until then it ships T3's.
+   so until then it ships upstream's.
 2. `vp run icons:check` needs Icon Composer and compares the projects' exports with the tracked
    files. It cannot run on Linux and says nothing about the files the generator writes.
 

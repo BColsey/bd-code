@@ -1,5 +1,7 @@
 # Server updates
 
+> **BD Code status:** Self-update and runtime program downloads are disabled and stubbed in BD Code ([ADR-0009](../../bd/adr/0009-no-program-downloads-update-code-stubbed.md)); update via manual package/archive installation instead. This page documents the inherited launcher protocol and crash-recovery contract.
+
 ## Launcher ownership and compatibility
 
 A [stable launcher](../../apps/server/src/serviceLauncher.ts) owns the runtime selected by systemd,
