@@ -26,6 +26,7 @@ import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
 import * as KnownWorkspaces from "./KnownWorkspaces.ts";
 import * as WorkspaceEntries from "./WorkspaceEntries.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
+import { withLegacyProjectFile } from "../bd/legacyProjectFile.ts";
 import { fileHeaderMimeType } from "./fileHeaderMimeType.ts";
 import { toHostDrivePath } from "./hostDrivePath.ts";
 
@@ -642,7 +643,11 @@ export const make = Effect.gen(function* () {
     return { relativePath: target.relativePath };
   });
 
-  return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile });
+  return WorkspaceFileSystem.of({
+    getMetadata,
+    readFile: withLegacyProjectFile(readFile),
+    writeFile,
+  });
 });
 
 export const layer = Layer.effect(WorkspaceFileSystem, make);

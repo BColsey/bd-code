@@ -3036,7 +3036,7 @@ const withLayoutProject = <A, E>(
       yield* git.execute({ operation: "launch-test", cwd: shop, args });
     }
     yield* fileSystem.writeFileString(
-      path.join(shop, "t3.json"),
+      path.join(shop, "bdcode.json"),
       JSON.stringify({
         worktreeLayout: {
           create: `echo create >> "${ran}" && git worktree add -q -b "$BD_WORKTREE_BRANCH" "$BD_WORKTREE_PROJECT_PATH"`,

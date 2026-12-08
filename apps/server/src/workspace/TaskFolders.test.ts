@@ -470,7 +470,7 @@ it.live("adopts the checkouts a project's own layout command makes, and runs its
       const web = yield* repository("shop/web");
       // The project checks `api` out itself, copies its build cache and leaves `web` out.
       yield* fileSystem.writeFileString(
-        path.join(shop, "t3.json"),
+        path.join(shop, "bdcode.json"),
         JSON.stringify({
           worktreeLayout: {
             // A plain project's folder is no worktree, even when the command leaves a `.git` there.
@@ -528,7 +528,7 @@ it.live("keeps a checkout that gained work while its folder's remove command wai
       const ran = path.join(tmp, "ran");
       // The project's teardown clears a checkout's drafts.
       yield* fileSystem.writeFileString(
-        path.join(shop, "t3.json"),
+        path.join(shop, "bdcode.json"),
         JSON.stringify({
           worktreeLayout: {
             create: `mkdir -p "$BD_WORKTREE_PROJECT_PATH" && git -C "$BD_PROJECT_ROOT/api" worktree add -q -b "$BD_WORKTREE_BRANCH" "$BD_WORKTREE_PROJECT_PATH/api"`,
@@ -598,7 +598,7 @@ it.live("leaves a project's layout commands out for a request that may not run t
       const api = yield* repository("shop/api");
       const ran = path.join(tmp, "ran");
       yield* fileSystem.writeFileString(
-        path.join(shop, "t3.json"),
+        path.join(shop, "bdcode.json"),
         JSON.stringify({
           worktreeLayout: {
             create: `echo create >> "${ran}" && mkdir -p "$BD_WORKTREE_PROJECT_PATH" && git -C "$BD_PROJECT_ROOT/api" worktree add -q -b "$BD_WORKTREE_BRANCH" "$BD_WORKTREE_PROJECT_PATH/api"`,
@@ -663,7 +663,7 @@ it.live(
         const taskFolders = yield* TaskFolders.TaskFolders;
         const attempt = Effect.fnUntraced(function* (command: string) {
           yield* fileSystem.writeFileString(
-            path.join(shop, "t3.json"),
+            path.join(shop, "bdcode.json"),
             JSON.stringify({ worktreeLayout: { create: command } }),
           );
           yield* approveLayoutCommands;
@@ -721,7 +721,7 @@ it.live.each([{ linked: false }, { linked: true }])(
         const mono = path.join(tmp, "mono");
         if (linked) yield* run(origin, "worktree", "add", "-q", "-b", "dev", mono);
         yield* fileSystem.writeFileString(
-          path.join(mono, "t3.json"),
+          path.join(mono, "bdcode.json"),
           JSON.stringify({
             worktreeLayout: {
               create:
@@ -1098,7 +1098,7 @@ it.live("restores a recorded repository the project stopped tracking as its work
 
       yield* fileSystem.remove(root, { recursive: true });
       yield* fileSystem.writeFileString(
-        path.join(shop, "t3.json"),
+        path.join(shop, "bdcode.json"),
         JSON.stringify({ ignoreRepositories: ["web"] }),
       );
       yield* (yield* TaskFolders.TaskFolders).restore({
@@ -1117,7 +1117,7 @@ it.live("restores a recorded repository the project stopped tracking as its work
         assert.isFalse(yield* isLink(worktree));
         assert.equal(yield* run(worktree, "symbolic-ref", "--short", "HEAD"), "feature");
       }
-      assert.isTrue(yield* isLink(path.join(root, "t3.json")));
+      assert.isTrue(yield* isLink(path.join(root, "bdcode.json")));
     }),
   ),
 );
@@ -1134,7 +1134,7 @@ it.live("resumes once an excluded dependency's worktree is replaced by a clone",
       yield* fileSystem.remove(clone, { recursive: true });
       yield* run(taskFolder.projectPath, "clone", "-q", "--local", dependency, clone);
       yield* fileSystem.writeFileString(
-        path.join(project, "t3.json"),
+        path.join(project, "bdcode.json"),
         JSON.stringify({ ignoreRepositories: ["deps"] }),
       );
       const taskFolders = yield* TaskFolders.TaskFolders;
@@ -1157,14 +1157,14 @@ it.live("resumes once an excluded dependency's worktree is replaced by a clone",
   ),
 );
 
-// A project whose `t3.json` lays its own folder out, with a marker file per command that ran.
+// A project whose `bdcode.json` lays its own folder out, with a marker file per command that ran.
 const layoutProject = Effect.gen(function* () {
   const { fileSystem, path, tmp, run, repository } = yield* fixture;
   const project = yield* repository("project");
   const ran = (name: string) => fileSystem.exists(path.join(tmp, name));
   const writeLayout = (create: string, remove: string) =>
     fileSystem.writeFileString(
-      path.join(project, "t3.json"),
+      path.join(project, "bdcode.json"),
       JSON.stringify({
         worktreeLayout: {
           // Restore runs it again, when the branch is already there.
@@ -1428,7 +1428,7 @@ it.live(
         const { fileSystem, path, run, project, createFor } = yield* layoutProject;
         // Lays out the first request's folder and fails for any other branch.
         yield* fileSystem.writeFileString(
-          path.join(project, "t3.json"),
+          path.join(project, "bdcode.json"),
           JSON.stringify({
             worktreeLayout: {
               create: `[ "$BD_WORKTREE_BRANCH" = one ] && git worktree add -q -b one "$BD_WORKTREE_PROJECT_PATH"`,
