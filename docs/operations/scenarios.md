@@ -1,7 +1,7 @@
 # Scenarios
 
 A scenario is an [e2e](https://e2e.com/docs) test that shows one behavior in the real app: a real
-server on its own T3 home, real HTTP and WebSocket, and a real browser on the web client or a
+server on its own BD Code home, real HTTP and WebSocket, and a real browser on the web client or a
 pooled iPhone simulator running the mobile app. The
 dev replay agent stands in for the model, so a run is free and repeatable. Use one as the proof
 for a bug fix: it fails on the base commit and passes on the fix.
@@ -25,7 +25,7 @@ test(
 
     await screen.getByRole("button", "Add project").tap();
     await screen.getByText("Git URL").tap();
-    await screen.getByRole("combobox").fill("https://github.com/pingdotgg/t3code.git");
+    await screen.getByRole("combobox").fill("https://github.com/BColsey/bd-code.git");
     const submit = screen.getByRole("button", "Continue (Enter)");
     await expect(submit).toBeEnabled();
 
@@ -113,7 +113,7 @@ address. It does not use `localhost`, which some machines resolve to `::1` first
 
 `e2e run --help` lists the rest: `--grep`, `--watch`, `--last-failed`, `--changed-since`.
 
-Run one at a time per checkout: a run recreates the checkout's scenario T3 home and its `.e2e`
+Run one at a time per checkout: a run recreates the checkout's scenario BD Code home and its `.e2e`
 output. Use a second worktree for a second run.
 
 ## Prove a fix

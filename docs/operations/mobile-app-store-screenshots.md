@@ -2,7 +2,7 @@
 
 > For maintainers. Using BD Code? See [docs/user](../user/).
 
-The screenshot harness runs the real mobile application against three disposable local T3
+The screenshot harness runs the real mobile application against three disposable local BD Code
 environments. It creates an isolated base directory and server for each environment, real Git
 projects with deterministic content, seeded orchestration projections, and persisted terminal
 history. The app pairs with every server through its normal connection flow and React Navigation
@@ -10,7 +10,7 @@ opens the production Home, Thread, ThreadTerminal, ThreadReview, and SettingsEnv
 
 No screenshot-specific screen recreates application UI. `EXPO_PUBLIC_SHOWCASE=1` only enables the
 non-rendering pairing/readiness coordinator, disables terminal autofocus so captures do not contain
-the software keyboard, and supplies deterministic T3 Connect discovery rows to the real
+the software keyboard, and supplies deterministic relay discovery rows to the real
 Environments screen. The local environment cards always come from real paired servers.
 
 ## Capture the default matrix
@@ -21,7 +21,7 @@ From the repository root:
 
 The command:
 
-1. Creates three temporary T3 base directories and starts a local server for each on an available
+1. Creates three temporary BD Code base directories and starts a local server for each on an available
    port.
 2. Creates BD Code, React, and Linux Git repositories with recognizable favicons, feature branches,
    and a deterministic BD Code review diff.
@@ -120,22 +120,7 @@ appearance settings can never drift apart.
 
 ## Capture in GitHub Actions
 
-Run the `Mobile Showcase Screenshots` workflow from GitHub's Actions tab, choose `all`, `ios`, or
-`android`, select `light`, `dark`, or `both`, and pick a palette (or `all`, which raises each job's
-timeout from 60 to 300 minutes). The default dispatch captures both appearances of the `t3-code`
-palette and runs iOS and Android concurrently: iPhone and iPad capture on a
-12-vCPU Blacksmith macOS runner, while Android phone, 7-inch tablet, and 10-inch tablet capture on a
-16-vCPU Blacksmith Linux runner with a KVM-accelerated x86_64 emulator.
-
-Every job uploads its PNGs even when capture fails, which makes partial runs useful for diagnosis.
-The separate validation step is success-gated: it runs before upload only when capture succeeds. If
-capture fails, the `always()` upload still publishes partial PNGs without re-validating them.
-Download `app-store-connect-screenshots` and `google-play-screenshots` from the workflow run's
-Artifacts section. Artifacts are retained for 14 days.
-
-The workflow uses the same checked-in device and scene matrix as local capture. Android remains
-ARM64 by default for local Apple Silicon development; CI sets `BD_SHOWCASE_ANDROID_ABI=x86_64` so the
-debug APK matches its accelerated emulator.
+No GitHub Actions screenshot workflow is configured in `BColsey/bd-code`; run screenshot captures locally with `pnpm screenshots:mobile` (defaulting to the `t3-code` palette). Set `BD_SHOWCASE_ANDROID_ABI=x86_64` when capturing against an x86_64 Android emulator instead of ARM64.
 
 ## Fast iteration
 
