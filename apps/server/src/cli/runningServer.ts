@@ -53,7 +53,7 @@ export const serverClient = Effect.fn("RunningServer.serverClient")(function* (
   const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
   const { mtlsDir } = yield* ServerConfig.ServerConfig;
   const session = yield* Effect.acquireRelease(
-    environmentAuth.issueSession({ scopes, subject: "cli", label: "t3 cli", ttl: SESSION_TTL }),
+    environmentAuth.issueSession({ scopes, subject: "cli", label: "bdcode cli", ttl: SESSION_TTL }),
     ({ sessionId }) => environmentAuth.revokeSession(sessionId).pipe(Effect.ignore({ log: true })),
   );
   const mtlsFetch = origin.startsWith("https://")

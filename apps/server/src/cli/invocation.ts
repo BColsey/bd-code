@@ -9,6 +9,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveCommandPath } from "@t3tools/shared/shell";
 
 import packageJson from "../../package.json" with { type: "json" };
+import { BD_IDENTITY } from "@bdcode/kit/rebrand/identity";
 import {
   findPosixLauncher,
   readPosixLauncherTarget,
@@ -130,7 +131,7 @@ export const resolveServerInstallation = Effect.gen(function* () {
 /** The original package spec is unavailable at startup; infer its channel from the version. */
 function suggestedPackageSpec(version: string): string {
   const channel = /^[^-+]+-(nightly|preview)\./.exec(version)?.[1];
-  return channel === undefined ? "t3" : `t3@${channel}`;
+  return channel === undefined ? BD_IDENTITY.cliBinary : `${BD_IDENTITY.cliBinary}@${channel}`;
 }
 
 function formatCliCommand(input: {

@@ -438,11 +438,11 @@ setInterval(() => {}, 1_000);
             "PATH=/bad",
             "Path=/bad",
             "BDCODE_HOME=/bad",
-            "t3code_home=/bad",
+            "bdcode_home=/bad",
             "BD_BOOT_SERVICE_UNIT=bad",
-            "t3_boot_service_unit=bad",
+            "bd_boot_service_unit=bad",
             "BD_SERVICE_LAUNCHER_CONTEXT=bad",
-            "t3_service_launcher_context=bad",
+            "bd_service_launcher_context=bad",
           ].join("\n"),
         );
         assert.deepEqual(yield* Effect.promise(() => readServiceEnvironment(root, inherited)), {
@@ -757,7 +757,7 @@ process.exit(0);
     }),
   );
 
-  it.effect("a fresh launcher clears a restart deferred by t3 update", () =>
+  it.effect("a fresh launcher clears a restart deferred by bdcode update", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;

@@ -75,7 +75,7 @@ export class PreviewBrowserRootError extends Schema.TaggedError<PreviewBrowserRo
   {},
 ) {
   override get message(): string {
-    return "BD Code server is running as root; Chrome's sandbox cannot start. Run BD Code as a nonroot user. Otherwise set `BDCODE_SERVER_BROWSER_SANDBOX=0` in the BD Code server's environment and restart the server; this disables Chrome's sandbox. Manual: `BDCODE_SERVER_BROWSER_SANDBOX=0 t3 serve`. Systemd: add `Environment=BDCODE_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `bdcode browser setup` cannot fix root sandboxing.";
+    return "BD Code server is running as root; Chrome's sandbox cannot start. Run BD Code as a nonroot user. Otherwise set `BDCODE_SERVER_BROWSER_SANDBOX=0` in the BD Code server's environment and restart the server; this disables Chrome's sandbox. Manual: `BDCODE_SERVER_BROWSER_SANDBOX=0 bdcode serve`. Systemd: add `Environment=BDCODE_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `bdcode browser setup` cannot fix root sandboxing.";
   }
 }
 

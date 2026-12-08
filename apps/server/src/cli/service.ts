@@ -170,7 +170,7 @@ function formatProtection(
     !protection.memoryControllerAvailable
       ? `  Memory protection: unavailable, ${MEMORY_CONTROLLER_DISABLED}`
       : protection.unprotected === undefined
-        ? `  Memory protection: on${protection.setByProtect ? " (t3 service protect)" : ""}`
+        ? `  Memory protection: on${protection.setByProtect ? " (bdcode service protect)" : ""}`
         : `  Memory protection: off, ${protection.unprotected} grants none. Run \`bdcode service protect\`.`,
     ...(protection.oomScoreAdj === undefined ? [] : [`  OOM score: ${protection.oomScoreAdj}`]),
   ];

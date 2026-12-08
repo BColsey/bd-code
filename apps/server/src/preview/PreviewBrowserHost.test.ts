@@ -83,7 +83,7 @@ describe("diagnoseLaunchFailure", () => {
       expect(error).toBeInstanceOf(PreviewBrowserHost.PreviewBrowserRootError);
       expect(error?.message).toContain("BD Code server is running as root");
       expect(error?.message).toContain("BD Code server's environment and restart the server");
-      expect(error?.message).toContain("BDCODE_SERVER_BROWSER_SANDBOX=0 t3 serve");
+      expect(error?.message).toContain("BDCODE_SERVER_BROWSER_SANDBOX=0 bdcode serve");
       expect(error?.message).toContain("Environment=BDCODE_SERVER_BROWSER_SANDBOX=0");
       expect(error?.message).toContain("this disables Chrome's sandbox");
       expect(commands).toEqual([]);

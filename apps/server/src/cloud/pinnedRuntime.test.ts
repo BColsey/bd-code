@@ -181,12 +181,15 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
         runningExecutable: source.executable,
         validate: () =>
           Effect.fail(
-            new PinnedRuntimeInstallError({ step: "verifying the pinned t3 runtime", exitCode: 1 }),
+            new PinnedRuntimeInstallError({
+              step: "verifying the pinned bdcode runtime",
+              exitCode: 1,
+            }),
           ),
       }).pipe(Effect.flip);
       assert.strictEqual(error._tag, "PinnedRuntimeInstallError");
       if (error._tag !== "PinnedRuntimeInstallError") throw new Error("unreachable");
-      assert.equal(error.step, "verifying the pinned t3 runtime");
+      assert.equal(error.step, "verifying the pinned bdcode runtime");
       const versionsDir = path.dirname(
         pinnedRuntimePaths(path, baseDir, version, "linux").versionDir,
       );
