@@ -430,12 +430,12 @@ it("rewrites only the named service.env keys and keeps the user's lines", () => 
   );
   expect(upsertServiceEnv("", { BDCODE_LAN: "false" })).toBe("BDCODE_LAN=false\n");
   expect(
-    upsertServiceEnv('BDCODE_LAN="a\nb"\nCUSTOM="x\nT3CODE_LAN=y"\nT3CODE_LAN=true\n', {
+    upsertServiceEnv('BDCODE_LAN="a\nb"\nCUSTOM="x\nBDCODE_LAN=y"\nBDCODE_LAN=true\n', {
       BDCODE_LAN: "false",
     }),
-  ).toBe('BDCODE_LAN=false\nCUSTOM="x\nT3CODE_LAN=y"\n');
+  ).toBe('BDCODE_LAN=false\nCUSTOM="x\nBDCODE_LAN=y"\n');
   expect(
-    upsertServiceEnv('BDCODE_LAN=\u00a0"unused\nCUSTOM=keep\nEND="\nT3CODE_LAN=true\n', {
+    upsertServiceEnv('BDCODE_LAN=\u00a0"unused\nCUSTOM=keep\nEND="\nBDCODE_LAN=true\n', {
       BDCODE_LAN: "false",
     }),
   ).toBe('BDCODE_LAN=false\nCUSTOM=keep\nEND="\n');
