@@ -37,7 +37,7 @@ These results are directional, not a universal model ranking. The fixtures simul
 1. Select two or three representative local models across sizes/families that the maintainer already runs.
 2. Record model, quantization, server/version, protocol, harness, context size, GPU/hardware, sampling defaults, and BD Code revision.
 3. Freeze the existing MCP/tool-use result as the compatibility baseline.
-4. Define result directories and a repeatable command for the new coding eval; use an isolated copy of real configuration rather than the live T3 database.
+4. Define result directories and a repeatable command for the new coding eval; use an isolated copy of real configuration rather than the live BD Code database.
 5. Record the baseline before implementing recovery or profile changes.
 
 ### Exit criteria
@@ -194,7 +194,7 @@ Model-name heuristics are fragile. Prefer explicit saved overrides and measured 
 ### Work
 
 1. Align runtime instructions with the advertised tool profile. Lean mode must not direct the model toward omitted tools.
-2. Measure a local tool profile for Codex rather than always flattening the full T3 catalog.
+2. Measure a local tool profile for Codex rather than always flattening the full BD Code catalog.
 3. Improve OpenCode tool/schema discoverability before the model guesses arguments; measure the existing MCP eval against the change.
 4. Keep frequently reused instructions/tool definitions ordered and stable for prefix caching.
 5. Inspect repeated historical/tool-result payloads before repeatedly revising the main system prompt.
