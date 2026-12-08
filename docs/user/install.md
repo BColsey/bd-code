@@ -16,18 +16,18 @@ product. Download the release archive for your platform from
 script it carries, or unpack it by hand.
 
 ```bash
-T3CODE_VERSION=<version> sh scripts/install.sh
+BDCODE_VERSION=<version> sh scripts/install.sh
 ```
 
 On Windows, in PowerShell, from the unpacked archive:
 
 ```powershell
-$env:T3CODE_VERSION = "<version>"; .\scripts\install.ps1
+$env:BDCODE_VERSION = "<version>"; .\scripts\install.ps1
 ```
 
 This installs the `bdcode` command to `~/.local/bin` and the release under
 `~/.bdcode/runtime/versions/<version>`. If that folder is not on your `PATH` yet, the
-installer says so and prints the line to add. `T3CODE_RELEASE_BASE_URL` selects a mirror for the
+installer says so and prints the line to add. `BDCODE_RELEASE_BASE_URL` selects a mirror for the
 archive. To unpack by hand instead, see
 [Cut one machine over](../operations/04_cutover-from-t3-code.md#1-build-and-install-the-release-cli).
 
@@ -191,13 +191,13 @@ allow more time in the T3 server's environment. For example, give Codex and
 Claude readiness checks 60 seconds:
 
 ```bash
-T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
+BDCODE_CODEX_PROBE_TIMEOUT_MS=60000 BDCODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
 ```
 
 For a remote environment, set these on the machine running the T3 server.
 Keep them in your launcher or service configuration to retain them across
 updates, then restart the server. For systemd, add
-`Environment=T3CODE_CODEX_PROBE_TIMEOUT_MS=60000` under `[Service]` in a service
+`Environment=BDCODE_CODEX_PROBE_TIMEOUT_MS=60000` under `[Service]` in a service
 override, reload systemd, and restart the service. Provider instances can also
 set their own overrides in Settings → Providers.
 
@@ -208,17 +208,17 @@ greater than 2147483647; unset or invalid values keep the defaults.
 
 | Provider            | Environment variable                   |
 | ------------------- | -------------------------------------- |
-| Codex               | `T3CODE_CODEX_PROBE_TIMEOUT_MS`        |
-| Claude              | `T3CODE_CLAUDE_PROBE_TIMEOUT_MS`       |
-| Cursor              | `T3CODE_CURSOR_PROBE_TIMEOUT_MS`       |
-| Antigravity         | `T3CODE_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
-| Grok                | `T3CODE_GROK_PROBE_TIMEOUT_MS`         |
-| Kiro                | `T3CODE_KIRO_PROBE_TIMEOUT_MS`         |
-| fx                  | `T3CODE_FX_PROBE_TIMEOUT_MS`           |
-| Pi                  | `T3CODE_PI_PROBE_TIMEOUT_MS`           |
-| Muse Code           | `T3CODE_MUSE_PROBE_TIMEOUT_MS`         |
-| OpenCode            | `T3CODE_OPENCODE_PROBE_TIMEOUT_MS`     |
-| ACP Registry agents | `T3CODE_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
+| Codex               | `BDCODE_CODEX_PROBE_TIMEOUT_MS`        |
+| Claude              | `BDCODE_CLAUDE_PROBE_TIMEOUT_MS`       |
+| Cursor              | `BDCODE_CURSOR_PROBE_TIMEOUT_MS`       |
+| Antigravity         | `BDCODE_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
+| Grok                | `BDCODE_GROK_PROBE_TIMEOUT_MS`         |
+| Kiro                | `BDCODE_KIRO_PROBE_TIMEOUT_MS`         |
+| fx                  | `BDCODE_FX_PROBE_TIMEOUT_MS`           |
+| Pi                  | `BDCODE_PI_PROBE_TIMEOUT_MS`           |
+| Muse Code           | `BDCODE_MUSE_PROBE_TIMEOUT_MS`         |
+| OpenCode            | `BDCODE_OPENCODE_PROBE_TIMEOUT_MS`     |
+| ACP Registry agents | `BDCODE_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
 
 Longer deadlines also take longer to report a stalled check. These overrides
 cover readiness and discovery, including OpenCode server startup. Usage and

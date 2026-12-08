@@ -121,7 +121,7 @@ export function standaloneRuntimeDir(
 
 const notOnDisk = (input: PinnedRuntimeInstallInput) =>
   new PinnedRuntimeInstallError({
-    step: `finding BD Code ${input.version} on disk: BD Code does not download itself. This command runs ${input.runningExecutable}, which is not a BD Code runtime under a runtime/versions folder, and ${pinnedRuntimePaths(input.path, input.baseDir, input.version, input.platform).versionDir} holds no complete install. Install the release there (scripts/install.sh with T3CODE_VERSION=${input.version} does), then run this again`,
+    step: `finding BD Code ${input.version} on disk: BD Code does not download itself. This command runs ${input.runningExecutable}, which is not a BD Code runtime under a runtime/versions folder, and ${pinnedRuntimePaths(input.path, input.baseDir, input.version, input.platform).versionDir} holds no complete install. Install the release there (scripts/install.sh with BDCODE_VERSION=${input.version} does), then run this again`,
   });
 
 const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(function* (
@@ -232,7 +232,7 @@ const PINNED_RUNTIME_PRUNED_PREFIX = ".pruned-";
 const PINNED_RUNTIME_PRUNE_GRACE = Duration.hours(1);
 /**
  * One `bdcode` launcher path per line, appended by the install scripts and by any prune that finds a
- * launcher on PATH. A service does not see the installer's `T3CODE_INSTALL_BIN_DIR` or the
+ * launcher on PATH. A service does not see the installer's `BDCODE_INSTALL_BIN_DIR` or the
  * interactive PATH, so this is how it finds a custom one, including installs that predate the file.
  */
 const PINNED_RUNTIME_LAUNCHERS_FILE = "launchers";
@@ -331,7 +331,7 @@ export const findWindowsShim = Effect.fn("cloud.pinned_runtime.find_windows_shim
   const path = yield* Path.Path;
   const environment = yield* HostProcess.Environment;
   const candidates = [
-    ...(environment["T3CODE_INSTALL_BIN_DIR"] ? [environment["T3CODE_INSTALL_BIN_DIR"]] : []),
+    ...(environment["BDCODE_INSTALL_BIN_DIR"] ? [environment["BDCODE_INSTALL_BIN_DIR"]] : []),
     ...(environment["PATH"] ?? environment["Path"] ?? "").split(";"),
   ]
     .filter((entry) => entry.trim().length > 0)
@@ -424,7 +424,7 @@ export const findPosixLauncher = Effect.fn("cloud.pinned_runtime.find_posix_laun
         path.resolve(cwd, directory || ".", "bdcode"),
       ),
       path.join(
-        environment["T3CODE_INSTALL_BIN_DIR"] ||
+        environment["BDCODE_INSTALL_BIN_DIR"] ||
           path.join(yield* HostProcess.HomeDirectory, ".local", "bin"),
         "bdcode",
       ),
@@ -480,7 +480,7 @@ const shellLauncherTargets = Effect.fn("cloud.pinned_runtime.shell_launcher_targ
     .split(/\r?\n/)
     .filter((launcher) => launcher.trim().length > 0);
   const found = [
-    environment["T3CODE_INSTALL_BIN_DIR"] || path.join(home, ".local", "bin"),
+    environment["BDCODE_INSTALL_BIN_DIR"] || path.join(home, ".local", "bin"),
     ...(environment["PATH"] ?? environment["Path"] ?? "").split(platform === "win32" ? ";" : ":"),
   ]
     .filter((directory) => path.isAbsolute(directory))

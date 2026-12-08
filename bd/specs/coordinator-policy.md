@@ -47,12 +47,12 @@ Each hook is a one-line call into `apps/server/src/bd/CoordinatorPolicy.ts`, whi
 
 | Tool or path                                                                                                                                   | Check                                                                                            |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `delegate_task`, `create_threads` (`orchestrator/handlers.ts`); `t3_thread_launch`, the outside agents' launch (`project/handlers.ts`)         | Loop guard, then depth, daily, active and hourly limits. Each started thread is then recorded.   |
-| `t3_thread_configure` (`thread/handlers.ts`)                                                                                                   | Loop guard on the new provider.                                                                  |
-| `t3_thread_send` (`orchestrator/handlers.ts`)                                                                                                  | Daily limit, and the active limit when the target thread is idle, because the send starts a run. |
+| `delegate_task`, `create_threads` (`orchestrator/handlers.ts`); `bd_thread_launch`, the outside agents' launch (`project/handlers.ts`)         | Loop guard, then depth, daily, active and hourly limits. Each started thread is then recorded.   |
+| `bd_thread_configure` (`thread/handlers.ts`)                                                                                                   | Loop guard on the new provider.                                                                  |
+| `bd_thread_send` (`orchestrator/handlers.ts`)                                                                                                  | Daily limit, and the active limit when the target thread is idle, because the send starts a run. |
 | Every tool that writes to a thread (`writesThreads` in `McpToolAccess.ts`)                                                                     | A caller in a tree can change only its own tree's threads.                                       |
 | Every call forwarded to a linked environment (`routed` in `McpToolAccess.ts`), and a start whose target names an environment                   | Refused from any tree.                                                                           |
-| `schedule_task` (create or update), `run_scheduled_task_now`, `t3_workflow` (start or change a run), `t3_thread_transfer` (fork or merge back) | Refused from any tree.                                                                           |
+| `schedule_task` (create or update), `run_scheduled_task_now`, `bd_workflow` (start or change a run), `bd_thread_transfer` (fork or merge back) | Refused from any tree.                                                                           |
 | `pull_request_merge` (`pullRequests/handlers.ts`)                                                                                              | Merge gate.                                                                                      |
 
 _Restrictive choices:_
@@ -70,7 +70,7 @@ The guard checks the provider the thread would actually get:
 
 - for `delegate_task` and `create_threads`, `target.providerInstanceId` or, without a target, the caller's own instance. So the coordinator must name a worker's instance;
 - a `driverKind` with no instance id is refused when a coordinator instance uses that driver, since BD Code could pick the coordinator for it;
-- for `t3_thread_launch`, the model selection the launch resolved, including the caller's or the project's default.
+- for `bd_thread_launch`, the model selection the launch resolved, including the caller's or the project's default.
 
 ## Merge gate
 
@@ -93,7 +93,7 @@ The approval covers one pull request, head commit, method and `stack` value, fro
 
 Threads gain an optional `startedBy` field: `{ kind: "sign-in" | "thread", id, label }`.
 
-- **Set by `t3_thread_launch` and `create_threads`.** The label is the sign-in's label, for example "Hermes", or the starting thread's title at that moment.
+- **Set by `bd_thread_launch` and `create_threads`.** The label is the sign-in's label, for example "Hermes", or the starting thread's title at that moment.
 - **Not set on delegated children.** They already carry `lineage.parentThreadId`, and the app shows the parent from it.
 - **Not set for a linked environment's launch.** `linkOrigin` already names it.
 - **Ignored on client commands.** Like `linkOrigin`, it is stripped from a client `thread.create` and from forks, so the app cannot forge it.
@@ -137,7 +137,7 @@ The queue is opt-in and only affects `delegate_task` from a thread. It queues a 
   - Every thread records `createdBy` (user, agent or system) and `creationSource` (web, mobile, mcp, provider or server).
   - Delegated children and forks record `lineage.parentThreadId`.
   - Linked-environment starts record `linkOrigin` (the session and its label).
-  - A thread caller of `t3_thread_launch` was recorded only as the first message's `senderThreadId`.
+  - A thread caller of `bd_thread_launch` was recorded only as the first message's `senderThreadId`.
   - An outside sign-in was not recorded at all. `startedBy` fills both gaps.
 - **Whether a local ACP command receives the orchestrator tools (9.5 step 5).** Yes, in code. The ACP adapter gives every session a stdio MCP server named `t3-code` (`acp-mcp-bridge`), with that thread's endpoint and token (`packages/provider-acp/src/server/adapter.ts`, `acpMcpContext`). This applies to registry and local commands alike, and calls arrive as that thread. Not yet tried with Hermes itself.
 - **Whether Hermes's OAuth sign-in works with BD Code (9.6 Connect 3).** Compared in code, not tried: [hermes-coordinator.md](hermes-coordinator.md) has the pair's OAuth, events and webhook facts and the owner's acceptance run.

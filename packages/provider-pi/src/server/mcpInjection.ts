@@ -10,20 +10,20 @@ import type {
 import {
   PI_T3_GATEWAY_EXTENSION_FILENAME,
   PI_T3_GATEWAY_EXTENSION_SOURCE,
-  T3_GATEWAY_MODELS_ENV,
-  T3_GATEWAY_PROVIDER_ENV,
-  T3_GATEWAY_TOKEN_ENV,
-  T3_GATEWAY_URL_ENV,
+  BD_GATEWAY_MODELS_ENV,
+  BD_GATEWAY_PROVIDER_ENV,
+  BD_GATEWAY_TOKEN_ENV,
+  BD_GATEWAY_URL_ENV,
 } from "./gatewayExtensionSource.ts";
 import type { McpToolProfile } from "@t3tools/provider-core/server/mcpToolProfile";
 import {
   PI_T3_MCP_EXTENSION_FILENAME,
   PI_T3_MCP_EXTENSION_SOURCE,
-  T3_MCP_BEARER_ENV,
-  T3_MCP_URL_ENV,
-  T3_PI_RUNTIME_MODE_ENV,
-  T3_PI_MCP_EXTENSION_PATH_ENV,
-  T3_PI_TOOL_PROFILE_ENV,
+  BD_MCP_BEARER_ENV,
+  BD_MCP_URL_ENV,
+  BD_PI_RUNTIME_MODE_ENV,
+  BD_PI_MCP_EXTENSION_PATH_ENV,
+  BD_PI_TOOL_PROFILE_ENV,
 } from "./mcpExtensionSource.ts";
 import type { PiSettings } from "../settings.ts";
 
@@ -392,48 +392,48 @@ export function buildPiRpcLaunch(input: {
   const environment = { ...input.environment };
   // MCP credentials belong to this T3 session; discard inherited server/parent credentials.
   for (const name of [
-    T3_GATEWAY_URL_ENV,
-    T3_GATEWAY_TOKEN_ENV,
-    T3_GATEWAY_PROVIDER_ENV,
-    T3_GATEWAY_MODELS_ENV,
+    BD_GATEWAY_URL_ENV,
+    BD_GATEWAY_TOKEN_ENV,
+    BD_GATEWAY_PROVIDER_ENV,
+    BD_GATEWAY_MODELS_ENV,
   ]) {
     delete environment[name];
   }
-  delete environment[T3_MCP_URL_ENV];
-  delete environment[T3_MCP_BEARER_ENV];
-  delete environment[T3_PI_MCP_EXTENSION_PATH_ENV];
-  delete environment[T3_PI_TOOL_PROFILE_ENV];
+  delete environment[BD_MCP_URL_ENV];
+  delete environment[BD_MCP_BEARER_ENV];
+  delete environment[BD_PI_MCP_EXTENSION_PATH_ENV];
+  delete environment[BD_PI_TOOL_PROFILE_ENV];
 
   return {
     args,
     env: {
       ...environment,
       ...(hasT3Extension && input.extensionPath !== undefined
-        ? { [T3_PI_MCP_EXTENSION_PATH_ENV]: input.extensionPath }
+        ? { [BD_PI_MCP_EXTENSION_PATH_ENV]: input.extensionPath }
         : {}),
       ...(hasT3Extension && input.runtimeMode !== undefined
         ? {
-            [T3_PI_RUNTIME_MODE_ENV]:
+            [BD_PI_RUNTIME_MODE_ENV]:
               input.runtimeMode === "auto" ? "approval-required" : input.runtimeMode,
           }
         : {}),
       ...(hasT3Mcp && input.toolProfile !== undefined
-        ? { [T3_PI_TOOL_PROFILE_ENV]: input.toolProfile }
+        ? { [BD_PI_TOOL_PROFILE_ENV]: input.toolProfile }
         : {}),
       ...(hasT3Mcp && input.mcpSession !== undefined
         ? {
-            [T3_MCP_URL_ENV]: input.mcpSession.endpoint,
-            [T3_MCP_BEARER_ENV]: bearerTokenFromAuthorizationHeader(
+            [BD_MCP_URL_ENV]: input.mcpSession.endpoint,
+            [BD_MCP_BEARER_ENV]: bearerTokenFromAuthorizationHeader(
               input.mcpSession.authorizationHeader,
             ),
           }
         : {}),
       ...(gatewayCarrier !== undefined && input.gateway !== undefined
         ? {
-            [T3_GATEWAY_URL_ENV]: input.gateway.credential.baseUrl,
-            [T3_GATEWAY_TOKEN_ENV]: input.gateway.credential.token,
-            [T3_GATEWAY_PROVIDER_ENV]: piGatewayProviderName(input.gateway.server.serverId),
-            [T3_GATEWAY_MODELS_ENV]: JSON.stringify(piGatewayModels(input.gateway.server)),
+            [BD_GATEWAY_URL_ENV]: input.gateway.credential.baseUrl,
+            [BD_GATEWAY_TOKEN_ENV]: input.gateway.credential.token,
+            [BD_GATEWAY_PROVIDER_ENV]: piGatewayProviderName(input.gateway.server.serverId),
+            [BD_GATEWAY_MODELS_ENV]: JSON.stringify(piGatewayModels(input.gateway.server)),
           }
         : {}),
     },

@@ -16,7 +16,7 @@ vi.mock("../../scripts/lib/public-config.ts", () => ({
   }),
 }));
 
-const T3_TEAM_ID = "ARK85ZXQ4Z";
+const BD_TEAM_ID = "ARK85ZXQ4Z";
 const OWNER_TEAM_ID = "A1B2C3D4E5";
 
 beforeEach(() => {
@@ -87,7 +87,7 @@ describe("no host of T3's", () => {
       const { exp } = getConfig(APP_DIR, { skipSDKVersionRequirement: true });
       const json = JSON.stringify(exp);
       expect(json).not.toContain("t3.codes");
-      expect(json).not.toContain(T3_TEAM_ID);
+      expect(json).not.toContain(BD_TEAM_ID);
       expect(json).not.toContain("associatedDomains");
       expect(json).not.toContain("autoVerify");
       expect(exp.ios?.appleTeamId).toBeUndefined();
@@ -105,7 +105,7 @@ describe("the Apple team", () => {
     expect(signed.ios?.appleTeamId).toBe(OWNER_TEAM_ID);
 
     vi.stubEnv("BDCODE_IOS_APPLE_TEAM_ID", "");
-    vi.stubEnv("T3CODE_APPLE_TEAM_ID", OWNER_TEAM_ID);
+    vi.stubEnv("BDCODE_APPLE_TEAM_ID", OWNER_TEAM_ID);
     vi.stubEnv("APPLE_TEAM_ID", OWNER_TEAM_ID);
     expect((await loadConfig("production")).ios?.appleTeamId).toBeUndefined();
   });
@@ -122,14 +122,14 @@ describe("the Apple team", () => {
 });
 
 describe("google-services.json", () => {
-  it("comes from BDCODE_ANDROID_GOOGLE_SERVICES_FILE, not T3CODE_ANDROID_GOOGLE_SERVICES_FILE", async () => {
+  it("comes from BDCODE_ANDROID_GOOGLE_SERVICES_FILE, not BDCODE_ANDROID_GOOGLE_SERVICES_FILE", async () => {
     vi.stubEnv("BDCODE_ANDROID_GOOGLE_SERVICES_FILE", "/tmp/google-services.json");
     expect((await loadConfig("development")).android?.googleServicesFile).toBe(
       "/tmp/google-services.json",
     );
 
     vi.stubEnv("BDCODE_ANDROID_GOOGLE_SERVICES_FILE", "");
-    vi.stubEnv("T3CODE_ANDROID_GOOGLE_SERVICES_FILE", "/tmp/google-services.json");
+    vi.stubEnv("BDCODE_ANDROID_GOOGLE_SERVICES_FILE", "/tmp/google-services.json");
     expect((await loadConfig("development")).android?.googleServicesFile).toBeUndefined();
   });
 });

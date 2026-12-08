@@ -244,7 +244,7 @@ const unitServesHome = (contents: string, to: string) =>
     .some(
       (line) =>
         line.startsWith("Environment=") &&
-        stripQuotes(line.slice("Environment=".length)) === `T3CODE_HOME=${to}`,
+        stripQuotes(line.slice("Environment=".length)) === `BDCODE_HOME=${to}`,
     );
 
 /** The lines every step opens with: what is where, and what the state file says. */
@@ -770,7 +770,7 @@ export const runGoLive = Effect.fn("cutover.goLive")(function* (input: GoLiveInp
       // 2. Host and port for the service, in service.env beside the home.
       const serviceEnv = path.join(p.to, SERVICE_ENV_FILE);
       const current = yield* readString(serviceEnv);
-      const next = upsertEnv(current, { T3CODE_HOST: input.host, T3CODE_PORT: String(input.port) });
+      const next = upsertEnv(current, { BDCODE_HOST: input.host, BDCODE_PORT: String(input.port) });
       if (next === current) {
         yield* Console.log(`${serviceEnv} already names ${input.host}:${input.port}.`);
       } else {

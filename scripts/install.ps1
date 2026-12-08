@@ -1,25 +1,25 @@
 # Installs the BD Code CLI from a GitHub Release archive on Windows. Needs
 # only PowerShell 5.1+; no Node, npm, or compiler.
 #
-#   From a checkout or the release archive:  $env:T3CODE_VERSION = "<version>"; .\scripts\install.ps1
+#   From a checkout or the release archive:  $env:BDCODE_VERSION = "<version>"; .\scripts\install.ps1
 #
 # Environment:
-#   T3CODE_CHANNEL           release train to follow: stable, nightly, or preview
+#   BDCODE_CHANNEL           release train to follow: stable, nightly, or preview
 #                            (default: stable; preview is a maintainers' test train)
-#   T3CODE_VERSION           exact version to install (overrides T3CODE_CHANNEL)
-#   BDCODE_HOME              BD Code data directory (default: ~\.bdcode); T3CODE_HOME is accepted
-#   T3CODE_INSTALL_BIN_DIR   where the bdcode command goes (default: ~\.local\bin)
-#   T3CODE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
+#   BDCODE_VERSION           exact version to install (overrides BDCODE_CHANNEL)
+#   BDCODE_HOME              BD Code data directory (default: ~\.bdcode); BDCODE_HOME is accepted
+#   BDCODE_INSTALL_BIN_DIR   where the bdcode command goes (default: ~\.local\bin)
+#   BDCODE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
-# The archive is unpacked into $T3CODE_HOME\runtime\versions\<version>, the
+# The archive is unpacked into $BDCODE_HOME\runtime\versions\<version>, the
 # same layout `bdcode service install` uses, so the service reuses this download.
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $repo = "BColsey/bd-code"
-$baseUrl = if ($env:T3CODE_RELEASE_BASE_URL) { $env:T3CODE_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
-$t3Home = if ($env:BDCODE_HOME) { $env:BDCODE_HOME } elseif ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME ".bdcode" }
-$binDir = if ($env:T3CODE_INSTALL_BIN_DIR) { $env:T3CODE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
+$baseUrl = if ($env:BDCODE_RELEASE_BASE_URL) { $env:BDCODE_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
+$t3Home = if ($env:BDCODE_HOME) { $env:BDCODE_HOME } elseif ($env:BDCODE_HOME) { $env:BDCODE_HOME } else { Join-Path $HOME ".bdcode" }
+$binDir = if ($env:BDCODE_INSTALL_BIN_DIR) { $env:BDCODE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
 # Absolute, so PATH never gets a folder that changes with the working directory.
 $binDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($binDir)
 
@@ -144,14 +144,14 @@ $arch = switch ($rawArch) {
   default { Fail "unsupported architecture $rawArch" }
 }
 
-$channel = if ($env:T3CODE_CHANNEL) { $env:T3CODE_CHANNEL } else { "stable" }
-$version = $env:T3CODE_VERSION
+$channel = if ($env:BDCODE_CHANNEL) { $env:BDCODE_CHANNEL } else { "stable" }
+$version = $env:BDCODE_VERSION
 if (-not $version) {
   $tagPattern = switch ($channel) {
     "stable" { '^v\d+\.\d+\.\d+$' }
     "nightly" { '^v\d+\.\d+\.\d+-nightly\.\d+\.\d+$' }
     "preview" { '^v\d+\.\d+\.\d+-preview\.\d+\.\d+$' }
-    default { Fail "T3CODE_CHANNEL must be stable, nightly, or preview" }
+    default { Fail "BDCODE_CHANNEL must be stable, nightly, or preview" }
   }
   if ($channel -eq "stable") {
     # release.yml marks only plain stable releases latest. This is a github.com
@@ -166,12 +166,12 @@ if (-not $version) {
       if (-not $releases) { break }
     }
   }
-  if (-not $tag) { Fail "could not find a $channel release; set T3CODE_VERSION" }
+  if (-not $tag) { Fail "could not find a $channel release; set BDCODE_VERSION" }
   $version = $tag.Substring(1)
 }
 if ($version -match '-preview\.') {
-  Write-Warning "bdcode $version is a preview build. Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, and are never offered as updates. Set T3CODE_CHANNEL=stable (the default) for a supported build."
-  if ($channel -ne "preview" -and -not $env:T3CODE_VERSION) {
+  Write-Warning "bdcode $version is a preview build. Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, and are never offered as updates. Set BDCODE_CHANNEL=stable (the default) for a supported build."
+  if ($channel -ne "preview" -and -not $env:BDCODE_VERSION) {
     Fail "refusing a preview build that was not explicitly requested"
   }
 }

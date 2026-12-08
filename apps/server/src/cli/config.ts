@@ -40,7 +40,7 @@ const hostFlag = Flag.String("host").pipe(
 );
 export const baseDirFlag = Flag.String("base-dir").pipe(
   Flag.withDescription(
-    "Explicit BD Code data directory; runtime state is stored under userdata (equivalent to BDCODE_HOME; T3CODE_HOME is accepted).",
+    "Explicit BD Code data directory; runtime state is stored under userdata (equivalent to BDCODE_HOME; BDCODE_HOME is accepted).",
   ),
   Flag.optional,
 );
@@ -66,7 +66,7 @@ const autoBootstrapProjectFromCwdFlag = Flag.Boolean("auto-bootstrap-project-fro
 );
 const logWebSocketEventsFlag = Flag.Boolean("log-websocket-events").pipe(
   Flag.withDescription(
-    "Emit server-side logs for outbound WebSocket push traffic (equivalent to T3CODE_LOG_WS_EVENTS).",
+    "Emit server-side logs for outbound WebSocket push traffic (equivalent to BDCODE_LOG_WS_EVENTS).",
   ),
   Flag.withAlias("log-ws-events"),
   Flag.optional,
@@ -84,31 +84,31 @@ const tailscaleServePortFlag = Flag.Int("tailscale-serve-port").pipe(
 );
 const lanFlag = Flag.Boolean("lan").pipe(
   Flag.withDescription(
-    "Accept connections from your local network and tailnet, not only this machine (equivalent to T3CODE_LAN).",
+    "Accept connections from your local network and tailnet, not only this machine (equivalent to BDCODE_LAN).",
   ),
   Flag.optional,
 );
 const mtlsFlag = Flag.Boolean("mtls").pipe(
   Flag.withDescription(
-    "Serve over local TLS 1.3 mutual TLS (mTLS) with auto-generated local CA and client certificates (equivalent to T3CODE_MTLS).",
+    "Serve over local TLS 1.3 mutual TLS (mTLS) with auto-generated local CA and client certificates (equivalent to BDCODE_MTLS).",
   ),
   Flag.optional,
 );
 const tlsCertFlag = Flag.String("tls-cert").pipe(
   Flag.withDescription(
-    "Path to a PEM server certificate for local mTLS (equivalent to T3CODE_TLS_CERT).",
+    "Path to a PEM server certificate for local mTLS (equivalent to BDCODE_TLS_CERT).",
   ),
   Flag.optional,
 );
 const tlsKeyFlag = Flag.String("tls-key").pipe(
   Flag.withDescription(
-    "Path to a PEM server private key for local mTLS (equivalent to T3CODE_TLS_KEY).",
+    "Path to a PEM server private key for local mTLS (equivalent to BDCODE_TLS_KEY).",
   ),
   Flag.optional,
 );
 const tlsCaFlag = Flag.String("tls-ca").pipe(
   Flag.withDescription(
-    "Path to a PEM client CA bundle for local mTLS (equivalent to T3CODE_TLS_CA).",
+    "Path to a PEM client CA bundle for local mTLS (equivalent to BDCODE_TLS_CA).",
   ),
   Flag.optional,
 );
@@ -121,17 +121,17 @@ const inertFlag = Flag.Boolean("inert").pipe(
 );
 
 const EnvServerConfig = Config.all({
-  logLevel: Config.LogLevel("T3CODE_LOG_LEVEL").pipe(Config.withDefault("Info")),
-  mode: Config.schema(ServerConfig.RuntimeMode, "T3CODE_MODE").pipe(
+  logLevel: Config.LogLevel("BDCODE_LOG_LEVEL").pipe(Config.withDefault("Info")),
+  mode: Config.schema(ServerConfig.RuntimeMode, "BDCODE_MODE").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  port: Config.Port("T3CODE_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  host: Config.String("T3CODE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  port: Config.Port("BDCODE_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  host: Config.String("BDCODE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
   bdHome: Config.String("BDCODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  t3Home: Config.String("T3CODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  t3Home: Config.String("BDCODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
   devUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  devAllowedOrigins: Config.String("T3CODE_DEV_ALLOWED_ORIGINS").pipe(
+  devAllowedOrigins: Config.String("BDCODE_DEV_ALLOWED_ORIGINS").pipe(
     Config.withDefault(""),
     Config.map((value) =>
       value
@@ -140,41 +140,41 @@ const EnvServerConfig = Config.all({
         .filter((entry) => entry.length > 0),
     ),
   ),
-  noBrowser: Config.Boolean("T3CODE_NO_BROWSER").pipe(
+  noBrowser: Config.Boolean("BDCODE_NO_BROWSER").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  bootstrapFd: Config.Int("T3CODE_BOOTSTRAP_FD").pipe(
+  bootstrapFd: Config.Int("BDCODE_BOOTSTRAP_FD").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  autoBootstrapProjectFromCwd: Config.Boolean("T3CODE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD").pipe(
+  autoBootstrapProjectFromCwd: Config.Boolean("BDCODE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  logWebSocketEvents: Config.Boolean("T3CODE_LOG_WS_EVENTS").pipe(
+  logWebSocketEvents: Config.Boolean("BDCODE_LOG_WS_EVENTS").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServeEnabled: Config.Boolean("T3CODE_TAILSCALE_SERVE").pipe(
+  tailscaleServeEnabled: Config.Boolean("BDCODE_TAILSCALE_SERVE").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServePort: Config.Port("T3CODE_TAILSCALE_SERVE_PORT").pipe(
+  tailscaleServePort: Config.Port("BDCODE_TAILSCALE_SERVE_PORT").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  lan: Config.Boolean("T3CODE_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  mtlsEnabled: Config.Boolean("T3CODE_MTLS").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  tlsCertPath: Config.String("T3CODE_TLS_CERT").pipe(
+  lan: Config.Boolean("BDCODE_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  mtlsEnabled: Config.Boolean("BDCODE_MTLS").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  tlsCertPath: Config.String("BDCODE_TLS_CERT").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tlsKeyPath: Config.String("T3CODE_TLS_KEY").pipe(
+  tlsKeyPath: Config.String("BDCODE_TLS_KEY").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tlsCaPath: Config.String("T3CODE_TLS_CA").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  tlsCaPath: Config.String("BDCODE_TLS_CA").pipe(Config.option, Config.map(Option.getOrUndefined)),
   // BD Code: the inert server mode; see inertFlag.
   inert: Config.Boolean(INERT_ENV).pipe(Config.option, Config.map(Option.getOrUndefined)),
   // BD Code: the cutover's release step: an inert server that writes what a shutdown writes when it stops.
@@ -184,7 +184,7 @@ const EnvServerConfig = Config.all({
   ),
 });
 
-const DevAuthTokenConfig = Config.Redacted("T3CODE_DEV_AUTH_TOKEN").pipe(
+const DevAuthTokenConfig = Config.Redacted("BDCODE_DEV_AUTH_TOKEN").pipe(
   Config.map((token) => Redacted.make(Redacted.value(token).trim())),
   Config.mapEffect((token) =>
     Redacted.value(token).length === 0 || Redacted.value(token).length >= 32
@@ -193,7 +193,7 @@ const DevAuthTokenConfig = Config.Redacted("T3CODE_DEV_AUTH_TOKEN").pipe(
           new Config.ConfigError(
             new Schema.SchemaError(
               new SchemaIssue.InvalidValue({
-                message: "T3CODE_DEV_AUTH_TOKEN must contain at least 32 characters.",
+                message: "BDCODE_DEV_AUTH_TOKEN must contain at least 32 characters.",
               }),
             ),
           ),
@@ -476,8 +476,8 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     Option.fromUndefinedOr(bootstrap?.host),
   );
   // Private networks only, so clients learn a LAN address and prefer it over
-  // T3 Connect. `bdcode service install` writes T3CODE_LAN=false for a new
-  // service; one installed before T3CODE_LAN existed keeps listening.
+  // T3 Connect. `bdcode service install` writes BDCODE_LAN=false for a new
+  // service; one installed before BDCODE_LAN existed keeps listening.
   const lan = resolveOptionPrecedence(normalizedFlags.lan, Option.fromUndefinedOr(env.lan));
   const privateNetworkOnly =
     Option.isNone(explicitHost) &&

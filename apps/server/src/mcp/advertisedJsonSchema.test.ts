@@ -64,13 +64,13 @@ it("advertises only string enum values, which Gemini requires", () => {
       else collect(value);
     }
   };
-  collect(advertisedJsonSchema(ThemeToolkit.tools.t3_theme_set));
+  collect(advertisedJsonSchema(ThemeToolkit.tools.bd_theme_set));
 
   expect(enumValues.filter((value) => typeof value !== "string")).toEqual([]);
 });
 
 it("advertises baseRef as required for worktree launch and decodes the same shape", () => {
-  const schema = advertisedJsonSchema(ProjectToolkit.tools.t3_thread_launch) as {
+  const schema = advertisedJsonSchema(ProjectToolkit.tools.bd_thread_launch) as {
     readonly properties?: Readonly<
       Record<
         string,
@@ -88,7 +88,7 @@ it("advertises baseRef as required for worktree launch and decodes the same shap
       }),
     ]),
   );
-  const decode = Schema.decodeUnknownSync(ProjectToolkit.tools.t3_thread_launch.parametersSchema);
+  const decode = Schema.decodeUnknownSync(ProjectToolkit.tools.bd_thread_launch.parametersSchema);
   expect(
     decode({ title: "Fix", workspaceStrategy: { type: "worktree", baseRef: "main" } })
       .workspaceStrategy,

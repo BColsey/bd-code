@@ -13,7 +13,7 @@ import type * as Scope from "effect/Scope";
 import { CODEX_FALLBACK_BASE_INSTRUCTIONS } from "./codexFallbackInstructions.ts";
 
 /** Codex reads the bearer from the variable `env_key` names, so it never reaches argv. */
-export const CODEX_GATEWAY_TOKEN_ENV = "T3_INFERENCE_TOKEN";
+export const CODEX_GATEWAY_TOKEN_ENV = "BD_INFERENCE_TOKEN";
 
 export interface CodexGatewayLaunch {
   readonly args: ReadonlyArray<string>;

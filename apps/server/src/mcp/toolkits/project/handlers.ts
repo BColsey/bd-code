@@ -9,7 +9,7 @@ import {
   type TaskFolderError,
   type Project as ProjectRecord,
   type ServerProvider,
-  T3_PROJECT_FILE_NAME,
+  BD_PROJECT_FILE_NAME,
 } from "@t3tools/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -110,7 +110,7 @@ const projectWorktreePath = Effect.fn("mcp.assertProjectWorktree")(function* (
   return yield* new OrchestratorMcpFailure({
     code: "invalid_request",
     message:
-      "worktreePath must be one of the project's git worktrees. t3_worktree_list shows them.",
+      "worktreePath must be one of the project's git worktrees. bd_worktree_list shows them.",
   });
 });
 
@@ -120,7 +120,7 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const contents = yield* fileSystem
-    .readFileString(`${workspaceRoot}/${T3_PROJECT_FILE_NAME}`)
+    .readFileString(`${workspaceRoot}/${BD_PROJECT_FILE_NAME}`)
     .pipe(Effect.orElseSucceed(() => null));
   return resolveProjectFileBackedSetting(
     "defaultThreadEnvMode",
@@ -219,7 +219,7 @@ const withSavedProjectSettingsAfterCreate = withSavedProjectSettings.pipe(
 );
 
 export const layer = McpToolAccess.toLayer(ProjectToolkit, {
-  t3_thread_launch: McpToolAccess.startsThreads(
+  bd_thread_launch: McpToolAccess.startsThreads(
     (input) => input,
     (input, { runtimeMode, interactionMode, linkOrigin }) =>
       Effect.gen(function* () {
@@ -390,7 +390,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             ? yield* defaultWorktreeStrategy(project.workspaceRoot)
             : workspaceStrategy;
         // An omitted startFromOrigin follows the new-worktree setting, as the composer and
-        // t3_worktree_handoff do. Otherwise a stale local branch silently becomes the base.
+        // bd_worktree_handoff do. Otherwise a stale local branch silently becomes the base.
         const strategy =
           projectSettings !== undefined &&
           requestedStrategy?.type === "worktree" &&
@@ -527,7 +527,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
     // The launched thread carries the caller's link, if it has one.
     "stamped",
   ),
-  t3_project_list: McpToolAccess.reads((input) =>
+  bd_project_list: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const projects = yield* access;
       // Identities are resolved: linked environments find this side's project by repository.
@@ -537,7 +537,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return { ...page, projects: page.projects.map(yield* withSavedProjectSettings) };
     }),
   ),
-  t3_project_read: McpToolAccess.reads((input) =>
+  bd_project_read: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const projects = yield* access;
       const result = yield* projects.getById(input.projectId).pipe(Effect.mapError(unavailable));
@@ -549,7 +549,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return (yield* withSavedProjectSettings)(result.value);
     }),
   ),
-  t3_project_create: McpToolAccess.writesEnvironment(
+  bd_project_create: McpToolAccess.writesEnvironment(
     ({ workspaceRoot, ...input }) =>
       Effect.gen(function* () {
         const projects = yield* Project.ProjectService;
@@ -564,7 +564,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             return yield* new OrchestratorMcpFailure({
               code: "invalid_request",
               message:
-                "A project started from its title takes only a title; set scripts or defaultModelSelection afterwards with t3_project_update.",
+                "A project started from its title takes only a title; set scripts or defaultModelSelection afterwards with bd_project_update.",
             });
           const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
           const created = yield* folders.createNamedProject({ name: input.title }).pipe(
@@ -593,7 +593,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           return yield* new OrchestratorMcpFailure({
             code: "invalid_request",
             message:
-              "Creating a project does not set its default model; set defaultModelSelection afterwards with t3_project_update.",
+              "Creating a project does not set its default model; set defaultModelSelection afterwards with bd_project_update.",
           });
         const commandId = yield* newCommandId();
         const created = yield* projects
@@ -605,7 +605,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
     // registered workspace is still refused.
     { linkedCallers: "allowed" },
   ),
-  t3_project_update: McpToolAccess.writesEnvironment((input) =>
+  bd_project_update: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const projects = yield* Project.ProjectService;
       const updated = yield* projects
@@ -614,7 +614,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return (yield* withSavedProjectSettings)(updated);
     }),
   ),
-  t3_project_delete: McpToolAccess.writesEnvironment((input) =>
+  bd_project_delete: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
       if (yield* folders.isScratchProject(input.projectId))
@@ -632,7 +632,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       }).pipe(Effect.mapError(projectFailure));
     }),
   ),
-  t3_project_clone: McpToolAccess.writesEnvironment(
+  bd_project_clone: McpToolAccess.writesEnvironment(
     (input) =>
       Effect.gen(function* () {
         const repositories = yield* Repositories.SourceControlRepositoryService;

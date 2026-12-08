@@ -9,11 +9,11 @@ import {
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { T3_HOME } from "../e2e.config.ts";
+import { BD_HOME } from "../e2e.config.ts";
 import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
 
 const smokeDelegation = Effect.fn("scenario.smokeDelegation")(function* (origin: string) {
-  const issued = yield* makeState(T3_HOME).cli(["auth", "session", "issue", "--token-only"]);
+  const issued = yield* makeState(BD_HOME).cli(["auth", "session", "issue", "--token-only"]);
   const { projects } = yield* HttpClient.execute(
     HttpClientRequest.get(`${origin}/api/projects`).pipe(
       HttpClientRequest.bearerToken(issued.stdout.trim()),
@@ -23,7 +23,7 @@ const smokeDelegation = Effect.fn("scenario.smokeDelegation")(function* (origin:
     Effect.flatMap(HttpClientResponse.schemaBodyJson(ProjectSnapshot)),
     Effect.provide(FetchHttpClient.layer),
   );
-  const client = yield* rpcClient(T3_HOME, origin);
+  const client = yield* rpcClient(BD_HOME, origin);
   yield* client["server.updateSettings"]({
     patch: {
       delegation: { enabled: true, implementationConcurrency: 2, implementationTaskBudget: 2 },

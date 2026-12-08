@@ -37,7 +37,7 @@ export function runServicePreflight(input: {
       // reinstall itself and report success, so name the exact install and the path check.
       reason: [
         `The installed service launcher speaks protocol ${launcherProtocol}, but BD Code ${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
-        `On the server machine, install release ${version} by hand: run \`scripts/install.sh\` from the release with T3CODE_VERSION=${version}, or unpack the release archive under <home>/runtime/versions/${version}/.`,
+        `On the server machine, install release ${version} by hand: run \`scripts/install.sh\` from the release with BDCODE_VERSION=${version}, or unpack the release archive under <home>/runtime/versions/${version}/.`,
         `Check that \`bdcode --version\` prints ${version} and that \`which -a bdcode\` lists no older bdcode (such as an npm or nvm install) first, then run \`~/.local/bin/bdcode service install\` (the installer's default path).`,
         "BD Code does not update itself: install the release by hand, then run `bdcode service install` to repair the service with it.",
       ].join(" "),

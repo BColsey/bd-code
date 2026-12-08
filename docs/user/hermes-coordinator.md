@@ -16,7 +16,7 @@ when a person is needed.
 ## Two seats
 
 - **Inside BD Code:** a thread whose provider is Hermes. You start it, watch it and pin it. It
-  hands work to other providers with `delegate_task` or `t3_thread_launch`, each worker in its own
+  hands work to other providers with `delegate_task` or `bd_thread_launch`, each worker in its own
   worktree. This is the seat to begin with.
 - **Outside BD Code:** Hermes signed in to your environment over MCP, running whether or not the
   app is open. It starts top-level threads, waits on them and reads the results. BD Code can wake it

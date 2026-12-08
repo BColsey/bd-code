@@ -38,11 +38,11 @@ and reuses a matching client. Otherwise it installs the build for that fingerpri
 neither has it. A build runs in the `Mobile Dev Client` workflow (Blacksmith runners with warm
 Gradle and ccache state, and a macOS runner for iOS) when `gh` may dispatch workflows on
 `BColsey/bd-code` and HEAD is pushed; the helper waits for the client in the shared cache.
-Otherwise, or when HEAD lacks your native edits or `T3_NATIVE_CLIENT_BUILD=local` is set, it builds
+Otherwise, or when HEAD lacks your native edits or `BD_NATIVE_CLIENT_BUILD=local` is set, it builds
 on this machine. Main's client is built there on every native change, so most checkouts hit. One iOS simulator build serves every iPhone and iPad simulator, and one APK per
 ABI (x86_64 or arm64-v8a) serves every emulator and phone of that ABI. Build output goes to the
-log file it prints (`T3_NATIVE_CLIENT_VERBOSE=1` streams it instead). Builds are shared back when
-your task-cache login (`bash infra/task-cache/install.sh`) can write. `T3_NATIVE_CLIENT_CACHE=read`
+log file it prints (`BD_NATIVE_CLIENT_VERBOSE=1` streams it instead). Builds are shared back when
+your task-cache login (`bash infra/task-cache/install.sh`) can write. `BD_NATIVE_CLIENT_CACHE=read`
 skips the upload and `off` skips the shared cache. Physical iPhones still use `vp run ios:dev`.
 
 `--session <name>` installs into an agent-device session opened elsewhere, such as a device pool
@@ -95,8 +95,8 @@ entitlement, and native Sign in with Apple entitlement; builds without this opt-
 
 ```bash
 BDCODE_IOS_APPLE_TEAM_ID=<your team ID> \
-T3CODE_IOS_PERSONAL_TEAM=1 \
-T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.bdcode.dev \
+BDCODE_IOS_PERSONAL_TEAM=1 \
+BDCODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.bdcode.dev \
 vp run ios:dev
 ```
 
@@ -110,8 +110,8 @@ The Personal Team equivalent also needs a unique bundle identifier:
 
 ```bash
 BDCODE_IOS_APPLE_TEAM_ID=<your team ID> \
-T3CODE_IOS_PERSONAL_TEAM=1 \
-T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.bdcode \
+BDCODE_IOS_PERSONAL_TEAM=1 \
+BDCODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.bdcode \
 vp run ios:release
 ```
 

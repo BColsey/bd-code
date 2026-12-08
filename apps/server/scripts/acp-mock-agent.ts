@@ -16,101 +16,101 @@ import type * as AcpCompat from "effect-acp/compat";
 
 import { beginAcpMockPrompt } from "./acpMockCancellationState.ts";
 
-const requestLogPath = process.env.T3_ACP_REQUEST_LOG_PATH;
-const antigravityProfile = process.env.T3_ACP_ANTIGRAVITY === "1";
+const requestLogPath = process.env.BD_ACP_REQUEST_LOG_PATH;
+const antigravityProfile = process.env.BD_ACP_ANTIGRAVITY === "1";
 // GitHub Copilot CLI advertises URL-shaped session mode ids.
-const copilotModesProfile = process.env.T3_ACP_COPILOT_MODES === "1";
+const copilotModesProfile = process.env.BD_ACP_COPILOT_MODES === "1";
 const copilotModeId = (name: string) =>
   `https://agentclientprotocol.com/protocol/session-modes#${name}`;
-const modeOptionCategory = process.env.T3_ACP_MODE_OPTION_CATEGORY ?? "mode";
+const modeOptionCategory = process.env.BD_ACP_MODE_OPTION_CATEGORY ?? "mode";
 // Comma-separated command names the mock advertises, so `/compact` support is testable.
-const advertisedCommandNames = (process.env.T3_ACP_AVAILABLE_COMMANDS ?? "")
+const advertisedCommandNames = (process.env.BD_ACP_AVAILABLE_COMMANDS ?? "")
   .split(",")
   .map((name) => name.trim())
   .filter((name) => name.length > 0);
-const loadedCommandNames = process.env.T3_ACP_LOADED_COMMANDS?.split(",").filter(Boolean);
+const loadedCommandNames = process.env.BD_ACP_LOADED_COMMANDS?.split(",").filter(Boolean);
 // omp advertises a loaded session's commands only after it answers session/load.
-const loadedCommandsDelayMs = Number(process.env.T3_ACP_LOADED_COMMANDS_DELAY_MS ?? "");
-const emitToolCalls = process.env.T3_ACP_EMIT_TOOL_CALLS === "1";
+const loadedCommandsDelayMs = Number(process.env.BD_ACP_LOADED_COMMANDS_DELAY_MS ?? "");
+const emitToolCalls = process.env.BD_ACP_EMIT_TOOL_CALLS === "1";
 const emitInterleavedAssistantToolCalls =
-  process.env.T3_ACP_EMIT_INTERLEAVED_ASSISTANT_TOOL_CALLS === "1";
-const emitV2Fidelity = process.env.T3_ACP_EMIT_V2_FIDELITY === "1";
-const emitNotice = process.env.T3_ACP_EMIT_NOTICE === "1";
-const hangCloseSession = process.env.T3_ACP_HANG_CLOSE_SESSION === "1";
-const vibeRetryOutcome = process.env.T3_ACP_VIBE_RETRY_OUTCOME;
-const emitGenericToolPlaceholders = process.env.T3_ACP_EMIT_GENERIC_TOOL_PLACEHOLDERS === "1";
+  process.env.BD_ACP_EMIT_INTERLEAVED_ASSISTANT_TOOL_CALLS === "1";
+const emitV2Fidelity = process.env.BD_ACP_EMIT_V2_FIDELITY === "1";
+const emitNotice = process.env.BD_ACP_EMIT_NOTICE === "1";
+const hangCloseSession = process.env.BD_ACP_HANG_CLOSE_SESSION === "1";
+const vibeRetryOutcome = process.env.BD_ACP_VIBE_RETRY_OUTCOME;
+const emitGenericToolPlaceholders = process.env.BD_ACP_EMIT_GENERIC_TOOL_PLACEHOLDERS === "1";
 const emitInTurnTaskOutputThenLateDuplicate =
-  process.env.T3_ACP_EMIT_IN_TURN_TASKOUTPUT_THEN_LATE_DUPLICATE === "1";
+  process.env.BD_ACP_EMIT_IN_TURN_TASKOUTPUT_THEN_LATE_DUPLICATE === "1";
 const emitBackgroundToolDuringAnswer =
-  process.env.T3_ACP_EMIT_BACKGROUND_TOOL_DURING_ANSWER === "1";
+  process.env.BD_ACP_EMIT_BACKGROUND_TOOL_DURING_ANSWER === "1";
 const emitMcpToolApprovalElicitation =
-  process.env.T3_ACP_EMIT_MCP_TOOL_APPROVAL_ELICITATION === "1";
-const emitElicitation = process.env.T3_ACP_EMIT_ELICITATION === "1";
-const elicitationSchema = process.env.T3_ACP_ELICITATION_SCHEMA;
+  process.env.BD_ACP_EMIT_MCP_TOOL_APPROVAL_ELICITATION === "1";
+const emitElicitation = process.env.BD_ACP_EMIT_ELICITATION === "1";
+const elicitationSchema = process.env.BD_ACP_ELICITATION_SCHEMA;
 const decodeElicitationSchema = Schema.decodeUnknownSync(
   Schema.fromJsonString(AcpSchema.ElicitationSchema),
 );
-const elicitationResponseLogPath = process.env.T3_ACP_ELICITATION_RESPONSE_LOG_PATH;
-const grokKillTaskShape = process.env.T3_ACP_GROK_KILL_TASK_SHAPE;
-const emitGrokBackgroundTaskPoll = process.env.T3_ACP_GROK_BACKGROUND_TASK_COMPLETION === "poll";
-const emitForeignSessionUpdates = process.env.T3_ACP_EMIT_FOREIGN_SESSION_UPDATES === "1";
-const omitInitializeModelState = process.env.T3_ACP_OMIT_INITIALIZE_MODEL_STATE === "1";
-const completeFirstPromptOnCancel = process.env.T3_ACP_COMPLETE_FIRST_PROMPT_ON_CANCEL === "1";
-const floodStderr = process.env.T3_ACP_FLOOD_STDERR === "1";
-const hangPromptForever = process.env.T3_ACP_HANG_PROMPT_FOREVER === "1";
-const agentVersion = process.env.T3_ACP_AGENT_VERSION ?? "0.0.0";
+const elicitationResponseLogPath = process.env.BD_ACP_ELICITATION_RESPONSE_LOG_PATH;
+const grokKillTaskShape = process.env.BD_ACP_GROK_KILL_TASK_SHAPE;
+const emitGrokBackgroundTaskPoll = process.env.BD_ACP_GROK_BACKGROUND_TASK_COMPLETION === "poll";
+const emitForeignSessionUpdates = process.env.BD_ACP_EMIT_FOREIGN_SESSION_UPDATES === "1";
+const omitInitializeModelState = process.env.BD_ACP_OMIT_INITIALIZE_MODEL_STATE === "1";
+const completeFirstPromptOnCancel = process.env.BD_ACP_COMPLETE_FIRST_PROMPT_ON_CANCEL === "1";
+const floodStderr = process.env.BD_ACP_FLOOD_STDERR === "1";
+const hangPromptForever = process.env.BD_ACP_HANG_PROMPT_FOREVER === "1";
+const agentVersion = process.env.BD_ACP_AGENT_VERSION ?? "0.0.0";
 const geminiApiKey = process.env.GEMINI_API_KEY;
-const idleError = process.env.T3_ACP_IDLE_ERROR;
-const emitTrackedToolCallKindThenHang = process.env.T3_ACP_EMIT_TRACKED_TOOL_CALL_KIND_THEN_HANG;
-const clientFsProbePath = process.env.T3_ACP_CLIENT_FS_PROBE_PATH;
-const clientFsProbeLogPath = process.env.T3_ACP_CLIENT_FS_PROBE_LOG_PATH;
+const idleError = process.env.BD_ACP_IDLE_ERROR;
+const emitTrackedToolCallKindThenHang = process.env.BD_ACP_EMIT_TRACKED_TOOL_CALL_KIND_THEN_HANG;
+const clientFsProbePath = process.env.BD_ACP_CLIENT_FS_PROBE_PATH;
+const clientFsProbeLogPath = process.env.BD_ACP_CLIENT_FS_PROBE_LOG_PATH;
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
-const emitEmptySuccessfulBash = process.env.T3_ACP_EMIT_EMPTY_SUCCESSFUL_BASH === "1";
+const emitEmptySuccessfulBash = process.env.BD_ACP_EMIT_EMPTY_SUCCESSFUL_BASH === "1";
 const emitEmptySuccessfulBashThenHang =
-  process.env.T3_ACP_EMIT_EMPTY_SUCCESSFUL_BASH_THEN_HANG === "1";
-const failLoadSession = process.env.T3_ACP_FAIL_LOAD_SESSION === "1";
+  process.env.BD_ACP_EMIT_EMPTY_SUCCESSFUL_BASH_THEN_HANG === "1";
+const failLoadSession = process.env.BD_ACP_FAIL_LOAD_SESSION === "1";
 const failLoadSessionAfterConfigReplay =
-  process.env.T3_ACP_FAIL_LOAD_SESSION_AFTER_CONFIG_REPLAY === "1";
-const emitLoadReplay = process.env.T3_ACP_EMIT_LOAD_REPLAY === "1";
-const delayLoadSessionAfterReplay = process.env.T3_ACP_DELAY_LOAD_SESSION_AFTER_REPLAY === "1";
-const loadSessionDelayMs = Number(process.env.T3_ACP_LOAD_SESSION_DELAY_MS ?? "5000");
-const modeNotifiedBeforeDelayedLoadReply = process.env.T3_ACP_NOTIFY_MODE_BEFORE_LOAD_REPLY;
+  process.env.BD_ACP_FAIL_LOAD_SESSION_AFTER_CONFIG_REPLAY === "1";
+const emitLoadReplay = process.env.BD_ACP_EMIT_LOAD_REPLAY === "1";
+const delayLoadSessionAfterReplay = process.env.BD_ACP_DELAY_LOAD_SESSION_AFTER_REPLAY === "1";
+const loadSessionDelayMs = Number(process.env.BD_ACP_LOAD_SESSION_DELAY_MS ?? "5000");
+const modeNotifiedBeforeDelayedLoadReply = process.env.BD_ACP_NOTIFY_MODE_BEFORE_LOAD_REPLY;
 const holdSetConfigOptionUntilLoadReply =
-  process.env.T3_ACP_HOLD_SET_CONFIG_OPTION_UNTIL_LOAD_REPLY === "1";
-const loadReplyDelayMs = Number(process.env.T3_ACP_LOAD_REPLY_DELAY_MS ?? "0");
-const loadNeverReplies = process.env.T3_ACP_LOAD_NEVER_REPLIES === "1";
-const rejectPromptUntilLoaded = process.env.T3_ACP_REJECT_PROMPT_UNTIL_LOADED === "1";
-const failPrompt = process.env.T3_ACP_FAIL_PROMPT === "1";
+  process.env.BD_ACP_HOLD_SET_CONFIG_OPTION_UNTIL_LOAD_REPLY === "1";
+const loadReplyDelayMs = Number(process.env.BD_ACP_LOAD_REPLY_DELAY_MS ?? "0");
+const loadNeverReplies = process.env.BD_ACP_LOAD_NEVER_REPLIES === "1";
+const rejectPromptUntilLoaded = process.env.BD_ACP_REJECT_PROMPT_UNTIL_LOADED === "1";
+const failPrompt = process.env.BD_ACP_FAIL_PROMPT === "1";
 // JSON for the `data` of an "Internal error" response to `session/new`, as
 // Antigravity sends when its runtime cannot reach its local harness.
 const newSessionErrorData =
-  process.env.T3_ACP_NEW_SESSION_ERROR_DATA === undefined
+  process.env.BD_ACP_NEW_SESSION_ERROR_DATA === undefined
     ? undefined
     : Schema.decodeSync(Schema.fromJsonString(Schema.Unknown))(
-        process.env.T3_ACP_NEW_SESSION_ERROR_DATA,
+        process.env.BD_ACP_NEW_SESSION_ERROR_DATA,
       );
-const failPromptOrdinal = Number(process.env.T3_ACP_FAIL_PROMPT_ORDINAL);
+const failPromptOrdinal = Number(process.env.BD_ACP_FAIL_PROMPT_ORDINAL);
 const compactionPromptOrdinals = new Set(
-  (process.env.T3_ACP_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
+  (process.env.BD_ACP_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
 );
 // These prompts end while their compaction is still in progress.
 const openCompactionPromptOrdinals = new Set(
-  (process.env.T3_ACP_OPEN_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
+  (process.env.BD_ACP_OPEN_COMPACTION_PROMPT_ORDINALS ?? "").split(",").map(Number),
 );
-const failSetModeConfigOption = process.env.T3_ACP_FAIL_SET_MODE_CONFIG_OPTION === "1";
-const emitEmptyDefaultAgentOption = process.env.T3_ACP_EMIT_EMPTY_DEFAULT_AGENT_OPTION === "1";
-const promptResponseText = process.env.T3_ACP_PROMPT_RESPONSE_TEXT;
-const promptDelayMs = Number(process.env.T3_ACP_PROMPT_DELAY_MS ?? "0");
-const terminalOutputBytes = Number(process.env.T3_ACP_EMIT_TERMINAL_OUTPUT_BYTES ?? "0");
-const supportsSessionLifecycle = process.env.T3_ACP_SESSION_LIFECYCLE === "1";
-const supportsAcpMcp = process.env.T3_ACP_MCP_ACP === "1";
-const supportsHttpMcp = process.env.T3_ACP_MCP_HTTP === "1";
-const supportsV2Management = process.env.T3_ACP_V2_MANAGEMENT === "1";
-const failDeleteSession = process.env.T3_ACP_FAIL_DELETE_SESSION === "1";
-const advertisedAuthMethodId = process.env.T3_ACP_AUTH_METHOD_ID?.trim();
+const failSetModeConfigOption = process.env.BD_ACP_FAIL_SET_MODE_CONFIG_OPTION === "1";
+const emitEmptyDefaultAgentOption = process.env.BD_ACP_EMIT_EMPTY_DEFAULT_AGENT_OPTION === "1";
+const promptResponseText = process.env.BD_ACP_PROMPT_RESPONSE_TEXT;
+const promptDelayMs = Number(process.env.BD_ACP_PROMPT_DELAY_MS ?? "0");
+const terminalOutputBytes = Number(process.env.BD_ACP_EMIT_TERMINAL_OUTPUT_BYTES ?? "0");
+const supportsSessionLifecycle = process.env.BD_ACP_SESSION_LIFECYCLE === "1";
+const supportsAcpMcp = process.env.BD_ACP_MCP_ACP === "1";
+const supportsHttpMcp = process.env.BD_ACP_MCP_HTTP === "1";
+const supportsV2Management = process.env.BD_ACP_V2_MANAGEMENT === "1";
+const failDeleteSession = process.env.BD_ACP_FAIL_DELETE_SESSION === "1";
+const advertisedAuthMethodId = process.env.BD_ACP_AUTH_METHOD_ID?.trim();
 const initializeAuthMethodId =
   advertisedAuthMethodId ?? (supportsSessionLifecycle ? "test" : undefined);
-const requiresAuthentication = process.env.T3_ACP_REQUIRE_AUTH === "1";
+const requiresAuthentication = process.env.BD_ACP_REQUIRE_AUTH === "1";
 const permissionOptionIds = {
   allowOnce: "allow-once",
   allowAlways: "allow-always",
@@ -119,7 +119,7 @@ const permissionOptionIds = {
 const sessionId = "mock-session-1";
 
 let currentModeId = antigravityProfile
-  ? (process.env.T3_ACP_INITIAL_MODE ?? "default")
+  ? (process.env.BD_ACP_INITIAL_MODE ?? "default")
   : copilotModesProfile
     ? copilotModeId("agent")
     : "ask";
@@ -159,7 +159,7 @@ process.once("SIGINT", () => {
 });
 
 function configOptions(): ReadonlyArray<AcpSchema.SessionConfigOption> {
-  if (process.env.T3_ACP_OMIT_MODEL_OPTIONS === "1") {
+  if (process.env.BD_ACP_OMIT_MODEL_OPTIONS === "1") {
     return [];
   }
   if (antigravityProfile) {
@@ -2104,8 +2104,8 @@ const program = Effect.gen(function* () {
   yield* agent.handleUnknownExtRequest((method, params) => {
     if (method === "_test/environment") {
       return Effect.succeed({
-        inherited: process.env.T3_ACP_RUNTIME_AMBIENT === "sentinel",
-        explicit: process.env.T3_ACP_RUNTIME_EXPLICIT === "kept",
+        inherited: process.env.BD_ACP_RUNTIME_AMBIENT === "sentinel",
+        explicit: process.env.BD_ACP_RUNTIME_EXPLICIT === "kept",
       });
     }
     if (method === "_test/finish-cancel") {

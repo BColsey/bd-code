@@ -39,7 +39,7 @@ import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 
 /**
  * Short enough that a run which stops to ask the user something is noticed
- * soon, since `t3_thread_wait` only returns on a terminal run.
+ * soon, since `bd_thread_wait` only returns on a terminal run.
  */
 const WAIT_SLICE_MS = 15_000;
 const WAKE_GRACE_MS = 10_000;
@@ -315,7 +315,7 @@ const listAllProjects = Effect.fn("cli.thread.listAllProjects")(function* (tools
   let cursor: number | null = 0;
   while (cursor !== null) {
     const page: typeof ProjectListResult.Type = yield* tools.call(
-      "t3_project_list",
+      "bd_project_list",
       { cursor, limit: 100 },
       ProjectListResult,
     );
@@ -436,7 +436,7 @@ const readTimeline = Effect.fn("cli.thread.readTimeline")(function* (
   let page: OrchestratorMcpThreadReadResult;
   do {
     page = yield* tools.call(
-      "t3_thread_read",
+      "bd_thread_read",
       {
         threadId,
         view,
@@ -464,7 +464,7 @@ export const readLatestMessages = Effect.fn("cli.thread.readLatestMessages")(fun
   count: number,
 ) {
   let { thread } = yield* tools.call(
-    "t3_thread_read",
+    "bd_thread_read",
     { threadId, limit: 1, runLimit: 1 },
     OrchestratorMcpThreadReadResult,
   );
@@ -482,7 +482,7 @@ export const readLatestMessages = Effect.fn("cli.thread.readLatestMessages")(fun
     let page: OrchestratorMcpThreadReadResult;
     do {
       page = yield* tools.call(
-        "t3_thread_read",
+        "bd_thread_read",
         {
           threadId,
           view: "messages",
@@ -522,7 +522,7 @@ const readFullText = Effect.fn("cli.thread.readFullText")(function* (
   let nextTextOffset = item.textTruncated ? (item.nextTextOffset ?? null) : null;
   while (nextTextOffset !== null) {
     const page = yield* tools.call(
-      "t3_thread_read",
+      "bd_thread_read",
       {
         threadId,
         itemId: item.itemId,
@@ -586,7 +586,7 @@ const threadIsIdle = Effect.fn("cli.thread.threadIsIdle")(function* (
   threadId: ThreadId,
 ) {
   const waited = yield* tools.call(
-    "t3_thread_wait",
+    "bd_thread_wait",
     { threadId, timeoutMs: 1, untilDelegatedWorkSettled: true },
     OrchestratorMcpThreadWaitResult,
   );
@@ -604,7 +604,7 @@ const runsAfter = Effect.fn("cli.thread.runsAfter")(function* (
   runId: RunId,
 ) {
   const { recentRuns } = yield* tools.call(
-    "t3_thread_read",
+    "bd_thread_read",
     { threadId, limit: 1, runLimit: 50 },
     OrchestratorMcpThreadReadResult,
   );
@@ -633,7 +633,7 @@ export const waitForRun = Effect.fn("cli.thread.waitForRun")(function* (
 ) {
   const waitSlice = (timeoutMs: number, untilDelegatedWorkSettled?: true) =>
     tools.call(
-      "t3_thread_wait",
+      "bd_thread_wait",
       {
         threadId,
         runId,
@@ -656,7 +656,7 @@ export const waitForRun = Effect.fn("cli.thread.waitForRun")(function* (
       // A pending request on this run, or on an earlier run this one is queued
       // behind, blocks it until someone answers.
       const { thread } = yield* tools.call(
-        "t3_thread_read",
+        "bd_thread_read",
         { threadId, limit: 1, runLimit: 1 },
         OrchestratorMcpThreadReadResult,
       );
@@ -708,7 +708,7 @@ export const waitForRun = Effect.fn("cli.thread.waitForRun")(function* (
     }
     workOutlivedRun = true;
     const { thread } = yield* tools.call(
-      "t3_thread_read",
+      "bd_thread_read",
       { threadId, limit: 1, runLimit: 1 },
       OrchestratorMcpThreadReadResult,
     );
@@ -895,7 +895,7 @@ const threadListCommand = Command.make("list", {
         let cursor: number | null = 0;
         while (cursor !== null) {
           const page: OrchestratorMcpThreadListResult = yield* tools.call(
-            "t3_thread_list",
+            "bd_thread_list",
             { projectId: project.id, includeSubagents: true, limit: 100, cursor },
             OrchestratorMcpThreadListResult,
           );
@@ -974,7 +974,7 @@ const threadStartCommand = Command.make("start", {
         Effect.fn("cli.thread.start")(function* (tools) {
           const project = yield* resolveProject(tools, flags.project);
           const launched = yield* tools.call(
-            "t3_thread_launch",
+            "bd_thread_launch",
             {
               projectId: project.id,
               title,
@@ -1024,7 +1024,7 @@ const threadSendCommand = Command.make("send", {
           // Work already running when this is sent is not this message's to wait for.
           const followWakes = flags.wait ? yield* threadIsIdle(tools, threadId) : false;
           const sent = yield* tools.call(
-            "t3_thread_send",
+            "bd_thread_send",
             { threadId, message, mode: "queue", ...output },
             OrchestratorMcpThreadSendResult,
           );

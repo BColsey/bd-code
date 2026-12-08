@@ -79,7 +79,7 @@ const isRecord = (value: unknown): value is Json =>
 
 /** The captured system prompt with T3's instructions entry and the date filled in. */
 export const openCodeSystem = (captured: string, instructions: string, date: string) =>
-  captured.replace("{{T3_INSTRUCTIONS}}", instructions).replace("{{DATE}}", date);
+  captured.replace("{{BD_INSTRUCTIONS}}", instructions).replace("{{DATE}}", date);
 
 /** A T3 call as code for OpenCode's `execute`. */
 export const openCodeT3Code = (server: string, name: string, input: unknown) =>

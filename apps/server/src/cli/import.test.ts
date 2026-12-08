@@ -486,7 +486,7 @@ describe("bdcode import", () => {
       const help = yield* output;
       assert.include(help, "bdcode import [flags]");
       assert.include(help, BD_IDENTITY.homeEnv);
-      assert.include(help, "T3CODE_HOME is accepted");
+      assert.include(help, "BDCODE_HOME is accepted");
       assert.include(help, "userdata/secrets");
       assert.include(help, "OAuth tokens");
     }).pipe(Effect.provide(testLayer)),

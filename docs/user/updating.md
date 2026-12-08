@@ -17,14 +17,14 @@ or `--tailscale-serve`.
 
 - **npm:** `npx t3@<version>` runs one version; `npm i -g t3@<version>` installs the `bdcode`
   command at that version.
-- **Install script:** `T3CODE_VERSION=<version> sh scripts/install.sh` unpacks the release archive
+- **Install script:** `BDCODE_VERSION=<version> sh scripts/install.sh` unpacks the release archive
   under `~/.bdcode/runtime/versions/<version>` and writes the `~/.local/bin/bdcode` launcher.
-  `T3CODE_RELEASE_BASE_URL` selects a mirror.
+  `BDCODE_RELEASE_BASE_URL` selects a mirror.
 
 ## A background service
 
 ```sh
-T3CODE_VERSION=<version> sh scripts/install.sh
+BDCODE_VERSION=<version> sh scripts/install.sh
 bdcode service install
 bdcode service restart
 ```

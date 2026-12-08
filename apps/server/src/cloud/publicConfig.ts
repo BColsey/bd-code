@@ -48,7 +48,7 @@ const buildTimeClerkCliOAuthClientId = readBuildTimeValue(
     : __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__,
 );
 export function makeRelayUrlConfig(fallback = buildTimeRelayUrl) {
-  const runtimeConfig = Config.NonEmptyString("T3CODE_RELAY_URL");
+  const runtimeConfig = Config.NonEmptyString("BDCODE_RELAY_URL");
   return (fallback ? runtimeConfig.pipe(Config.withDefault(fallback)) : runtimeConfig).pipe(
     Config.mapEffect(validateRelayUrl),
   );
@@ -57,12 +57,12 @@ export function makeRelayUrlConfig(fallback = buildTimeRelayUrl) {
 export const relayUrlConfig = makeRelayUrlConfig();
 
 /** BD Code has no hosted app: unset, the features that need one are unavailable. */
-export const hostedAppUrlConfig = makePublicValueConfig("T3CODE_HOSTED_APP_URL").pipe(
+export const hostedAppUrlConfig = makePublicValueConfig("BDCODE_HOSTED_APP_URL").pipe(
   Config.mapEffect(validateHostedAppUrl),
 );
 
 /** Where agent sign-ins on the T3 Connect address are approved; unset, they stay on the environment. */
-export const agentApprovalAppUrlConfig = makePublicValueConfig("T3CODE_HOSTED_APP_URL").pipe(
+export const agentApprovalAppUrlConfig = makePublicValueConfig("BDCODE_HOSTED_APP_URL").pipe(
   Config.mapEffect(validateHostedAppUrl),
 );
 
@@ -120,11 +120,11 @@ export function makeCloudCliOAuthConfig({
 } = {}) {
   return Config.all({
     clerkPublishableKey: makePublicValueConfig(
-      "T3CODE_CLERK_PUBLISHABLE_KEY",
+      "BDCODE_CLERK_PUBLISHABLE_KEY",
       clerkPublishableKeyFallback,
     ),
     clientId: makePublicValueConfig(
-      "T3CODE_CLERK_CLI_OAUTH_CLIENT_ID",
+      "BDCODE_CLERK_CLI_OAUTH_CLIENT_ID",
       clerkCliOAuthClientIdFallback,
     ),
   }).pipe(
@@ -158,7 +158,7 @@ export function makeCloudCliOAuthConfig({
 export const cloudCliOAuthConfig = makeCloudCliOAuthConfig();
 
 export const hasCloudPublicConfig = Boolean(
-  (normalizeSecureRelayUrl(process.env.T3CODE_RELAY_URL ?? "") ?? buildTimeRelayUrl) &&
-  (process.env.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() || buildTimeClerkPublishableKey) &&
-  (process.env.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() || buildTimeClerkCliOAuthClientId),
+  (normalizeSecureRelayUrl(process.env.BDCODE_RELAY_URL ?? "") ?? buildTimeRelayUrl) &&
+  (process.env.BDCODE_CLERK_PUBLISHABLE_KEY?.trim() || buildTimeClerkPublishableKey) &&
+  (process.env.BDCODE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() || buildTimeClerkCliOAuthClientId),
 );

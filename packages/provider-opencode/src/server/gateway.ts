@@ -6,7 +6,7 @@ import * as Option from "effect/Option";
 import type * as Scope from "effect/Scope";
 
 /** OpenCode reads the key through `{env:...}`, so the token never lands in its config. */
-export const OPENCODE_GATEWAY_TOKEN_ENV = "T3_INFERENCE_TOKEN";
+export const OPENCODE_GATEWAY_TOKEN_ENV = "BD_INFERENCE_TOKEN";
 
 const openCodeGatewayProviderId = (serverId: string) => `t3-${serverId}`;
 

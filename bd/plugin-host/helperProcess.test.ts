@@ -9,7 +9,7 @@ const serverEnv = {
   HOME: "/home/user",
   LANG: "en_GB.UTF-8",
   TMPDIR: "/tmp/user",
-  T3CODE_AUTH_TOKEN: "secret-token",
+  BDCODE_AUTH_TOKEN: "secret-token",
   ANTHROPIC_API_KEY: "sk-secret",
   NODE_OPTIONS: "--require /somewhere/hook.js",
   SSH_AUTH_SOCK: "/run/user/agent",

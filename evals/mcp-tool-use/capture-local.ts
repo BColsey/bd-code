@@ -20,8 +20,8 @@ import { visibleT3Tools } from "./run.ts";
 
 const MODEL = "GLM-5.3-Flash";
 const CWD = "/home/user/app";
-const MARKER = "T3_INSTRUCTIONS_PLACEHOLDER";
-const PROMPT = "T3_PROMPT_PLACEHOLDER";
+const MARKER = "BD_INSTRUCTIONS_PLACEHOLDER";
+const PROMPT = "BD_PROMPT_PLACEHOLDER";
 type Json = Readonly<Record<string, unknown>>;
 const isRecord = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -172,7 +172,7 @@ const captureCodex = async (scratch: string) => {
     [
       "app-server",
       "-c",
-      `model_providers.t3-rtx={name="rtx (T3)",base_url=${JSON.stringify(model.url)},wire_api="responses",env_key="T3_INFERENCE_TOKEN"}`,
+      `model_providers.t3-rtx={name="rtx (T3)",base_url=${JSON.stringify(model.url)},wire_api="responses",env_key="BD_INFERENCE_TOKEN"}`,
       "-c",
       'model_provider="t3-rtx"',
       "-c",
@@ -184,7 +184,7 @@ const captureCodex = async (scratch: string) => {
     ],
     {
       cwd: project,
-      env: { ...process.env, CODEX_HOME: home, HOME: scratch, T3_INFERENCE_TOKEN: "capture" },
+      env: { ...process.env, CODEX_HOME: home, HOME: scratch, BD_INFERENCE_TOKEN: "capture" },
       stdio: ["pipe", "pipe", "ignore"],
     },
   );
@@ -221,10 +221,10 @@ const captureCodex = async (scratch: string) => {
       config: {
         "tools.update_plan.enabled": true,
         mcp_optional_startup_grace_ms: 10_000,
-        "mcp_servers.t3-code": { ...stub, disabled_tools: ["t3_thread_wait"] },
+        "mcp_servers.t3-code": { ...stub, disabled_tools: ["bd_thread_wait"] },
         "mcp_servers.t3-code-direct": {
           ...stub,
-          enabled_tools: ["t3_thread_wait"],
+          enabled_tools: ["bd_thread_wait"],
           omit_tools_from: ["code_mode", "deferred"],
         },
       },
@@ -336,7 +336,7 @@ const captureOpenCodeVariant = async (scratch: string, variant: OpenCodeVariant)
       "t3-rtx": {
         npm: "@ai-sdk/openai-compatible",
         name: "rtx (T3)",
-        options: { baseURL: model.url, apiKey: "{env:T3_INFERENCE_TOKEN}" },
+        options: { baseURL: model.url, apiKey: "{env:BD_INFERENCE_TOKEN}" },
         models: {
           [MODEL]: { name: MODEL, reasoning: true, limit: { context: 813_056, output: 813_056 } },
         },
@@ -351,7 +351,7 @@ const captureOpenCodeVariant = async (scratch: string, variant: OpenCodeVariant)
     XDG_STATE_HOME: NodePath.join(dir, "state"),
     XDG_CACHE_HOME: NodePath.join(dir, "cache"),
     OPENCODE_PASSWORD: password,
-    T3_INFERENCE_TOKEN: "capture",
+    BD_INFERENCE_TOKEN: "capture",
     OPENCODE_CONFIG_CONTENT: JSON.stringify(overlay),
   };
   const child = NodeChildProcess.spawn(
@@ -414,8 +414,8 @@ const captureOpenCodeVariant = async (scratch: string, variant: OpenCodeVariant)
   const messages = Array.isArray(first.messages) ? (first.messages as ReadonlyArray<Json>) : [];
   const system = String(messages[0]?.content ?? "")
     .replace(/Today's date: .*/, "Today's date: {{DATE}}")
-    .replace(MARKER, "{{T3_INSTRUCTIONS}}");
-  if (!system.includes("{{T3_INSTRUCTIONS}}") || !system.includes(server)) {
+    .replace(MARKER, "{{BD_INSTRUCTIONS}}");
+  if (!system.includes("{{BD_INSTRUCTIONS}}") || !system.includes(server)) {
     throw new Error(`OpenCode's system prompt lacks T3's instructions or tools:\n${system}`);
   }
   const later = Array.isArray(second.messages) ? (second.messages as ReadonlyArray<Json>) : [];

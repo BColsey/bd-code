@@ -54,7 +54,7 @@ import { baseDirFlag, DurationFromString } from "./config.ts";
 import { configuredHome } from "./home.ts";
 import { hostShellWord, resolveHostCliCommand } from "./invocation.ts";
 
-const WELL_KNOWN_ENVIRONMENT_PATH = "/.well-known/t3/environment";
+const WELL_KNOWN_ENVIRONMENT_PATH = "/.well-known/bdcode/environment";
 const PAIR_PROBE_TIMEOUT = Duration.millis(2_500);
 // Tailscale's first HTTPS request may take seconds to provision a certificate.
 const TAILSCALE_PROBE_ATTEMPTS = 5;
@@ -98,7 +98,7 @@ export class IncompatibleServerProtocolError extends Schema.TaggedError<Incompat
     return [
       `The running BD Code server (${this.serverVersion}) speaks orchestration protocol ${String(this.serverProtocolVersion)}, but this CLI speaks protocol ${String(ORCHESTRATION_PROTOCOL_VERSION)}.`,
       // BD Code has no npm package, so the matching release is installed by hand (bd/adr/0009).
-      `Install release ${this.serverVersion} by hand (scripts/install.sh with T3CODE_VERSION=${this.serverVersion}), then pair with it: \`${this.pairCommand}\`.`,
+      `Install release ${this.serverVersion} by hand (scripts/install.sh with BDCODE_VERSION=${this.serverVersion}), then pair with it: \`${this.pairCommand}\`.`,
     ].join("\n");
   }
 }

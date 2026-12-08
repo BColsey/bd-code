@@ -1,5 +1,5 @@
 import {
-  T3_PROJECT_FILE_NAME,
+  BD_PROJECT_FILE_NAME,
   type EnvironmentId,
   type T3ProjectFile,
   type T3ProjectFileScript,
@@ -20,7 +20,7 @@ export function useT3ProjectFileState(
   environmentId: EnvironmentId,
   cwd: string | null,
 ): T3ProjectFileState {
-  const query = useProjectFileQuery(environmentId, cwd ?? "", T3_PROJECT_FILE_NAME, cwd !== null);
+  const query = useProjectFileQuery(environmentId, cwd ?? "", BD_PROJECT_FILE_NAME, cwd !== null);
   const contents = query.data && !query.data.truncated ? query.data.contents : null;
   const isPending = query.isPending;
   if (contents === null) {

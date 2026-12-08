@@ -116,7 +116,7 @@ describe("bdcode cutover rollback", () => {
           // The shared-name path: T3 Code's unit name kept for BD Code's.
           stubBdUnit(stubs, OLD_UNIT);
           yield* cutOver(fixture, OLD_UNIT);
-          assert.include(readText(unitFile), `Environment=T3CODE_HOME=${to}`);
+          assert.include(readText(unitFile), `Environment=BDCODE_HOME=${to}`);
           const before = calls(stubs).length;
 
           yield* rollback(["--to", to]);
@@ -130,7 +130,7 @@ describe("bdcode cutover rollback", () => {
             `would run: systemctl --user start ${OLD_UNIT} ${DEPENDENTS.join(" ")}`,
           );
           assert.include(dry, `would check: ${OLD_UNIT} is active`);
-          assert.include(readText(unitFile), `Environment=T3CODE_HOME=${to}`);
+          assert.include(readText(unitFile), `Environment=BDCODE_HOME=${to}`);
           // The dry run's one call is the read-only probe that decides whether BD Code's unit is up.
           assert.deepStrictEqual(calls(stubs).slice(before), [`--user is-active ${OLD_UNIT}`]);
           const beforeExecute = calls(stubs).length;

@@ -84,9 +84,9 @@ The marks used below:
 
 ### 1.4 How clients find a relay
 
-- **V**: The server takes `T3CODE_RELAY_URL` at run time, or else the build constant
+- **V**: The server takes `BDCODE_RELAY_URL` at run time, or else the build constant
   `__T3CODE_BUILD_RELAY_URL__`, which is empty in the fork. The URL must be https
-  (`apps/server/src/cloud/publicConfig.ts`). The `infra/relay` deploy writes `T3CODE_RELAY_URL`
+  (`apps/server/src/cloud/publicConfig.ts`). The `infra/relay` deploy writes `BDCODE_RELAY_URL`
   into the repo-root `.env` (`infra/relay/src/clientConfig.ts`).
 - **V**: On web and mobile, `hasCloudPublicConfig()` returns false, which hides all T3 Connect UI.
   The mobile `extra.relay.url` is null (`apps/web/src/cloud/publicConfig.ts`,
@@ -130,7 +130,7 @@ The marks used below:
     4.5 counts eleven files that use the address; at `51ff30a0dd` there are sixteen non-test files,
     split across J1 to J3.
   - The consented `cloudflared` download (`packages/shared/src/relayClient.ts`) is still reachable
-    if `T3CODE_RELAY_URL` is set at run time.
+    if `BDCODE_RELAY_URL` is set at run time.
 
 ### 1.7 What on the phone is still T3's
 
@@ -432,7 +432,7 @@ decisions:
   - Remove our app IDs from the `.well-known` files, or delete the files if nothing else reads them.
   - Change the legal link so it no longer goes to t3.codes: link to the repository's documents.
   - Remove the EAS cloud profiles.
-  - Rename `T3CODE_ANDROID_GOOGLE_SERVICES_FILE` with the rebrand tool, if that tool owns the name.
+  - Rename `BDCODE_ANDROID_GOOGLE_SERVICES_FILE` with the rebrand tool, if that tool owns the name.
 - **Files**:
   - `apps/mobile/app.config.ts` and `app.config.test.ts`
   - `apps/web/public/.well-known/*`

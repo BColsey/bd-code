@@ -11,11 +11,11 @@
   Push $0
   Push $1
   ${If} $IsPowerShellAvailable == 0
-    System::Call 'kernel32::SetEnvironmentVariable(t "T3CODE_INSTALL_DIR", t "$INSTDIR")'
-    nsExec::ExecToStack `"$PowerShellPath" -NoProfile -NonInteractive -C "Get-CimInstance -ClassName Win32_Process | Where-Object { $$_.ExecutablePath -and [IO.Path]::GetDirectoryName($$_.ExecutablePath) -eq $$env:T3CODE_INSTALL_DIR } | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($$_.ExecutablePath) } | Where-Object { $$_ -in 'BD Code (Beta)', 'BD Code (Nightly)', 'BD Code (Dev)' } | Select-Object -First 1 | ForEach-Object { [Console]::Write($$_) }"`
+    System::Call 'kernel32::SetEnvironmentVariable(t "BDCODE_INSTALL_DIR", t "$INSTDIR")'
+    nsExec::ExecToStack `"$PowerShellPath" -NoProfile -NonInteractive -C "Get-CimInstance -ClassName Win32_Process | Where-Object { $$_.ExecutablePath -and [IO.Path]::GetDirectoryName($$_.ExecutablePath) -eq $$env:BDCODE_INSTALL_DIR } | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($$_.ExecutablePath) } | Where-Object { $$_ -in 'BD Code (Beta)', 'BD Code (Nightly)', 'BD Code (Dev)' } | Select-Object -First 1 | ForEach-Object { [Console]::Write($$_) }"`
     Pop $0
     Pop $1
-    System::Call 'kernel32::SetEnvironmentVariable(t "T3CODE_INSTALL_DIR", p 0)'
+    System::Call 'kernel32::SetEnvironmentVariable(t "BDCODE_INSTALL_DIR", p 0)'
     ${If} $0 == 0
       ${If} $1 == "BD Code (Beta)"
       ${OrIf} $1 == "BD Code (Nightly)"

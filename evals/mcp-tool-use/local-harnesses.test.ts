@@ -53,7 +53,7 @@ it("puts T3's tools in Codex's namespaces, flattens them as the gateway does, an
     ],
     [
       { name: "task_status", description: "Status.", input_schema: { type: "object" } },
-      { name: "t3_thread_wait", description: "Wait.", input_schema: { type: "object" } },
+      { name: "bd_thread_wait", description: "Wait.", input_schema: { type: "object" } },
       { name: "delegate_task", description: "Delegate.", input_schema: { type: "object" } },
     ],
   );

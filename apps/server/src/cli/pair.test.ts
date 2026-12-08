@@ -113,7 +113,7 @@ const withDescriptorServer = <A, E, R>(
   Effect.acquireUseRelease(
     Effect.callback<NodeHttp.Server>((resume) => {
       const server = NodeHttp.createServer((request, response) => {
-        if (request.url === "/.well-known/t3/environment") {
+        if (request.url === "/.well-known/bdcode/environment") {
           response.writeHead(200, { "content-type": "application/json" });
           response.end(JSON.stringify(descriptor));
           return;
@@ -147,7 +147,7 @@ describe("t3 pair", () => {
               if (command.args[0] === "serve" && command.args[1] === "--bg") {
                 const target = String(command.args.at(-1));
                 const descriptor = yield* Effect.promise(async () =>
-                  (await fetch(new URL("/.well-known/t3/environment", target))).json(),
+                  (await fetch(new URL("/.well-known/bdcode/environment", target))).json(),
                 );
                 expect(descriptor).toEqual(testDescriptor);
                 serving = true;
@@ -186,7 +186,7 @@ describe("t3 pair", () => {
                 if (String(input).startsWith(origin)) return fetch(input, init);
                 assert.equal(
                   String(input),
-                  "https://pair-test.tail.ts.net/.well-known/t3/environment",
+                  "https://pair-test.tail.ts.net/.well-known/bdcode/environment",
                 );
                 return serving
                   ? Response.json(testDescriptor)
@@ -514,7 +514,7 @@ describe("t3 pair", () => {
             ),
             Effect.provide(
               ConfigProvider.layer(
-                ConfigProvider.fromEnv({ env: { T3CODE_DEV_MANAGED_POLICY_PATH: policyPath } }),
+                ConfigProvider.fromEnv({ env: { BDCODE_DEV_MANAGED_POLICY_PATH: policyPath } }),
               ),
             ),
             Effect.flip,
@@ -584,7 +584,7 @@ describe("t3 pair", () => {
           runCli(["pair"]).pipe(
             Effect.provideService(HostProcess.WorkingDirectory, worktree),
             Effect.provide(
-              ConfigProvider.layer(ConfigProvider.fromEnv({ env: { T3CODE_HOME: sharedHome } })),
+              ConfigProvider.layer(ConfigProvider.fromEnv({ env: { BDCODE_HOME: sharedHome } })),
             ),
             Effect.flip,
           ),
@@ -628,7 +628,7 @@ describe("t3 pair", () => {
             assert.include(
               String(Cause.squash(exit.cause)),
               // BD Code has no npm package (bd/adr/0009): the matching release is installed by hand.
-              `Install release 0.0.45 by hand (scripts/install.sh with T3CODE_VERSION=0.0.45), then pair with it: \`bdcode pair --base-dir ${baseDir}\`.`,
+              `Install release 0.0.45 by hand (scripts/install.sh with BDCODE_VERSION=0.0.45), then pair with it: \`bdcode pair --base-dir ${baseDir}\`.`,
             );
           }
         }),
@@ -740,10 +740,13 @@ describe("t3 pair", () => {
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
           Effect.provideService(HostProcess.Platform, "darwin"),
           Effect.provideService(FetchHttpClient.Fetch, async (input) => {
-            if (String(input) === "http://127.0.0.2:3773/.well-known/t3/environment") {
+            if (String(input) === "http://127.0.0.2:3773/.well-known/bdcode/environment") {
               return Response.json(testDescriptor);
             }
-            assert.equal(String(input), "https://pair-test.tail.ts.net/.well-known/t3/environment");
+            assert.equal(
+              String(input),
+              "https://pair-test.tail.ts.net/.well-known/bdcode/environment",
+            );
             return new Response(null, { status: 503 });
           }),
           Effect.flip,
@@ -806,10 +809,13 @@ describe("t3 pair", () => {
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
           Effect.provideService(HostProcess.Platform, "linux"),
           Effect.provideService(FetchHttpClient.Fetch, async (input) => {
-            if (String(input) === "http://127.0.0.1:3773/.well-known/t3/environment") {
+            if (String(input) === "http://127.0.0.1:3773/.well-known/bdcode/environment") {
               return Response.json(testDescriptor);
             }
-            assert.equal(String(input), "https://pair-test.tail.ts.net/.well-known/t3/environment");
+            assert.equal(
+              String(input),
+              "https://pair-test.tail.ts.net/.well-known/bdcode/environment",
+            );
             return new Response(null, { status: 503 });
           }),
           Effect.flip,

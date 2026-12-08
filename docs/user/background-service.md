@@ -23,7 +23,7 @@ Running `bdcode service install` again repairs a service that `bdcode service st
 reports as broken.
 
 BD Code does not update itself. To move the service to a new release, install the
-release on the machine (`T3CODE_VERSION=<version> sh scripts/install.sh`, or unpack
+release on the machine (`BDCODE_VERSION=<version> sh scripts/install.sh`, or unpack
 the release archive under `~/.bdcode/runtime/versions/<version>/`), then run
 `bdcode service install` and `bdcode service restart`. `bdcode service install`
 uses the release already on disk and downloads nothing; `bdcode update` and
@@ -40,16 +40,16 @@ under T3 home. Pass `--yes` from a script.
 ## Local network access
 
 A new service answers only on this machine. To let other devices reach it, choose the
-local network in `bdcode up`, or run `bdcode up --lan`, which sets `T3CODE_LAN=true` in
+local network in `bdcode up`, or run `bdcode up --lan`, which sets `BDCODE_LAN=true` in
 `service.env`. It then listens on your local network and Tailscale addresses, so the desktop
 and mobile apps on the same network connect directly. It still does not answer on public
 addresses: for that, put a [reverse proxy or relay of your own](./remote-access.md#public-address-or-relay)
 in front of it. Anyone on the same network can reach the port, so a pairing code is all that
 keeps them out.
 
-A service installed before `T3CODE_LAN` existed keeps listening on the local
+A service installed before `BDCODE_LAN` existed keeps listening on the local
 network. `bdcode status` says so, and `bdcode up --no-lan` turns it off. Any
-`T3CODE_HOST` value replaces this setting.
+`BDCODE_HOST` value replaces this setting.
 
 ## Configure the service environment
 
@@ -58,8 +58,8 @@ directory, normally `~/.bdcode/service.env`. This file survives service installa
 and updates. For example:
 
 ```dotenv
-T3CODE_PORT=3773
-T3CODE_HOST=127.0.0.1
+BDCODE_PORT=3773
+BDCODE_HOST=127.0.0.1
 BDCODE_TRUSTED_PROXIES=127.0.0.1,::1
 ```
 
@@ -69,8 +69,8 @@ server trusts; see
 
 Use `KEY=VALUE` entries, quoting values that contain spaces or `#`. Values are
 literal: shell commands and variable expansion are not evaluated. Entries
-override the inherited service environment, except for `PATH`, `T3CODE_HOME`,
-`T3_BOOT_SERVICE_UNIT`, and `T3_SERVICE_LAUNCHER_CONTEXT` (including case variants).
+override the inherited service environment, except for `PATH`, `BDCODE_HOME`,
+`BD_BOOT_SERVICE_UNIT`, and `BD_SERVICE_LAUNCHER_CONTEXT` (including case variants).
 
 Run `bdcode service restart` after changing the file. Changes apply when the service
 starts again; switching the server version alone keeps the current values.

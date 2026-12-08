@@ -15,7 +15,7 @@ import { makeNoNameClient } from "./server/api.ts";
 import { registerNoNameAcpBridge } from "./server/bridge.ts";
 import { NONAME_DEFAULT_SERVER_URL } from "./settings.ts";
 
-export const NONAME_URL_ENV = "T3_NONAME_URL";
+export const NONAME_URL_ENV = "BD_NONAME_URL";
 
 const program = Effect.gen(function* () {
   const url = yield* Config.String(NONAME_URL_ENV).pipe(

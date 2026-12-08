@@ -20,7 +20,7 @@ export interface HelperEnvironmentInput {
 
 /**
  * The whole environment a helper process gets. Nothing else from the server passes, so its tokens,
- * API keys and `T3CODE_*` settings stay out. The port variables come last and cannot be overridden.
+ * API keys and `BDCODE_*` settings stay out. The port variables come last and cannot be overridden.
  */
 export function helperEnvironment(input: HelperEnvironmentInput): Record<string, string> {
   const windows = input.platform === "win32";

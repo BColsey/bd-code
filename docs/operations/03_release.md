@@ -44,7 +44,7 @@ node scripts/build-cli-archive.ts --platform linux --arch x64 --version <v> \
 is `t3-<v>-linux-x64.tar.gz`, the npm package's stem. The executable is `bdcode` at every layer
 (bd/specs/identity-runtime.md, section 2), and `bdcode service install` writes `bdcode.service`.
 Without cargo, pass `--resource-monitor-dir <a folder laid out like dist/resource-monitor>`;
-without patchelf, set `T3CODE_CLI_SYSTEM_LIBATOMIC=1`. Either makes the archive a proof build.
+without patchelf, set `BDCODE_CLI_SYSTEM_LIBATOMIC=1`. Either makes the archive a proof build.
 Install and prove it as 04_cutover-from-t3-code.md, section 1, says.
 
 ## Update feed

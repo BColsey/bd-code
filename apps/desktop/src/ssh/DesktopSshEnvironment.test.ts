@@ -34,7 +34,7 @@ describe("resolveDesktopSshCliRunner", () => {
       const environment = yield* packagedEnvironment;
 
       const runner = resolveDesktopSshCliRunner(environment, {
-        T3CODE_RELEASE_BASE_URL: "https://mirror.example.com/t3code",
+        BDCODE_RELEASE_BASE_URL: "https://mirror.example.com/t3code",
       });
 
       assert.deepStrictEqual(runner, { archiveVersion: "0.0.22" });

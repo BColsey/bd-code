@@ -17,7 +17,7 @@ const isRecord = (value: unknown): value is Json =>
 export const CODEX_T3_NAMESPACE = "mcp__t3_code";
 export const CODEX_T3_DIRECT_NAMESPACE = "mcp__t3_code_direct";
 /** The tool T3 registers only on its direct server. */
-const DIRECT_ONLY = new Set(["t3_thread_wait"]);
+const DIRECT_ONLY = new Set(["bd_thread_wait"]);
 /** How the runner names a T3 call made through either namespace. */
 export const codexLocalT3Name = (name: string) => `${CODEX_T3_NAMESPACE}__${name}`;
 

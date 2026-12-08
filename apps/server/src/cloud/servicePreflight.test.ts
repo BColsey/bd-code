@@ -30,7 +30,7 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   // BD Code has no hosted installer (bd/adr/0009): the step names the script in the release and
   // the exact version, never another project's download.
   expect(reason).toContain("scripts/install.sh");
-  expect(reason).toContain("T3CODE_VERSION=9.8.7");
+  expect(reason).toContain("BDCODE_VERSION=9.8.7");
   expect(reason).toContain("runtime/versions/9.8.7/");
   expect(reason).not.toMatch(/https?:\/\//);
   expect(reason).not.toContain("t3.codes");

@@ -105,13 +105,13 @@ devices, and worktree handoff. They still appear in an outside agent's tool
 list, but calling one returns an error saying it needs an agent running inside
 BD Code.
 
-- To hand off work, start a thread with `t3_thread_launch`, then follow it with
-  `t3_thread_wait` or `t3_thread_read`, instead of `create_threads` or
+- To hand off work, start a thread with `bd_thread_launch`, then follow it with
+  `bd_thread_wait` or `bd_thread_read`, instead of `create_threads` or
   `delegate_task`.
 - Tools that default to the caller's own project or thread need an explicit
   `projectId` or `threadId`.
-- To list threads across projects, call `t3_thread_list` with
-  `allProjects: true`, or use `t3_thread_search`.
+- To list threads across projects, call `bd_thread_list` with
+  `allProjects: true`, or use `bd_thread_search`.
 
 ## Claude Code
 
@@ -171,7 +171,7 @@ away longer, or reconnects after a restart, is told some may be missing and
 should reread what it cares about. Webhooks go only to public `https` addresses,
 a subscription lasts at most an hour before the bot must renew it, and signing
 the bot out ends its subscriptions. To test with a receiver on your own machine
-or network, start the environment with `T3CODE_MCP_WEBHOOK_ALLOWED_HOSTS` set to
+or network, start the environment with `BDCODE_MCP_WEBHOOK_ALLOWED_HOSTS` set to
 its host names, for example `localhost,127.0.0.1`; those hosts may also use
 plain `http`.
 

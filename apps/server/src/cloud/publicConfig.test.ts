@@ -15,7 +15,7 @@ const provideEnv = (env: Readonly<Record<string, string>>) =>
 
 it.effect("rejects an insecure runtime relay URL override", () =>
   makeRelayUrlConfig("https://embedded.example.test").pipe(
-    provideEnv({ T3CODE_RELAY_URL: "http://runtime.example.test" }),
+    provideEnv({ BDCODE_RELAY_URL: "http://runtime.example.test" }),
     Effect.flip,
   ),
 );
@@ -29,7 +29,7 @@ it.effect("rejects malformed or insecure hosted app URLs", () =>
       "https://app.example.test?alias=true",
     ]) {
       const result = yield* hostedAppUrlConfig.pipe(
-        provideEnv({ T3CODE_HOSTED_APP_URL: value }),
+        provideEnv({ BDCODE_HOSTED_APP_URL: value }),
         Effect.result,
       );
       assert.isTrue(Result.isFailure(result), value);
@@ -42,9 +42,9 @@ it.effect("has no hosted app or agent approval app unless one is configured", ()
     for (const config of [hostedAppUrlConfig, agentApprovalAppUrlConfig]) {
       const unset = yield* config.pipe(provideEnv({}), Effect.flip);
       // The failure names the variable to set, and no other host stands in.
-      assert.include(String(unset.message), "T3CODE_HOSTED_APP_URL");
+      assert.include(String(unset.message), "BDCODE_HOSTED_APP_URL");
       const set = yield* config.pipe(
-        provideEnv({ T3CODE_HOSTED_APP_URL: "https://app.example.test/" }),
+        provideEnv({ BDCODE_HOSTED_APP_URL: "https://app.example.test/" }),
       );
       assert.strictEqual(set, "https://app.example.test");
     }

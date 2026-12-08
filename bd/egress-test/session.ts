@@ -124,7 +124,7 @@ export const session = Effect.fn("egress.session")(function* (input: {
           [SETTINGS_VARIABLE]: settingsJson(input.setting),
           [PROXY_VARIABLE]: proxy.url,
           [PROXY_LOG_VARIABLE]: proxyLog,
-          T3_SCENARIO_INHERIT_ENV: INHERITED.join(","),
+          BD_SCENARIO_INHERIT_ENV: INHERITED.join(","),
           // e2e's own telemetry and update notice are the test tool's traffic, not BD Code's.
           E2E_TELEMETRY_DISABLED: "1",
         },

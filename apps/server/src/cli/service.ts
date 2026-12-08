@@ -128,8 +128,8 @@ export const reconcileService = Effect.fn("cli.service.reconcile")(function* (op
   if (status.supported && !status.installed) {
     // A new service listens on this machine only, until `bdcode up` opens the local network.
     const { entries } = yield* readServiceEnv(baseDir);
-    if (entries.T3CODE_LAN === undefined && entries.T3CODE_HOST === undefined) {
-      yield* writeServiceEnv(baseDir, { T3CODE_LAN: "false" });
+    if (entries.BDCODE_LAN === undefined && entries.BDCODE_HOST === undefined) {
+      yield* writeServiceEnv(baseDir, { BDCODE_LAN: "false" });
     }
   }
   if (
@@ -363,7 +363,7 @@ const serviceStatusCommand = Command.make("status", projectLocationFlags).pipe(
         const commands = {
           install: yield* resolveHostCliHint("service install", flags.baseDir),
           restart: yield* resolveHostCliHint("service restart", flags.baseDir),
-          update: `scripts/install.sh with T3CODE_VERSION=${status.installedVersion ?? packageJson.version}`,
+          update: `scripts/install.sh with BDCODE_VERSION=${status.installedVersion ?? packageJson.version}`,
         };
         yield* Console.log(formatServiceStatus(status, packageJson.version, commands, protection));
       }),

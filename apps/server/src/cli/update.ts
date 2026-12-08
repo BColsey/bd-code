@@ -15,7 +15,7 @@ export class CliUpdateError extends Schema.TaggedError<CliUpdateError>()("CliUpd
 }
 
 export const NO_SELF_UPDATE_REASON =
-  "BD Code does not update itself. To move to another release, install it on this machine: run scripts/install.sh from the release with T3CODE_VERSION=<version>, or unpack the release archive under <home>/runtime/versions/<version>/. Then run `bdcode service install` and `bdcode service restart` if a background service runs here.";
+  "BD Code does not update itself. To move to another release, install it on this machine: run scripts/install.sh from the release with BDCODE_VERSION=<version>, or unpack the release archive under <home>/runtime/versions/<version>/. Then run `bdcode service install` and `bdcode service restart` if a background service runs here.";
 
 export const updateCommand = Command.make("update").pipe(
   Command.withDescription("Explains how to install a new release; BD Code does not update itself."),

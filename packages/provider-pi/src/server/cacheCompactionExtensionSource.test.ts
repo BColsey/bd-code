@@ -59,7 +59,7 @@ async function compactWith(
   const handlers = new Map<string, Handler>();
   const source = NodeModule.stripTypeScriptTypes(PI_T3_CACHE_COMPACTION_SNIPPET);
   NodeVM.runInNewContext(`${source}\nregisterT3CacheCompaction(pi)`, {
-    process: { env: { T3_GATEWAY_PROVIDER: "t3-local" } },
+    process: { env: { BD_GATEWAY_PROVIDER: "t3-local" } },
     pi: {
       on: (name: string, handler: Handler) => handlers.set(name, handler),
       getThinkingLevel: () => "low",

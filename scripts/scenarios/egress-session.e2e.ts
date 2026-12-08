@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { APP_DIR, T3_HOME } from "../e2e.config.ts";
+import { APP_DIR, BD_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
 import { runPromise, test, WEB } from "./t3.ts";
 
@@ -52,7 +52,7 @@ test(
       // Signs in the way the pairing page does; the context's cookies then cover its pages.
       const credential = await runPromise(
         FileSystem.FileSystem.pipe(
-          Effect.flatMap((fs) => fs.readFileString(`${T3_HOME}/browser-dev-token`)),
+          Effect.flatMap((fs) => fs.readFileString(`${BD_HOME}/browser-dev-token`)),
         ),
       );
       const signedIn = await context.request.post(`${baseUrl}/api/auth/browser-session`, {

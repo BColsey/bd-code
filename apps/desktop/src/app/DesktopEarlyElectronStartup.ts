@@ -55,7 +55,7 @@ function resolveEarlyDesktopSettingsPath(input: {
   readonly homeDirectory: string;
   readonly joinPath: JoinPath;
 }): string {
-  const t3Home = Option.fromUndefinedOr(input.env.BDCODE_HOME?.trim() || input.env.T3CODE_HOME);
+  const t3Home = Option.fromUndefinedOr(input.env.BDCODE_HOME?.trim() || input.env.BDCODE_HOME);
   const baseDir = resolveDesktopBaseDir({
     homeDirectory: input.homeDirectory,
     joinPath: input.joinPath,

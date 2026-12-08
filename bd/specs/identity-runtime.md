@@ -10,11 +10,11 @@ Values come from `bd/rebrand/identity.ts`. Never hard-code a name this file alre
 
 ### 1. Home folder
 
-- Precedence, highest first: `--base-dir`, `BDCODE_HOME`, `T3CODE_HOME`, then `~/.bdcode`. The current
+- Precedence, highest first: `--base-dir`, `BDCODE_HOME`, `BDCODE_HOME`, then `~/.bdcode`. The current
   folder never changes it. As upstream does, `vp run dev` keeps a worktree-local home for developing
   BD Code itself, and `bdcode pair` prefers a linked worktree's home.
-- `T3CODE_HOME` keeps working so existing scripts do not break. The `--base-dir` help text names
-  `BDCODE_HOME` and says `T3CODE_HOME` is accepted.
+- `BDCODE_HOME` keeps working so existing scripts do not break. The `--base-dir` help text names
+  `BDCODE_HOME` and says `BDCODE_HOME` is accepted.
 - Nothing in BD Code writes to `~/.t3` or `~/.m3`. Dev tooling that seeds a worktree database
   (`apps/server/scripts/migrate-dev-db.ts`, `t3-sqlite-state.ts`) reads from BD Code's own home by
   default; an explicit flag may point it at another folder, read-only.
@@ -40,7 +40,7 @@ Values come from `bd/rebrand/identity.ts`. Never hard-code a name this file alre
   CLI shim under that name. The shim's marker line is the one `DESKTOP_CLI_SHIM_MARKERS` in
   `apps/server/src/cli/uninstall.ts` already expects, so uninstalling BD Code removes BD Code's
   shim and nobody else's.
-- Internal names are not renamed: the package name `t3`, `@t3tools/*`, the `T3CODE_*` variables,
+- Internal names are not renamed: the package name `t3`, `@t3tools/*`, the `BDCODE_*` variables,
   storage keys, socket and lock file names, and the release archive's file name
   `t3-<version>-<platform>-<arch>.tar.gz`, the npm package's artifact, shared by the install
   scripts, the npm launcher, the SSH runner and the desktop packager. If code starts the CLI by

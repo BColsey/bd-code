@@ -531,7 +531,7 @@ describe("Pi tool discovery permissions", () => {
       ),
     );
     await NodeVM.runInNewContext(`${source}\nt3McpExtension(pi)`, {
-      process: { env: { T3_PI_RUNTIME_MODE: "approval-required" } },
+      process: { env: { BD_PI_RUNTIME_MODE: "approval-required" } },
       pi: {
         on: (name: string, handler: ToolCallHook) => {
           if (name === "tool_call") toolCall = handler;
@@ -805,10 +805,10 @@ describe("Pi T3 gateway provider registration", () => {
     return registered;
   };
   const env = {
-    T3_GATEWAY_URL: "http://127.0.0.1:1/inference/rtx/v1",
-    T3_GATEWAY_TOKEN: "gateway-secret",
-    T3_GATEWAY_PROVIDER: "t3-rtx",
-    T3_GATEWAY_MODELS: JSON.stringify([{ id: "GLM-5.3-Flash" }]),
+    BD_GATEWAY_URL: "http://127.0.0.1:1/inference/rtx/v1",
+    BD_GATEWAY_TOKEN: "gateway-secret",
+    BD_GATEWAY_PROVIDER: "t3-rtx",
+    BD_GATEWAY_MODELS: JSON.stringify([{ id: "GLM-5.3-Flash" }]),
   };
 
   it.each([
@@ -820,13 +820,13 @@ describe("Pi T3 gateway provider registration", () => {
         "t3-rtx",
         {
           baseUrl: "http://127.0.0.1:1/inference/rtx/v1",
-          apiKey: "$T3_GATEWAY_TOKEN",
+          apiKey: "$BD_GATEWAY_TOKEN",
           api: "openai-completions",
           models: [{ id: "GLM-5.3-Flash" }],
         },
       ],
     ]);
-    const { T3_GATEWAY_TOKEN: _token, ...withoutToken } = env;
+    const { BD_GATEWAY_TOKEN: _token, ...withoutToken } = env;
     assert.deepEqual(await registrations(source, withoutToken), []);
   });
 });

@@ -246,7 +246,7 @@ private final class T3SocksConnection {
           self.onOutcome(
             T3TunnelFailure.classify(
               status: response?.statusCode,
-              portRefused: response?.value(forHTTPHeaderField: "x-t3-tunnel-port-refused") != nil
+              portRefused: response?.value(forHTTPHeaderField: "x-bd-tunnel-port-refused") != nil
             ))
           return self.finish(socksReply(replyFailure))
         }

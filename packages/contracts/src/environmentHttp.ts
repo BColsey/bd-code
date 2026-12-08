@@ -514,7 +514,7 @@ export function formatConnectReachable(
  * T3 Connect with it; the "More info" links now open BD Code's own relay guide, where the same
  * causes are explained. The names stay as the vocabulary the diagnosis code uses.
  */
-const T3_CONNECT_TROUBLESHOOTING_SECTIONS = [
+const BD_CONNECT_TROUBLESHOOTING_SECTIONS = [
   "the-hosts-tunnel-is-offline",
   "port-7844-is-blocked-on-the-host",
   "the-tunnel-works-but-bd-code-does-not-answer",
@@ -525,15 +525,15 @@ const T3_CONNECT_TROUBLESHOOTING_SECTIONS = [
   "the-host-runs-an-older-bd-code",
   "t3-connect-returned-an-error",
 ] as const;
-export type T3ConnectTroubleshootingSection = (typeof T3_CONNECT_TROUBLESHOOTING_SECTIONS)[number];
+export type T3ConnectTroubleshootingSection = (typeof BD_CONNECT_TROUBLESHOOTING_SECTIONS)[number];
 
-const T3_CONNECT_TROUBLESHOOTING_DOC =
+const BD_CONNECT_TROUBLESHOOTING_DOC =
   "https://github.com/BColsey/bd-code/blob/main/docs/user/own-relay.md";
 
 /** Clients, the CLI, and server logs link here as "More info". */
 export function t3ConnectTroubleshootingUrl(section: T3ConnectTroubleshootingSection): string {
   void section;
-  return T3_CONNECT_TROUBLESHOOTING_DOC;
+  return BD_CONNECT_TROUBLESHOOTING_DOC;
 }
 
 const REACHABILITY_SECTION = {
@@ -592,7 +592,7 @@ export const AuthOtherClientSessionsRevokeResult = Schema.Struct({
 export type AuthOtherClientSessionsRevokeResult = typeof AuthOtherClientSessionsRevokeResult.Type;
 
 class EnvironmentMetadataHttpApi extends HttpApiGroup.make("metadata").add(
-  HttpApiEndpoint.get("descriptor", "/.well-known/t3/environment", {
+  HttpApiEndpoint.get("descriptor", "/.well-known/bdcode/environment", {
     success: ExecutionEnvironmentDescriptor,
   }),
 ) {}

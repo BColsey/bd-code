@@ -188,13 +188,13 @@ function routeAddressKey(route: ConnectionRoute): string | null {
   }
 }
 
-const T3_CONNECT_NAME = "M3 Connect";
+const BD_CONNECT_NAME = "M3 Connect";
 
 /** The route's label in English. Display sites use `connectionRouteLabelText`. */
 export function connectionRouteLabel(route: ConnectionRoute): string {
   switch (connectionRouteKind(route)) {
     case "relay":
-      return T3_CONNECT_NAME;
+      return BD_CONNECT_NAME;
     case "loopback":
       return msg("This device");
     case "lan":

@@ -37,7 +37,7 @@ it("points app-server at the gateway's Responses route with the token only in en
   expect(launch).toEqual({
     args: [
       "-c",
-      'model_providers.t3-rtx={name="rtx (BD Code)",base_url="http://t3/inference/rtx/v1",wire_api="responses",env_key="T3_INFERENCE_TOKEN"}',
+      'model_providers.t3-rtx={name="rtx (BD Code)",base_url="http://t3/inference/rtx/v1",wire_api="responses",env_key="BD_INFERENCE_TOKEN"}',
       "-c",
       'model_provider="t3-rtx"',
       "-c",

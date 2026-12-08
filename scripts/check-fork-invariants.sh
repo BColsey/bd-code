@@ -164,7 +164,7 @@ if ! git grep -qF 'return null;' -- apps/server/src/cloud/selfUpdate.ts; then
 fi
 # - The SSH runner installs only the archive the desktop uploads, under BD Code's own home, and
 #   never fetches (bd/specs/identity-runtime.md, rule 1: nothing writes under ~/.t3).
-if git grep -qE 't3_fetch|curl -fsSL|wget -q|releases/download|T3_RELEASE_BASE_URL' -- packages/ssh/src/tunnel.ts; then
+if git grep -qE 't3_fetch|curl -fsSL|wget -q|releases/download|BD_RELEASE_BASE_URL' -- packages/ssh/src/tunnel.ts; then
   echo "packages/ssh/src/tunnel.ts: the remote runner fetches again; it installs the uploaded archive only"; bad=1
 fi
 if git grep -nE '\$HOME/\.t3\b|~/\.t3\b|readlink \.t3\)' -- packages/ssh/src ':!*.test.ts'; then
@@ -401,7 +401,7 @@ fi
 
 # No address is baked in: the relay and hosted app are configured at run time or build time, never
 # by a file the repository carries.
-baked=$(git grep -nE '^(T3CODE_RELAY_URL|T3CODE_HOSTED_APP_URL|VITE_HOSTED_APP_URL|VITE_T3CODE_RELAY_URL)=.+' \
+baked=$(git grep -nE '^(BDCODE_RELAY_URL|BDCODE_HOSTED_APP_URL|VITE_HOSTED_APP_URL|VITE_T3CODE_RELAY_URL)=.+' \
   -- '.env*' '**/.env*' ':!.repos' 2>/dev/null)
 if [ -n "$baked" ]; then
   echo "A tracked env file bakes in a relay or hosted app address:"; echo "$baked"; bad=1

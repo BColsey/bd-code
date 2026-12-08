@@ -98,14 +98,14 @@ export const needsPlainHttpConsent = (address: string): boolean => {
  */
 export const BDCODE_TOOL_INCLUDE: ReadonlyArray<string> = [
   "orchestrator_capabilities",
-  "t3_thread_launch",
-  "t3_thread_wait",
-  "t3_thread_read",
-  "t3_thread_list",
-  "t3_thread_search",
-  "t3_thread_send",
-  "t3_thread_interrupt",
-  "t3_project_list",
+  "bd_thread_launch",
+  "bd_thread_wait",
+  "bd_thread_read",
+  "bd_thread_list",
+  "bd_thread_search",
+  "bd_thread_send",
+  "bd_thread_interrupt",
+  "bd_project_list",
   "board_post",
   "board_read",
   "board_channels",
@@ -301,7 +301,7 @@ export const plan = (args: KitArgs, state: KitState): Plan => {
     steps.push(
       stop(
         "events",
-        "MCP events stay off. Hermes receives them only by webhook: it needs platforms.webhook.enabled with an HTTPS platforms.webhook.extra.public_url in front of its webhook port (8644), a gateway running for this profile, and BD Code started with T3CODE_MCP_WEBHOOK_ALLOWED_HOSTS naming that host unless it is public. Set those, then run this kit again with --stage b. Until then the coordinator waits on each thread it starts with t3_thread_wait.",
+        "MCP events stay off. Hermes receives them only by webhook: it needs platforms.webhook.enabled with an HTTPS platforms.webhook.extra.public_url in front of its webhook port (8644), a gateway running for this profile, and BD Code started with BDCODE_MCP_WEBHOOK_ALLOWED_HOSTS naming that host unless it is public. Set those, then run this kit again with --stage b. Until then the coordinator waits on each thread it starts with bd_thread_wait.",
       ),
     );
   } else {

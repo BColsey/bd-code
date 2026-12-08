@@ -129,14 +129,14 @@ const make = Effect.gen(function* () {
         });
       }
       if (operation === "create") {
-        const digest = request.headers.get("x-t3-digest") ?? "";
+        const digest = request.headers.get("x-bd-digest") ?? "";
         if (!digestPattern.test(digest))
           return yield* new NativeClientsError({ status: 400, reason: "invalid_digest" });
         if (yield* r2(() => bindings.CLIENTS.head(key))) {
           yield* Effect.annotateCurrentSpan({ "native.result": "exists" });
           return Response.json({ exists: true });
         }
-        const buildMs = request.headers.get("x-t3-build-ms") ?? "";
+        const buildMs = request.headers.get("x-bd-build-ms") ?? "";
         const upload = yield* r2(() =>
           bindings.CLIENTS.createMultipartUpload(key, {
             customMetadata: {

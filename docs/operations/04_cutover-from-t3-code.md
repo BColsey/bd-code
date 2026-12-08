@@ -46,7 +46,7 @@ archive's member, `versions/<v>/bdcode`, the launcher and the unit's `ExecStart`
 The archive builder takes the one input it cannot make itself, the resource monitor, from
 `apps/server/dist/resource-monitor`, which cargo builds; without cargo, pass
 `--resource-monitor-dir <a folder laid out like it>`. It also bundles `libatomic.so.1` with
-`patchelf`; without patchelf, `T3CODE_CLI_SYSTEM_LIBATOMIC=1` leaves the archive to the host's
+`patchelf`; without patchelf, `BDCODE_CLI_SYSTEM_LIBATOMIC=1` leaves the archive to the host's
 `libatomic1`. An archive built with either is a proof build, not a release.
 
 Install it so that the service finds the runtime without downloading. `scripts/install.sh` unpacks
@@ -55,7 +55,7 @@ the archive into `$BDCODE_HOME/runtime/versions/<v>/` with a `.install-complete`
 published on the fork's GitHub release:
 
 ```sh
-T3CODE_VERSION=<v> sh scripts/install.sh        # downloads from BColsey/bd-code releases
+BDCODE_VERSION=<v> sh scripts/install.sh        # downloads from BColsey/bd-code releases
 ```
 
 Until a release is published, do by hand what the installer does, from the built archive: once
@@ -331,8 +331,8 @@ node bd/cutover/cutover.ts go-live $flags --remove-inert-marker --execute
 ```
 
 It refuses until `import` and `release` are recorded, and without `--remove-inert-marker`, which
-says you have seen the inventory. Then it removes `bd-inert-home`, writes `T3CODE_HOST` and
-`T3CODE_PORT` into `~/.bdcode/service.env`, runs `bdcode service install --base-dir ~/.bdcode`
+says you have seen the inventory. Then it removes `bd-inert-home`, writes `BDCODE_HOST` and
+`BDCODE_PORT` into `~/.bdcode/service.env`, runs `bdcode service install --base-dir ~/.bdcode`
 (which enables and starts the unit), and checks: the unit is active, a server answers on the host
 and port (its readiness record, then a connection), the scheduled tasks are as many as the import
 copied. What ran is in `state.json`; a rerun after a failure continues.

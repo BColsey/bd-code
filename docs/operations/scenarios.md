@@ -82,11 +82,11 @@ bug. Three rules avoid that:
   project the app opens its first-run page instead of the one the scenario expects.
 
 The app starts with only `PATH`, `HOME` and the temp directory in its environment, whatever the
-shell that ran the scenario has set. Name what it needs in `T3_SCENARIO_INHERIT_ENV`: exact
+shell that ran the scenario has set. Name what it needs in `BD_SCENARIO_INHERIT_ENV`: exact
 names or prefixes ending in `*`, separated by commas.
 
 ```sh
-T3_SCENARIO_INHERIT_ENV='SHELL,MY_FIXTURE_*' vp run scenarios:prove scripts/scenarios/name.e2e.ts --base main
+BD_SCENARIO_INHERIT_ENV='SHELL,MY_FIXTURE_*' vp run scenarios:prove scripts/scenarios/name.e2e.ts --base main
 ```
 
 ## Run
@@ -188,7 +188,7 @@ e2e's [device fixture](https://e2e.com/docs/mobile#the-device-fixture) for syste
 The run leases an iPhone 18 Pro from the Simlock pool, so it needs `SIMLOCK_AGENT_DEVICE_URL`
 and `AGENT_DEVICE_DAEMON_AUTH_TOKEN`, as `mobile:e2e` does, and a gateway on Simlock 0.7.0 or
 later. A web-only run leases nothing. The device reaches this machine over the tailnet on ports
-13990 (server) and 8190 (Metro); set `T3_SCENARIO_SERVER_PORT` and `T3_SCENARIO_METRO_PORT` when
+13990 (server) and 8190 (Metro); set `BD_SCENARIO_SERVER_PORT` and `BD_SCENARIO_METRO_PORT` when
 another run on the machine holds them. An iOS run takes two to three minutes, most of it the
 device and the first bundle. `e2e run --target web` or `--target ios` runs one side.
 

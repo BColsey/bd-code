@@ -188,7 +188,7 @@ it.effect("borrows a background gateway credential for the run and loads only it
       "/cache/pi-t3-gateway-extension.ts",
     ]);
     assert.notInclude(launch.args, "/user/extension.ts");
-    assert.include(launch.env as Record<string, string>, { T3_GATEWAY_TOKEN: "bg" });
+    assert.include(launch.env as Record<string, string>, { BD_GATEWAY_TOKEN: "bg" });
     assert.isTrue(released);
   }),
 );

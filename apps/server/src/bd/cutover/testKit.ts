@@ -264,12 +264,12 @@ if (command === "serve") {
 if (command === "service" && rest[0] === "install") {
   const baseDir = flag("--base-dir");
   const env = existsSync(join(baseDir, "service.env")) ? readFileSync(join(baseDir, "service.env"), "utf8") : "";
-  const port = Number(/^T3CODE_PORT=(.*)$/m.exec(env)?.[1] ?? "0");
-  const host = /^T3CODE_HOST=(.*)$/m.exec(env)?.[1] ?? "127.0.0.1";
+  const port = Number(/^BDCODE_PORT=(.*)$/m.exec(env)?.[1] ?? "0");
+  const host = /^BDCODE_HOST=(.*)$/m.exec(env)?.[1] ?? "127.0.0.1";
   const units = join(here, "units");
   mkdirSync(units, { recursive: true });
   const unit = existsSync(file("bd-unit")) ? readFileSync(file("bd-unit"), "utf8").trim() : "${BD_UNIT}";
-  writeFileSync(join(units, unit), "[Service]\\nExec=/versions/t3 __service-launcher\\nEnvironment=T3CODE_HOME=" + baseDir + "\\n");
+  writeFileSync(join(units, unit), "[Service]\\nExec=/versions/t3 __service-launcher\\nEnvironment=BDCODE_HOME=" + baseDir + "\\n");
   const state = JSON.parse(existsSync(file("units.json")) ? readFileSync(file("units.json"), "utf8") : '{"active":{},"enabled":{}}');
   state.active[unit] = true; state.enabled[unit] = true;
   writeFileSync(file("units.json"), JSON.stringify(state));
@@ -341,7 +341,7 @@ Description=T3 Code server
 
 [Service]
 ExecStart=/home/me/.local/share/t3code/versions/0.0.46-preview/t3 serve
-Environment=T3CODE_HOME=/home/me/.t3
+Environment=BDCODE_HOME=/home/me/.t3
 `;
 
 export interface UnitState {
