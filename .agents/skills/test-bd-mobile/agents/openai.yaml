@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test BD Mobile"
+  short_description: "Test iOS and Android in BD Code's Device panel"
+  default_prompt: "Use $test-bd-mobile to verify the affected native mobile flow through BD Code's Device panel and AgentDevice."
