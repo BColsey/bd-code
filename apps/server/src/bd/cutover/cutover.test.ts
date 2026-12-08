@@ -814,7 +814,7 @@ describe("bdcode cutover go-live and rollback", () => {
           );
           assert.strictEqual(
             readText(NodePath.join(to, "service.env")),
-            `BDCODE_HOST=127.0.0.1\nT3CODE_PORT=${fixture.port}\n`,
+            `BDCODE_HOST=127.0.0.1\nBDCODE_PORT=${fixture.port}\n`,
           );
           assert.deepStrictEqual(
             stubs.bdcodeCalls().at(-1)?.[0],

@@ -130,7 +130,7 @@ describe("AcpClientTerminals", () => {
             : {
                 env: [
                   { name: "BD_TEST_OVERRIDE", value: "first" },
-                  { name: "t3_Test_Override", value: "second" },
+                  { name: "bd_Test_Override", value: "second" },
                   { name: "BD_TEST_OVERRIDE", value: "request" },
                 ],
               }),
@@ -143,7 +143,7 @@ describe("AcpClientTerminals", () => {
       Effect.provideService(HostProcess.Environment, {
         ...process.env,
         BD_ACP_MCP_AUTHORIZATION: "launching-thread-token",
-        t3_Acp_Mcp_Endpoint: "launching-thread-endpoint",
+        bd_Acp_Mcp_Endpoint: "launching-thread-endpoint",
         BDCODE_THREAD_ID: "launching-thread",
         BD_TEST_INHERITED: "kept",
         BD_TEST_OVERRIDE: "inherited",

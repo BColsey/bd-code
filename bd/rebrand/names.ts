@@ -107,6 +107,8 @@ export const NAME_RULES: readonly NameRule[] = [
     pattern: namePattern(String.raw`[\w-]`, String.raw`t3-(?=mode-limit\b|sender-thread\b)`),
     to: "bd-",
   },
+  { name: "request header", pattern: /(?<![\w-])X-T3-(?=[a-z])/g, to: "X-BD-" },
+  { name: "request header", pattern: /(?<![\w-])x-t3-(?=[a-z])/g, to: "x-bd-" },
   { name: "build variable", pattern: /(?<=VITE_)T3CODE_(?=[A-Z0-9])/g, to: "BDCODE_" },
   { name: "build variable", pattern: /(?<=EXPO_PUBLIC_)T3_(?=[A-Z0-9])/g, to: "BD_" },
   {
