@@ -186,10 +186,17 @@ jobs:
 
       # Release-only otherwise; build-exe rejects imports a single-executable cannot resolve.
       - name: Build CLI single-executable
+        id: build_exe
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           node apps/server/scripts/cli.ts build-exe
           apps/server/dist-exe/bdcode --version
+
+      # The web client and the executable a release ships name no upstream product
+      # (bd/specs/no-upstream-names.md, section 2).
+      - name: Scan the build for upstream names
+        if: ${{ !cancelled() && steps.build_exe.outcome == 'success' }}
+        run: node scripts/check-release-names.ts apps/server/dist apps/server/dist-exe/bdcode
 
       # The release launch check, run unpackaged against the same old-state fixture, for
       # startup and sidebar changes. Packaging and signing stay release-only.

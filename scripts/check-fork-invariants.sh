@@ -42,6 +42,10 @@ if ! node bd/rebrand/rebrand.ts --check > /dev/null 2>&1; then
   echo "Rename pending, or an identity anchor moved. Run: node bd/rebrand/rebrand.ts"; bad=1
 fi
 
+# The upstream names of bd/specs/no-upstream-names.md sections 3.1 and 3.2, each listed with its
+# line, outside the places its section 4 keeps them.
+node bd/rebrand/names.ts || bad=1
+
 # Every icon the build takes is an output of the brand kit in bd/brand. An upstream merge that
 # brings its own art back, or a hand edit, leaves a file the generator would not write; it names them.
 if ! node bd/brand/generate.mjs --check; then
@@ -269,10 +273,6 @@ excludes=(
   ':!.github/actions/setup-ci-deps/action.yml' ':!.github/SECURITY.md' ':!README.md' ':!AGENTS.md'
   ':!CONTRIBUTING.md' ':!.agents/**' ':!apps/server/scripts/acp-mock-agent.ts'
   ':!apps/server/src/orchestration-v2/testkit/**' ':!apps/web/vercel.ts'
-  # The GNOME extension's D-Bus name and the project-file schema URL are identifiers T3 hosts;
-  # both are reported to the owner rather than renamed.
-  ':!apps/desktop/gnome-extension' ':!apps/server/src/cli/uninstall.ts'
-  ':!packages/contracts/src/t3ProjectFile.ts'
   # Benchmark and scenario scripts name sample repositories and a bench e-mail as data; the ARM64
   # workaround cites the upstream pull request it came from.
   ':!scripts/scenarios/*.e2e.ts' ':!docs/operations/scenarios.md' ':!scripts/server-metrics*.ts'
