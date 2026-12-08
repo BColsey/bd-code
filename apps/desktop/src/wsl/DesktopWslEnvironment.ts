@@ -106,7 +106,7 @@ export class DesktopWslEnvironment extends Context.Service<
     readonly getUserHome: (distro: string | null) => Effect.Effect<Option.Option<string>>;
     // Use the distro IP to avoid unreliable wslhost localhost forwarding.
     readonly getDistroIp: (distro: string | null) => Effect.Effect<Option.Option<string>>;
-    // A null t3Home means the distro's login shell has no absolute BDCODE_HOME or BDCODE_HOME, so ~/.bdcode applies.
+    // A null t3Home means the distro's login shell has no absolute BDCODE_HOME, so ~/.bdcode applies.
     readonly prepareRuntime: (
       distro: string | null,
       archive: WslRuntimeArchive,
@@ -453,7 +453,7 @@ const formatNodePtyProbeFailureReason = (exitCode: number): string | null =>
 // Capture login-shell PATH because the server launches provider CLIs by name.
 const RESOLVED_PATH_LINE = `printf 'resolvedPath:%s\\n' "$PATH"`;
 // wsl.exe --exec skips the profile, so the server only sees a profile-exported BDCODE_HOME if passed on.
-const BD_HOME_LINE = `printf 't3Home:%s\\n' "\${BDCODE_HOME:-\${BDCODE_HOME:-}}"`;
+const BD_HOME_LINE = `printf 't3Home:%s\\n' "\${BDCODE_HOME:-}"`;
 
 const NODE_PTY_PROBE_SCRIPT = (
   linuxServerDir: string,

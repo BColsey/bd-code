@@ -1585,7 +1585,7 @@ export interface LauncherOptions {
 }
 
 export async function main(options: LauncherOptions = {}): Promise<void> {
-  const baseDir = options.baseDir ?? process.env.BDCODE_HOME ?? process.env.BDCODE_HOME;
+  const baseDir = options.baseDir ?? process.env.BDCODE_HOME;
   if (baseDir === undefined || baseDir.trim() === "") {
     throw new Error("BDCODE_HOME is required by the BD Code service launcher.");
   }

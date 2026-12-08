@@ -8,7 +8,7 @@
 #   BDCODE_CHANNEL           release train to follow: stable, nightly, or preview
 #                            (default: stable; preview is a maintainers' test train)
 #   BDCODE_VERSION           exact version to install (overrides BDCODE_CHANNEL)
-#   BDCODE_HOME              BD Code data directory (default: ~/.bdcode); BDCODE_HOME is accepted
+#   BDCODE_HOME              BD Code data directory (default: ~/.bdcode)
 #   BDCODE_INSTALL_BIN_DIR   where the `bdcode` command goes (default: ~/.local/bin)
 #   BDCODE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
@@ -19,7 +19,7 @@ set -eu
 
 repo="BColsey/bd-code"
 base_url="${BDCODE_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
-t3_home="${BDCODE_HOME:-${BDCODE_HOME:-$HOME/.bdcode}}"
+t3_home="${BDCODE_HOME:-$HOME/.bdcode}"
 case "$t3_home" in
   /*) ;;
   *)

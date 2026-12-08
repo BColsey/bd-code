@@ -40,7 +40,7 @@ const hostFlag = Flag.String("host").pipe(
 );
 export const baseDirFlag = Flag.String("base-dir").pipe(
   Flag.withDescription(
-    "Explicit BD Code data directory; runtime state is stored under userdata (equivalent to BDCODE_HOME; BDCODE_HOME is accepted).",
+    "Explicit BD Code data directory; runtime state is stored under userdata (equivalent to BDCODE_HOME).",
   ),
   Flag.optional,
 );
@@ -128,7 +128,6 @@ const EnvServerConfig = Config.all({
   ),
   port: Config.Port("BDCODE_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
   host: Config.String("BDCODE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  bdHome: Config.String("BDCODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
   t3Home: Config.String("BDCODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
   devUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option, Config.map(Option.getOrUndefined)),
   devAllowedOrigins: Config.String("BDCODE_DEV_ALLOWED_ORIGINS").pipe(
@@ -354,7 +353,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     mode === "web" && devUrl !== undefined ? yield* DevAuthTokenConfig : undefined;
   const explicitBaseDir = resolveOptionPrecedence(
     normalizedFlags.baseDir,
-    Option.fromUndefinedOr(env.bdHome),
     Option.fromUndefinedOr(env.t3Home),
   ).pipe(Option.filter((value) => value.trim().length > 0));
   const baseDir = yield* resolveBaseDir(

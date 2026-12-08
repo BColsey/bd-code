@@ -122,14 +122,13 @@ describe("the Apple team", () => {
 });
 
 describe("google-services.json", () => {
-  it("comes from BDCODE_ANDROID_GOOGLE_SERVICES_FILE, not BDCODE_ANDROID_GOOGLE_SERVICES_FILE", async () => {
+  it("comes from BDCODE_ANDROID_GOOGLE_SERVICES_FILE when it is set", async () => {
     vi.stubEnv("BDCODE_ANDROID_GOOGLE_SERVICES_FILE", "/tmp/google-services.json");
     expect((await loadConfig("development")).android?.googleServicesFile).toBe(
       "/tmp/google-services.json",
     );
 
     vi.stubEnv("BDCODE_ANDROID_GOOGLE_SERVICES_FILE", "");
-    vi.stubEnv("BDCODE_ANDROID_GOOGLE_SERVICES_FILE", "/tmp/google-services.json");
     expect((await loadConfig("development")).android?.googleServicesFile).toBeUndefined();
   });
 });

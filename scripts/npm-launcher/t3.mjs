@@ -15,7 +15,7 @@ const SUPPORTED = ["darwin-arm64", "linux-arm64", "linux-x64", "win32-arm64", "w
 const TERMINATE_GRACE_MS = 5_000;
 
 function t3Home() {
-  const raw = (process.env.BDCODE_HOME || process.env.BDCODE_HOME || "").trim();
+  const raw = (process.env.BDCODE_HOME || "").trim();
   if (raw === "") return path.join(os.homedir(), ".bdcode");
   if (raw === "~") return os.homedir();
   if (raw.startsWith("~/") || raw.startsWith("~\\")) return path.join(os.homedir(), raw.slice(2));

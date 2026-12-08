@@ -7,7 +7,7 @@
 #   BDCODE_CHANNEL           release train to follow: stable, nightly, or preview
 #                            (default: stable; preview is a maintainers' test train)
 #   BDCODE_VERSION           exact version to install (overrides BDCODE_CHANNEL)
-#   BDCODE_HOME              BD Code data directory (default: ~\.bdcode); BDCODE_HOME is accepted
+#   BDCODE_HOME              BD Code data directory (default: ~\.bdcode)
 #   BDCODE_INSTALL_BIN_DIR   where the bdcode command goes (default: ~\.local\bin)
 #   BDCODE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
@@ -18,7 +18,7 @@ $ErrorActionPreference = "Stop"
 
 $repo = "BColsey/bd-code"
 $baseUrl = if ($env:BDCODE_RELEASE_BASE_URL) { $env:BDCODE_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
-$t3Home = if ($env:BDCODE_HOME) { $env:BDCODE_HOME } elseif ($env:BDCODE_HOME) { $env:BDCODE_HOME } else { Join-Path $HOME ".bdcode" }
+$t3Home = if ($env:BDCODE_HOME) { $env:BDCODE_HOME } else { Join-Path $HOME ".bdcode" }
 $binDir = if ($env:BDCODE_INSTALL_BIN_DIR) { $env:BDCODE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
 # Absolute, so PATH never gets a folder that changes with the working directory.
 $binDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($binDir)
