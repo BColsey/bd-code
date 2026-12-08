@@ -64,7 +64,7 @@ Two more settings go with it:
 
 Yes on both sides, in code.
 
-- BD Code: every ACP session, registry or local, gets a stdio MCP server named `t3-code` carrying that thread's endpoint and token ([coordinator-policy.md](coordinator-policy.md), "Checks the guide asks for").
+- BD Code: every ACP session, registry or local, gets a stdio MCP server named `bd-code` carrying that thread's endpoint and token ([coordinator-policy.md](coordinator-policy.md), "Checks the guide asks for").
 - Hermes: `acp_adapter/server.py::_register_session_mcp_servers` registers the `mcpServers` sent with `session/new` and adds them to the agent's toolsets whatever `platform_toolsets.acp` says. Docs: acp.md, "MCP servers that the editor sends with `session/new` are separate. The client asks for them per session, and they are always added."
 
 **Not tried.** This is the first thing the acceptance run shows.
@@ -180,7 +180,7 @@ Costs are model calls: each Hermes turn is one call plus one per tool round, and
 4. `~/.bdcode/userdata/settings.json`: `"coordinator": { "hermesProfilePath": "/home/ben/.hermes/profiles/bdcode" }`. BD Code watches the file.
 5. Start a thread on the new provider in **Supervised** mode and send: "Call orchestrator_capabilities and list the provider instances you can name."
    - _Should show:_ the tool call in the conversation with the instance list in its result, and the thread header with no skill warning (the skill is "same").
-   - _If the tool is missing:_ BD Code's `t3-code` bridge is not reaching Hermes; that is the first code task (9.5 step 5). Stop here.
+   - _If the tool is missing:_ BD Code's `bd-code` bridge is not reaching Hermes; that is the first code task (9.5 step 5). Stop here.
 6. Send: "What tools do you have? Name them." _Should show:_ BD Code's tools, `memory`, the three skill tools and nothing named `terminal`, `write_file`, `patch`, `execute_code`, `web_search` or `browser_exec`. If a plugin tool appears, add its toolset to `agent.disabled_toolsets` and restart the thread.
 7. Before the run, note the installed skill's mtime (`stat -c %Y ~/.hermes/profiles/bdcode/skills/bd-coordinator/SKILL.md`) and `git -C <the project> status --porcelain` for the checkout the coordinator thread runs in. After the whole run both must be unchanged, and the thread header must still show no warning.
 8. One real task, from this guide: "Run guide section 4.4 step 2: the `bdcode trace` command. Plan it, hand the pieces to workers on two different providers, each in its own worktree, and report." Then watch:

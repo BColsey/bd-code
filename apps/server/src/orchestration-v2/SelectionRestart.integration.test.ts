@@ -499,7 +499,7 @@ it.live.each(["pooled", "exclusive"] as const)(
                             ordinal: 1,
                             status: "running",
                             title: "bd_worktree_handoff",
-                            toolName: "t3-code.bd_worktree_handoff",
+                            toolName: "bd-code.bd_worktree_handoff",
                             input: {},
                             output: null,
                             startedAt: now,

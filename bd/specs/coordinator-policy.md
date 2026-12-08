@@ -139,7 +139,7 @@ The queue is opt-in and only affects `delegate_task` from a thread. It queues a 
   - Linked-environment starts record `linkOrigin` (the session and its label).
   - A thread caller of `bd_thread_launch` was recorded only as the first message's `senderThreadId`.
   - An outside sign-in was not recorded at all. `startedBy` fills both gaps.
-- **Whether a local ACP command receives the orchestrator tools (9.5 step 5).** Yes, in code. The ACP adapter gives every session a stdio MCP server named `t3-code` (`acp-mcp-bridge`), with that thread's endpoint and token (`packages/provider-acp/src/server/adapter.ts`, `acpMcpContext`). This applies to registry and local commands alike, and calls arrive as that thread. Not yet tried with Hermes itself.
+- **Whether a local ACP command receives the orchestrator tools (9.5 step 5).** Yes, in code. The ACP adapter gives every session a stdio MCP server named `bd-code` (`acp-mcp-bridge`), with that thread's endpoint and token (`packages/provider-acp/src/server/adapter.ts`, `acpMcpContext`). This applies to registry and local commands alike, and calls arrive as that thread. Not yet tried with Hermes itself.
 - **Whether Hermes's OAuth sign-in works with BD Code (9.6 Connect 3).** Compared in code, not tried: [hermes-coordinator.md](hermes-coordinator.md) has the pair's OAuth, events and webhook facts and the owner's acceptance run.
 - **Whether both products' MCP Events agree (9.6 wake 1).** Hermes implements the sketch's webhook delivery only; the comparison and what it needs are in [hermes-coordinator.md](hermes-coordinator.md).
 

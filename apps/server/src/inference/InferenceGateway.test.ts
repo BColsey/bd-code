@@ -81,7 +81,7 @@ const CHAT_STREAM = sse([
 const flatCall = {
   type: "function_call",
   call_id: "c1",
-  name: "mcp__t3_code__echo_x",
+  name: "mcp__bd_code__echo_x",
   arguments: "{}",
 };
 const RESPONSES_STREAM = sse([
@@ -379,11 +379,11 @@ it.live("sends namespace tools as flat functions and restores the namespace on c
       post("thread-token", {
         model: "GLM-5.3-Flash",
         stream: true,
-        tools: [{ type: "namespace", name: "mcp__t3_code", tools: [echo] }],
+        tools: [{ type: "namespace", name: "mcp__bd_code", tools: [echo] }],
         input: [],
       }),
     );
-    const restored = { ...flatCall, namespace: "mcp__t3_code", name: "echo_x" };
+    const restored = { ...flatCall, namespace: "mcp__bd_code", name: "echo_x" };
     expect(yield* Effect.promise(() => response.text())).toBe(
       sse([
         { type: "response.output_item.added", item: restored },
@@ -398,7 +398,7 @@ it.live("sends namespace tools as flat functions and restores the namespace on c
       ]),
     );
     expect((yield* Queue.take(seen)).body).toMatchObject({
-      tools: [{ ...echo, name: "mcp__t3_code__echo_x" }],
+      tools: [{ ...echo, name: "mcp__bd_code__echo_x" }],
     });
     expect(yield* Queue.take(records)).toMatchObject({
       status: "completed",

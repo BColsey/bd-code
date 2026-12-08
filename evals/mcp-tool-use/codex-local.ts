@@ -14,8 +14,8 @@ const isRecord = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Codex's namespaces for T3's two MCP registrations (CodexAdapterV2). */
-export const CODEX_T3_NAMESPACE = "mcp__t3_code";
-export const CODEX_T3_DIRECT_NAMESPACE = "mcp__t3_code_direct";
+export const CODEX_T3_NAMESPACE = "mcp__bd_code";
+export const CODEX_T3_DIRECT_NAMESPACE = "mcp__bd_code_direct";
 /** The tool T3 registers only on its direct server. */
 const DIRECT_ONLY = new Set(["bd_thread_wait"]);
 /** How the runner names a T3 call made through either namespace. */

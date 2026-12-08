@@ -11,12 +11,12 @@ const echo = {
 };
 const t3Tools = {
   type: "namespace",
-  name: "mcp__t3_code",
-  description: "Tools in the mcp__t3_code namespace.",
+  name: "mcp__bd_code",
+  description: "Tools in the mcp__bd_code namespace.",
   tools: [echo],
 };
 const exec = { type: "function", name: "exec_command", parameters: {} };
-const names = new Map([["mcp__t3_code__echo_x", { namespace: "mcp__t3_code", name: "echo_x" }]]);
+const names = new Map([["mcp__bd_code__echo_x", { namespace: "mcp__bd_code", name: "echo_x" }]]);
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
@@ -35,7 +35,7 @@ describe("flattenNamespaceTools", () => {
         { type: "message", role: "user", content: "hi" },
         {
           type: "function_call",
-          namespace: "mcp__t3_code",
+          namespace: "mcp__bd_code",
           name: "echo_x",
           call_id: "c1",
           arguments: "{}",
@@ -46,10 +46,10 @@ describe("flattenNamespaceTools", () => {
     const flat = flattenNamespaceTools(body);
     expect(flat?.body).toEqual({
       model: "m",
-      tools: [exec, { ...echo, name: "mcp__t3_code__echo_x" }],
+      tools: [exec, { ...echo, name: "mcp__bd_code__echo_x" }],
       input: [
         body.input[0],
-        { type: "function_call", name: "mcp__t3_code__echo_x", call_id: "c1", arguments: "{}" },
+        { type: "function_call", name: "mcp__bd_code__echo_x", call_id: "c1", arguments: "{}" },
         body.input[2],
       ],
     });
@@ -66,7 +66,7 @@ describe("flattenNamespaceTools", () => {
     expect(first?.length).toBe(64);
     expect([...(flattenNamespaceTools(body)?.names.keys() ?? [])]).toEqual([first]);
     expect(flattenNamespaceTools(body)?.names.get(first ?? "")).toEqual({
-      namespace: "mcp__t3_code",
+      namespace: "mcp__bd_code",
       name: long.name,
     });
   });
@@ -74,13 +74,13 @@ describe("flattenNamespaceTools", () => {
   it("leaves requests without namespaces or with a colliding flat name untouched", () => {
     expect(flattenNamespaceTools({ tools: [exec], input: [] })).toBeUndefined();
     expect(
-      flattenNamespaceTools({ tools: [{ ...exec, name: "mcp__t3_code__echo_x" }, t3Tools] }),
+      flattenNamespaceTools({ tools: [{ ...exec, name: "mcp__bd_code__echo_x" }, t3Tools] }),
     ).toBeUndefined();
     expect(
       flattenNamespaceTools({
         tools: [
           t3Tools,
-          { type: "namespace", name: "mcp", tools: [{ ...echo, name: "t3_code__echo_x" }] },
+          { type: "namespace", name: "mcp", tools: [{ ...echo, name: "bd_code__echo_x" }] },
         ],
       }),
     ).toBeUndefined();
@@ -92,10 +92,10 @@ describe("makeResponseRestorer", () => {
     type: "function_call",
     id: "fc_1",
     call_id: "c1",
-    name: "mcp__t3_code__echo_x",
+    name: "mcp__bd_code__echo_x",
     arguments: '{"x":"hi"}',
   };
-  const restoredCall = { ...flatCall, namespace: "mcp__t3_code", name: "echo_x" };
+  const restoredCall = { ...flatCall, namespace: "mcp__bd_code", name: "echo_x" };
 
   it("restores the namespace on a non-streaming response's output", () => {
     const body = JSON.stringify({ id: "resp_1", output: [flatCall], usage: { input_tokens: 3 } });

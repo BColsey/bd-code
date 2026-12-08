@@ -35,6 +35,27 @@ describe("renameUpstreamNames", () => {
       String.raw`env="a\nBDCODE_LAN=1";nota3-thread`,
     );
   });
+
+  it("renames the MCP server in every form an agent sees, and leaves the theme and icon id", () => {
+    const server = [
+      `"mcp__t3-code__bd_thread_read" "mcp__t3_code" mcp_t3-code_x mcp__editor_t3_code_f6129534__x`,
+      String.raw`"Bash\nmcp__t3-code__bd_thread_read"`,
+      `"mcp_servers.t3-code-direct" "t3-code-direct" name: "t3-code", serverId !== "t3-code"`,
+      `mcpServers: { "t3-code": { url } } servers: { "t3-code": server } added: ["t3-code"]`,
+      `clientInfo: { name: "t3-code-provider-probe" } name: "t3_code" t3-code.delegate_task`,
+      `\`t3-code-\${id}\` "t3-code-*" t3-code__x "@t3-code/x" \`t3-code/\${v}\` t3-code MCP`,
+    ].join("\n");
+    expect(renameUpstreamNames(server).text).not.toMatch(/t3[-_]code/);
+    const kept = [
+      `themeId: "t3-code" themeId === "t3-code" { light: "t3-code", dark: "t3-code" }`,
+      `"t3-code": msg("Old News") getMobileThemeVariables("t3-code", "light")`,
+      `MOBILE_DEFAULT_THEME_ID = "t3-code" ? "t3-code" : themeId`,
+      "set `t3-code`, the stock theme. dark/t3-code/ next to `t3-code/`",
+      `icon: "t3-code" | "t3-code" case "t3-code": return "t3-code"; logo: "t3-code"`,
+      `key: "t3-code" t3-code-relay t3-code-for-github 04_cutover-from-t3-code.md t3-codex`,
+    ].join("\n");
+    expect(renameUpstreamNames(kept)).toEqual({ text: kept, count: 0 });
+  });
 });
 
 describe("findUpstreamNames", () => {
