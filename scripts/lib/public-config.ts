@@ -53,7 +53,7 @@ export function loadRepoEnv({
     ...(config.relayUrl
       ? {
           BDCODE_RELAY_URL: config.relayUrl,
-          VITE_T3CODE_RELAY_URL: config.relayUrl,
+          VITE_BDCODE_RELAY_URL: config.relayUrl,
         }
       : {}),
   };
@@ -78,7 +78,7 @@ function resolvePublicConfig(...sources: readonly Environment[]): T3CodePublicCo
       "BDCODE_CLERK_CLI_OAUTH_CLIENT_ID",
       "VITE_CLERK_CLI_OAUTH_CLIENT_ID",
     ),
-    relayUrl: firstNonEmpty(sources, "BDCODE_RELAY_URL", "VITE_T3CODE_RELAY_URL"),
+    relayUrl: firstNonEmpty(sources, "BDCODE_RELAY_URL", "VITE_BDCODE_RELAY_URL"),
   };
 }
 

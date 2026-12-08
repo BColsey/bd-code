@@ -31,7 +31,7 @@ export const threadAuthor = Effect.fn("board.threadAuthor")(function* (
   } satisfies Board.BoardAuthor;
 });
 
-// The token or sign-in decides who posts; a linked environment's T3-Sender-Thread is its own claim.
+// The token or sign-in decides who posts; a linked environment's BD-Sender-Thread is its own claim.
 const author = Effect.fn("board.author")(function* () {
   const scope = yield* McpInvocationContext.McpInvocationContext;
   if (scope.thread !== undefined) {

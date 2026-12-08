@@ -7,7 +7,7 @@ bad=0
 
 # Fork-only paths that must keep existing.
 required=(
-  MIA_CHANGELOG.md
+  bd/origin/M3-CODE-CHANGELOG.md
   bd/package.json
   bd/rebrand/identity.ts
   bd/rebrand/rebrand.ts
@@ -401,7 +401,7 @@ fi
 
 # No address is baked in: the relay and hosted app are configured at run time or build time, never
 # by a file the repository carries.
-baked=$(git grep -nE '^(BDCODE_RELAY_URL|BDCODE_HOSTED_APP_URL|VITE_HOSTED_APP_URL|VITE_T3CODE_RELAY_URL)=.+' \
+baked=$(git grep -nE '^(BDCODE_RELAY_URL|BDCODE_HOSTED_APP_URL|VITE_HOSTED_APP_URL|VITE_BDCODE_RELAY_URL)=.+' \
   -- '.env*' '**/.env*' ':!.repos' 2>/dev/null)
 if [ -n "$baked" ]; then
   echo "A tracked env file bakes in a relay or hosted app address:"; echo "$baked"; bad=1

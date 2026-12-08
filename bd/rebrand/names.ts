@@ -97,6 +97,37 @@ export const NAME_RULES: readonly NameRule[] = [
     to: "bd-workflows",
   },
   { name: "icon asset", pattern: namePattern(String.raw`[\w-]`, "t3-black-"), to: "black-" },
+  {
+    name: "request header",
+    pattern: namePattern(String.raw`[\w-]`, String.raw`T3-(?=Mode-Limit\b|Sender-Thread\b)`),
+    to: "BD-",
+  },
+  {
+    name: "request header",
+    pattern: namePattern(String.raw`[\w-]`, String.raw`t3-(?=mode-limit\b|sender-thread\b)`),
+    to: "bd-",
+  },
+  { name: "build variable", pattern: /(?<=VITE_)T3CODE_(?=[A-Z0-9])/g, to: "BDCODE_" },
+  { name: "build variable", pattern: /(?<=EXPO_PUBLIC_)T3_(?=[A-Z0-9])/g, to: "BD_" },
+  {
+    name: "capture helper",
+    pattern: namePattern(
+      String.raw`[\w-]`,
+      String.raw`t3-(?=hyprland-snap-shot\b|kde-snap-shot\b)`,
+    ),
+    to: "bd-",
+  },
+  { name: "cache folder", pattern: /(?<=\.cache\/)t3code(?=\/)/g, to: id.cliBinary },
+  { name: "policy file", pattern: /(?<=Application Support\/)T3Code(?=\/policy)/g, to: "BDCode" },
+  {
+    name: "policy file",
+    pattern: /(?<=Program Files(?:\\\\|\\))T3Code(?=\\policy)/g,
+    to: "BDCode",
+  },
+  { name: "policy file", pattern: /(?<=\/etc\/)t3code(?=\/policy\.json)/g, to: id.cliBinary },
+  { name: "D-Bus name", pattern: /com\.t3tools\.SnapShot/g, to: `${id.appId}.SnapShot` },
+  { name: "workflow global", pattern: /(?<![\w.])T3(?=\.workflow\b)/g, to: "BD" },
+  { name: "runtime", pattern: /(?<![\w-])t3-runtime(?=["'.])/g, to: `${id.cliBinary}-runtime` },
 ];
 
 /** Where the upstream names stay: section 4 of the spec. A trailing `/` or `*` is a prefix. */
@@ -105,7 +136,6 @@ export const NAMES_KEPT: readonly string[] = [
   "LICENSE",
   "TRADEMARK.md",
   "README.md",
-  "MIA_CHANGELOG.md",
   "bd/origin/",
   "bd/adr/",
   "bd/specs/implementation-guide.md",

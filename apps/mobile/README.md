@@ -34,7 +34,7 @@ vp run dev:client
 The device argument can be omitted when exactly one device is booted or connected. The helper
 compares this checkout's Expo fingerprint and the installed binary with its last install record,
 and reuses a matching client. Otherwise it installs the build for that fingerprint from
-`~/.cache/t3code/native-clients/artifacts`, then any configured shared task cache, and builds
+`~/.cache/bdcode/native-clients/artifacts`, then any configured shared task cache, and builds
 locally on this machine when neither has it (or when `BD_NATIVE_CLIENT_BUILD=local` is set). One iOS simulator build serves every iPhone and iPad simulator, and one APK per
 ABI (x86_64 or arm64-v8a) serves every emulator and phone of that ABI. Build output goes to the
 log file it prints (`BD_NATIVE_CLIENT_VERBOSE=1` streams it instead). Builds are shared back when

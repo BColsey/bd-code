@@ -370,7 +370,7 @@ describe("ssh tunnel scripts", () => {
       host: "Darwin x86_64",
       system: "Darwin",
       machine: "x86_64",
-      reason: "has no t3 release archive.",
+      reason: "has no BD Code release archive.",
     },
     {
       host: "Darwin arm64",
@@ -458,7 +458,7 @@ describe("ssh tunnel scripts", () => {
           assert.equal(result.stdout, "host bdcode serve\n");
         } else {
           assert.notEqual(result.status, 0);
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, "has no BD Code release archive.");
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });

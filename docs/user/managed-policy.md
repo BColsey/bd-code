@@ -45,11 +45,11 @@ Every user on the machine can read the policy, so do not put credentials in it.
 
 Use one of these per machine:
 
-| OS      | Native policy                                                                                        | Policy file                                       |
-| ------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| macOS   | Configuration profile for `io.github.bcolsey.bdcode`                                                 | `/Library/Application Support/T3Code/policy.json` |
-| Windows | Group Policy template, or a `Policy` JSON value (both under `HKLM\SOFTWARE\Policies\T3Tools\T3Code`) | `C:\Program Files\T3Code\policy.json`             |
-| Linux   |                                                                                                      | `/etc/t3code/policy.json`                         |
+| OS      | Native policy                                                                                | Policy file                                       |
+| ------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| macOS   | Configuration profile for `io.github.bcolsey.bdcode`                                         | `/Library/Application Support/BDCode/policy.json` |
+| Windows | Group Policy template, or a `Policy` JSON value (both under `HKLM\SOFTWARE\Policies\BDCode`) | `C:\Program Files\BDCode\policy.json`             |
+| Linux   |                                                                                              | `/etc/bdcode/policy.json`                         |
 
 BD Code does not merge sources. If a machine has both a native policy and a policy file, BD Code
 refuses to start until you remove one.
@@ -86,8 +86,8 @@ PowerShell, as an administrator:
 
 ```powershell
 $json = (Get-Content -Raw -Encoding UTF8 policy.json) -replace '\r?\n\s*', ''
-New-Item -Path HKLM:\SOFTWARE\Policies\T3Tools\T3Code -Force | Out-Null
-Set-ItemProperty -Path HKLM:\SOFTWARE\Policies\T3Tools\T3Code -Name Policy -Value $json -Type String
+New-Item -Path HKLM:\SOFTWARE\Policies\BDCode -Force | Out-Null
+Set-ItemProperty -Path HKLM:\SOFTWARE\Policies\BDCode -Name Policy -Value $json -Type String
 ```
 
 ## Check what the server loaded
@@ -290,7 +290,7 @@ own configuration, such as `~/.claude`, and which a user can also run outside BD
 those CLIs, use their own managed configuration, such as Claude Code's managed settings.
 
 On a managed Windows machine, the desktop app does not run a WSL environment. A BD Code server a
-user starts inside WSL reads `/etc/t3code/policy.json` in that distro, not the Windows policy.
+user starts inside WSL reads `/etc/bdcode/policy.json` in that distro, not the Windows policy.
 Deploy the policy file there too if your users run BD Code in WSL.
 
 Without `remote`, BD Code does not expose the server, but a user can still forward its local port

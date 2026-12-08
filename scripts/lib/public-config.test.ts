@@ -48,7 +48,7 @@ describe("loadRepoEnv", () => {
       VITE_CLERK_JWT_TEMPLATE: "template_ci",
       EXPO_PUBLIC_CLERK_JWT_TEMPLATE: "template_ci",
       BDCODE_RELAY_URL: "https://ci.example.test",
-      VITE_T3CODE_RELAY_URL: "https://ci.example.test",
+      VITE_BDCODE_RELAY_URL: "https://ci.example.test",
     });
   });
 });

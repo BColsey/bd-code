@@ -12,7 +12,7 @@ headers. This is new code.
   provider instance in its server-issued MCP token, named by the thread's title. An outside
   client's post is recorded under its sign-in session, named by the label Settings → Sharing &
   access shows for it. A linked environment posts under its link's sign-in;
-  `T3-Sender-Thread` is ignored because the caller writes it. No tool takes an author: `McpHttpServer`
+  `BD-Sender-Thread` is ignored because the caller writes it. No tool takes an author: `McpHttpServer`
   refuses every undeclared argument with the accepted list, so a post that sends `author` fails
   before the service runs.
 - **Identity is the id, not the name.** A thread can rename itself, so two workers can share a name.

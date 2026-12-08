@@ -23,7 +23,7 @@ import { keepsNames, renameUpstreamNames } from "./names.ts";
 const KEEP_UPSTREAM_NAMES = [
   "LICENSE",
   "TRADEMARK.md",
-  "MIA_CHANGELOG.md",
+  "bd/origin/",
   "README.md",
   "AGENTS.md",
   "third-party-licenses.config.json",
@@ -1947,7 +1947,7 @@ const ANCHORS: Anchor[] = [
   ...inFiles(
     ["docs/user/workflows.md"],
     "https://github.com/pingdotgg/t3code/blob/main/skills/t3-workflows/SKILL.md",
-    `https://github.com/${id.repository}/blob/main/skills/t3-workflows/SKILL.md`,
+    `https://github.com/${id.repository}/blob/main/skills/bd-workflows/SKILL.md`,
   ),
   ...inFiles(
     ["scripts/install.sh"],
@@ -2102,11 +2102,6 @@ const ANCHORS: Anchor[] = [
     id.repository,
   ),
   ...inFiles(["apps/web/src/lib/bootError.test.ts"], '"npx t3 triage"', `"${id.cliBinary} triage"`),
-  ...inFiles(
-    ["apps/mobile/README.md"],
-    "`pingdotgg/t3code` and HEAD is pushed",
-    `\`${id.repository}\` and HEAD is pushed`,
-  ),
   ...inFiles(
     ["docs/user/faq.md"],
     " [Tracking issue](https://github.com/pingdotgg/t3code/issues/24649)",
@@ -2672,7 +2667,7 @@ const SWEEPS: Sweep[] = [
       "apps/mobile/app.config.test.ts",
       "apps/mobile/plugins/",
       "scripts/",
-      ".agents/skills/test-t3-mobile/",
+      ".agents/skills/test-bd-mobile/",
     ],
     from: "com.m3tools.m3code",
     to: id.appId,

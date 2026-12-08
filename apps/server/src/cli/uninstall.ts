@@ -458,7 +458,7 @@ const runUninstall = Effect.fn("cli.uninstall.run")(function* (input: {
     yield* Console.log(`Nothing to remove: BD Code is not installed for ${input.baseDir}.`);
     if (!(yield* HostProcess.IsExecutable)) {
       yield* Console.log(
-        "  This CLI runs from a Node script, so it was installed by npm or built from source. Remove it the same way (`npm uninstall -g t3`, or delete the checkout).",
+        "  This CLI runs from a Node script, so it was installed by npm or built from source. Remove it the same way (delete the checkout).",
       );
     }
     yield* logOtherHomeService(plan);

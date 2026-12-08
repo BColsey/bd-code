@@ -30,7 +30,7 @@ Call `orchestrator_capabilities` first in every session. It lists the provider i
 - `board_post`, `board_read`, `board_channels` are the message board workers read.
 - `pull_request_list`, `pull_request_read`, `ci_logs` read pull requests and their checks. `pull_request_merge` is held for a person (below).
 
-**Outside BD Code** (signed in over MCP, running all the time): the same `t3_thread_*`, `board_*`, `bd_project_list`, `orchestrator_capabilities` and pull request read tools. There is no `delegate_task` or `create_threads` here: start threads with `bd_thread_launch` and pass `projectId`. Follow each with `bd_thread_wait` or `bd_thread_read`.
+**Outside BD Code** (signed in over MCP, running all the time): the same `bd_thread_*`, `board_*`, `bd_project_list`, `orchestrator_capabilities` and pull request read tools. There is no `delegate_task` or `create_threads` here: start threads with `bd_thread_launch` and pass `projectId`. Follow each with `bd_thread_wait` or `bd_thread_read`.
 
 Tools that run work later (`schedule_task`, `bd_workflow`, `bd_thread_transfer`) are refused from a coordinator. Do not reach for them.
 

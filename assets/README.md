@@ -18,7 +18,7 @@ recolour. `bd/brand/generate.mjs` writes, from it:
 
 - For each channel in `assets/`: the web favicon set, the iOS and Linux 1024 PNGs, the Windows
   `.ico` and the macOS PNG. The kit has no channel variants and forbids recolouring, so all three
-  channels carry the same art under upstream's internal file names (`t3-black-*`, `blueprint-*`,
+  channels carry the same art under upstream's internal file names (`black-*`, `blueprint-*`,
   `nightly-*`), which an upstream merge expects.
 - `assets/prod/logo.svg`: the kit's dark lockup. Nothing in the app reads it.
 - The browser icons in `apps/web/public`: the same bytes `scripts/apply-web-brand-assets.ts`
