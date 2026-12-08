@@ -109,7 +109,7 @@ function tool(
   return { displayName, labels, icon, summaryAction };
 }
 
-// Codex registers "t3-code-direct" for T3 tools kept out of Code Mode.
+// Codex registers "t3-code-direct" for the tools kept out of Code Mode.
 const BD_MCP_SERVER_ALIASES = new Set([
   "t3-code",
   "t3_code",
@@ -232,12 +232,12 @@ const BD_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "schedule-delete",
   ),
   request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
-  create_threads: tool(["Create", "Creating", "Created", "M3 threads"], "thread-create"),
-  t3_thread_start: tool(["Start", "Starting", "Started", "an M3 thread"], "thread-create"),
-  bd_thread_list: tool(["List", "Listing", "Listed", "M3 threads"], "thread-list"),
-  bd_thread_read: tool(["Read", "Reading", "Read", "an M3 thread"], "thread-read"),
-  bd_thread_send: tool(["Send", "Sending", "Sent", "to an M3 thread"], "thread-send"),
-  bd_thread_wait: tool(["Wait", "Waiting", "Waited", "for an M3 thread"], "thread-wait"),
+  create_threads: tool(["Create", "Creating", "Created", "threads"], "thread-create"),
+  bd_thread_start: tool(["Start", "Starting", "Started", "a thread"], "thread-create"),
+  bd_thread_list: tool(["List", "Listing", "Listed", "threads"], "thread-list"),
+  bd_thread_read: tool(["Read", "Reading", "Read", "a thread"], "thread-read"),
+  bd_thread_send: tool(["Send", "Sending", "Sent", "to a thread"], "thread-send"),
+  bd_thread_wait: tool(["Wait", "Waiting", "Waited", "for a thread"], "thread-wait"),
   bd_workflow_stop: tool(
     ["Stop", "Stopping", "Requested a stop for", "a workflow"],
     "workflow-stop",
@@ -247,7 +247,7 @@ const BD_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "background-wait",
   ),
   bd_thread_interrupt: tool(
-    ["Interrupt", "Interrupting", "Requested an interrupt of", "an M3 thread"],
+    ["Interrupt", "Interrupting", "Requested an interrupt of", "a thread"],
     "thread-interrupt",
   ),
   bd_worktree_handoff: tool(
@@ -367,42 +367,42 @@ const BD_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   ),
   bd_workflow: tool(["Use", "Using", "Used", "workflow runs"], "thread-send"),
   bd_submit_output: tool(["Submit", "Submitting", "Submitted", "the result"], "thread-send"),
-  t3_queue_list: tool(["List", "Listing", "Listed", "queued messages"], "queue-list"),
-  t3_queue_read: tool(["Read", "Reading", "Read", "a queued message"], "queue-read"),
-  t3_queue_edit: tool(["Edit", "Editing", "Edited", "a queued message"], "queue-edit"),
-  t3_queue_cancel: tool(
+  bd_queue_list: tool(["List", "Listing", "Listed", "queued messages"], "queue-list"),
+  bd_queue_read: tool(["Read", "Reading", "Read", "a queued message"], "queue-read"),
+  bd_queue_edit: tool(["Edit", "Editing", "Edited", "a queued message"], "queue-edit"),
+  bd_queue_cancel: tool(
     ["Cancel", "Canceling", "Requested cancellation of", "a queued run"],
     "queue-cancel",
   ),
-  t3_queue_reorder: tool(["Reorder", "Reordering", "Reordered", "a queued run"], "queue-reorder"),
-  t3_queue_promote_to_steer: tool(
+  bd_queue_reorder: tool(["Reorder", "Reordering", "Reordered", "a queued run"], "queue-reorder"),
+  bd_queue_promote_to_steer: tool(
     ["Steer with", "Steering with", "Requested steering with", "a queued message"],
     "queue-steer",
   ),
-  t3_pending_request_list: tool(
+  bd_pending_request_list: tool(
     ["List", "Listing", "Listed", "pending questions"],
     "question-list",
   ),
-  t3_pending_request_read: tool(["Read", "Reading", "Read", "pending questions"], "question-read"),
-  t3_pending_request_respond: tool(
+  bd_pending_request_read: tool(["Read", "Reading", "Read", "pending questions"], "question-read"),
+  bd_pending_request_respond: tool(
     ["Answer", "Answering", "Answered", "pending questions"],
     "question-respond",
   ),
-  t3_thread_configuration: tool(
+  bd_thread_configuration: tool(
     ["Read", "Reading", "Read", "thread configuration"],
     "thread-configuration",
   ),
   bd_thread_configure: tool(["Use", "Using", "Used", "thread model settings"], "thread-configure"),
   bd_thread_transfer: tool(["Use", "Using", "Used", "thread transfers"], "thread-fork"),
-  t3_thread_fork: tool(["Fork", "Forking", "Requested a fork of", "this thread"], "thread-fork"),
-  t3_thread_merge_back: tool(
+  bd_thread_fork: tool(["Fork", "Forking", "Requested a fork of", "this thread"], "thread-fork"),
+  bd_thread_merge_back: tool(
     ["Merge", "Merging", "Requested a merge of", "thread context"],
     "thread-merge",
   ),
   bd_thread_search: tool(["Search", "Searching", "Searched", "thread content"], "thread-search"),
-  t3_thread_transfers: tool(["Read", "Reading", "Read", "thread transfers"], "thread-transfers"),
+  bd_thread_transfers: tool(["Read", "Reading", "Read", "thread transfers"], "thread-transfers"),
   bd_thread_organize: tool(["Organize", "Organizing", "Organized", "a thread"], "thread-organize"),
-  bd_thread_update: tool(["Update", "Updating", "Updated", "M3 thread metadata"], "thread-update"),
+  bd_thread_update: tool(["Update", "Updating", "Updated", "thread metadata"], "thread-update"),
   bd_worktree_list: tool(["List", "Listing", "Listed", "workspace branches"], "worktree-list"),
   bd_preview_list: tool(["List", "Listing", "Listed", "preview tabs"], "browser", "browser"),
   bd_preview_close: tool(["Close", "Closing", "Closed", "a preview tab"], "browser", "browser"),
@@ -471,6 +471,9 @@ function resolveT3McpToolName(value: string): string | null {
   return name;
 }
 
+// Transcripts stored before the rename call the tools by their old `t3_` names.
+const currentToolName = (tool: string) => (tool.startsWith("t3_") ? `bd_${tool.slice(3)}` : tool);
+
 // ACP tool prefixes vary; match loosely but require a known display-name entry.
 function parseT3McpToolName(value: string): string | null {
   const label = normalizeT3McpToolLabel(value);
@@ -480,7 +483,7 @@ function parseT3McpToolName(value: string): string | null {
     return server !== undefined &&
       tool !== undefined &&
       BD_MCP_SERVER_ALIASES.has(server.toLowerCase())
-      ? tool
+      ? currentToolName(tool)
       : null;
   }
 
@@ -489,13 +492,14 @@ function parseT3McpToolName(value: string): string | null {
       label,
     );
   if (namespaceMatch?.groups) {
-    return namespaceMatch.groups.tool ?? null;
+    const tool = namespaceMatch.groups.tool;
+    return tool === undefined ? null : currentToolName(tool);
   }
 
   const prefixed = /^(?:mcp[-_]{1,2})?(?:t3|m3|bd)[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(
     label,
   );
-  const candidate = prefixed?.groups?.tool ?? label;
+  const candidate = currentToolName(prefixed?.groups?.tool ?? label);
   if (Object.hasOwn(BD_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
   if (!/^t3-code-/i.test(label)) return null;
@@ -519,10 +523,10 @@ const asSummaryInput = (input: unknown): SummaryInput | undefined =>
 /** Action tools present each call as the single-purpose tool its action replaced. */
 const ACTION_TOOLS: Readonly<Record<string, (action: string) => string | undefined>> = {
   preview_act: (action) => `preview_${action}`,
-  bd_queue: (action) => `t3_queue_${action}`,
-  bd_pending_request: (action) => `t3_pending_request_${action}`,
+  bd_queue: (action) => `bd_queue_${action}`,
+  bd_pending_request: (action) => `bd_pending_request_${action}`,
   bd_thread_transfer: (action) =>
-    ({ fork: "t3_thread_fork", merge_back: "t3_thread_merge_back", status: "t3_thread_transfers" })[
+    ({ fork: "bd_thread_fork", merge_back: "bd_thread_merge_back", status: "bd_thread_transfers" })[
       action
     ],
 };

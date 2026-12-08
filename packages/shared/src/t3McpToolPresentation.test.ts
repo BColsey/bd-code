@@ -33,6 +33,22 @@ describe("resolveT3McpToolPresentation", () => {
     }
   });
 
+  it("labels a call stored under a tool's old t3_ name as the tool it became", () => {
+    for (const tool of ["bd_thread_read", "bd_queue", "bd_worktree_handoff"]) {
+      const old = `t3_${tool.slice(3)}`;
+      expect(resolveT3McpToolPresentation(`mcp__t3-code__${old}`), old).toEqual(
+        resolveT3McpToolPresentation(tool),
+      );
+      expect(resolveT3McpToolPresentation(old), old).not.toBeNull();
+    }
+  });
+
+  it("names no upstream product in a label", () => {
+    for (const tool of BD_MCP_TOOL_NAMES) {
+      expect(resolveT3McpToolDefinition(tool)?.labels.join(" "), tool).not.toMatch(/\b[TM]3\b/);
+    }
+  });
+
   it("matches OpenCode 2's per-thread server names, whose thread ids hold underscores", () => {
     expect(
       resolveT3McpToolPresentation("t3-code-thread_opencode2-adapter_delegate_task")?.displayName,
@@ -47,7 +63,7 @@ describe("resolveT3McpToolDefinition", () => {
       resolveT3McpToolDefinition("mcp__t3-code__preview_act", { action: "type" })?.labels,
     ).toEqual(resolveT3McpToolDefinition("preview_type")?.labels);
     expect(resolveT3McpToolDefinition("bd_thread_transfer", { action: "fork" })?.displayName).toBe(
-      resolveT3McpToolDefinition("t3_thread_fork")?.displayName,
+      resolveT3McpToolDefinition("bd_thread_fork")?.displayName,
     );
     expect(resolveT3McpToolDefinition("preview_act", { action: "unknown" })?.labels[2]).toBe(
       "Used",
@@ -57,7 +73,7 @@ describe("resolveT3McpToolDefinition", () => {
 
 describe("resolveT3McpSummaryAction", () => {
   it("summarizes an action tool by the action each call ran", () => {
-    expect(resolveT3McpSummaryAction("mcp__t3-code__t3_queue", { action: "list" })).toBe(
+    expect(resolveT3McpSummaryAction("mcp__t3-code__bd_queue", { action: "list" })).toBe(
       "queue-list",
     );
     expect(resolveT3McpSummaryAction("bd_queue", { action: "edit" })).toBe("queue-edit");
