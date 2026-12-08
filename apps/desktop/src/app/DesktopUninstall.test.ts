@@ -170,7 +170,7 @@ it.layer(NodeServices.layer)("DesktopUninstall path resolution", (it) => {
         );
         assert.include(
           result.paths,
-          `${home}/.local/share/gnome-shell/extensions/snap-shot@t3.codes`,
+          `${home}/.local/share/gnome-shell/extensions/snap-shot@bdcode.bcolsey.github.io`,
         );
       }),
   );

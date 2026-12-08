@@ -52,7 +52,7 @@ const DESKTOP_CLI_SHIM_MARKERS = [
   "Written by BD Code: runs the desktop app's bundled bdcode CLI.",
 ] as const;
 
-const GNOME_SNAPSHOT_EXTENSION_UUID = "snap-shot@t3.codes";
+const GNOME_SNAPSHOT_EXTENSION_UUID = "snap-shot@bdcode.bcolsey.github.io";
 
 const APP_DATA_PROFILE_NAMES = [
   "bdcode",
@@ -181,8 +181,7 @@ export function collectCompleteRemovalCandidates(input: {
       candidates.push(path.join(xdgCacheHome, name));
     }
     candidates.push(
-      path.join(xdgDataHome, "applications", "m3code-url-handler.desktop"),
-      path.join(xdgDataHome, "applications", "t3code-url-handler.desktop"),
+      path.join(xdgDataHome, "applications", "bdcode-url-handler.desktop"),
       path.join(xdgDataHome, "gnome-shell", "extensions", GNOME_SNAPSHOT_EXTENSION_UUID),
     );
   } else if (platform === "win32") {

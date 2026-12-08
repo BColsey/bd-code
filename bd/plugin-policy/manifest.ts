@@ -114,7 +114,7 @@ function parseCommand(raw: unknown, index: number): ContributedCommand | string 
 
 /**
  * Reads the version 2 fields of a raw `plugin.json`. A manifest without `apiVersion: 2` is version 1:
- * its version 2 fields are ignored, so every manifest M3 Code accepts means the same here.
+ * its version 2 fields are ignored, so every version 1 manifest means what it always meant.
  */
 export function parseManifestV2Fields(
   raw: Record<string, unknown>,

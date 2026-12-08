@@ -84,11 +84,12 @@ const windowsIcon = async () =>
     ),
   );
 
-// The file names are upstream's internal ones: renaming them would conflict with every merge.
+// Upstream's file names, except the production icons, which ship and so lose upstream's prefix
+// (bd/rebrand/names.ts renames them after a merge).
 const CHANNELS = [
   { directory: "assets/dev", web: "blueprint", app: "blueprint" },
   { directory: "assets/nightly", web: "nightly", app: "nightly" },
-  { directory: "assets/prod", web: "t3-black", app: "black", windows: "t3-black" },
+  { directory: "assets/prod", web: "black", app: "black", windows: "black" },
 ];
 
 const copiedFile = (file, source) => ({
