@@ -67,7 +67,7 @@
     {
       "host": "github.com",
       "purpose": "BD Code's own release archive and SHA256SUMS, for the install scripts in a release",
-      "trigger": "A person runs scripts/install.sh or scripts/install.ps1 from a checkout or a release; BDCODE_RELEASE_BASE_URL selects a mirror. BD Code publishes no npm package: npx t3 names another product, and nothing here points at it",
+      "trigger": "A person runs scripts/install.sh or scripts/install.ps1 from a checkout or a release; BDCODE_RELEASE_BASE_URL selects a mirror. BD Code publishes no npm package: bdcode names another product, and nothing here points at it",
       "source": "scripts/install.sh"
     }
   ]

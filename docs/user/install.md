@@ -10,8 +10,7 @@ launch BD Code and configure providers afterwards.
 
 ## Command line
 
-BD Code has no hosted installer and is not on npm: `npx t3` and `npm i -g t3` name another
-product. Download the release archive for your platform from
+BD Code has no hosted installer and is not on npm. Download the release archive for your platform from
 [GitHub Releases](https://github.com/BColsey/bd-code/releases), then either run the install
 script it carries, or unpack it by hand.
 

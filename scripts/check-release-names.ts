@@ -39,6 +39,14 @@ export const NAMES_SHIPPED: readonly string[] = [
   "window.BDPlugin || window.M3Plugin",
   '"/api/m3-plugins"',
   '"/api/m3-plugins/*"',
+  // The server names stored threads were recorded under (packages/shared/src/legacyMcpServerName.ts).
+  '"t3-code-direct"',
+  '"t3_code_direct"',
+  "`t3-code`",
+  "`t3_code`",
+  "`t3code`",
+  "`t3-code-direct`",
+  "`t3_code_direct`",
 ];
 
 const CONTEXT = 40;

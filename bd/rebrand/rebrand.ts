@@ -1987,65 +1987,6 @@ const ANCHORS: Anchor[] = [
     "BD Code has none. GitHub is the source of truth, and `gh` is the forge CLI",
   ),
   // The install guide: no hosted installer, no npm package, no package-manager or store listings.
-  ...inFiles(
-    ["docs/user/install.md"],
-    lines("```bash", "curl -fsSL https://t3.codes/install.sh | sh", "```"),
-    lines(
-      "BD Code has no hosted installer and is not on npm: `npx t3` and `npm i -g t3` name another",
-      "product. Download the release archive for your platform from",
-      "[GitHub Releases](https://github.com/" +
-        id.releasesRepository +
-        "/releases), then either run the install",
-      "script it carries, or unpack it by hand.",
-      "",
-      "```bash",
-      "T3CODE_VERSION=<version> sh scripts/install.sh",
-      "```",
-    ),
-  ),
-  ...inFiles(
-    ["docs/user/install.md"],
-    lines("To try BD Code once without installing it, run `npx t3@latest` instead (needs"),
-    lines(
-      "To try a release once without installing it, unpack the archive anywhere and run its `" +
-        id.cliBinary +
-        "`",
-    ),
-  ),
-  ...inFiles(
-    ["docs/user/install.md"],
-    "git clone https://github.com/pingdotgg/t3code",
-    `git clone https://github.com/${id.repository}`,
-  ),
-  ...inFiles(
-    ["docs/user/install.md"],
-    "cd t3code && vp i && vp run build:desktop",
-    `cd ${id.cliBinary} && vp i && vp run build:desktop`,
-  ),
-  ...inFiles(
-    ["docs/user/install.md"],
-    lines(
-      "Download a release from [GitHub Releases](https://github.com/pingdotgg/t3code/releases),",
-      "or use a package manager:",
-    ),
-    lines(
-      "Download the desktop build for your platform from",
-      "[GitHub Releases](https://github.com/" +
-        id.releasesRepository +
-        "/releases). There is no package-manager",
-      "or store distribution.",
-    ),
-  ),
-  ...inFiles(
-    ["docs/user/install.md"],
-    "`T3-Code.AppImage`",
-    `\`${id.productName.split(" ")[0]}-Code.AppImage\``,
-  ),
-  ...inFiles(
-    ["docs/user/install.md"],
-    "**t3 command** in **Settings → About**",
-    `**${id.cliBinary} command** in **Settings → About**`,
-  ),
   ...inFiles(["docs/user/triage.md"], "npx t3 triage", `${id.cliBinary} triage`),
   // Links into the repository's own docs, and its own stars.
   ...inFiles(

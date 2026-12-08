@@ -135,7 +135,6 @@ export const NAME_RULES: readonly NameRule[] = [
     to: "bd-",
   },
   { name: "request header", pattern: /(?<![\w-])X-T3-(?=[a-z])/g, to: "X-BD-" },
-  { name: "request header", pattern: /(?<![\w-])x-t3-(?=[a-z])/g, to: "x-bd-" },
   { name: "build variable", pattern: /(?<=VITE_)T3CODE_(?=[A-Z0-9])/g, to: "BDCODE_" },
   { name: "build variable", pattern: /(?<=EXPO_PUBLIC_)T3_(?=[A-Z0-9])/g, to: "BD_" },
   {
@@ -156,6 +155,15 @@ export const NAME_RULES: readonly NameRule[] = [
   { name: "policy file", pattern: /(?<=\/etc\/)t3code(?=\/policy\.json)/g, to: id.cliBinary },
   { name: "D-Bus name", pattern: /com\.t3tools\.SnapShot/g, to: `${id.appId}.SnapShot` },
   { name: "prompt tag", pattern: /(?<![\w-])t3_code_(?=[a-z])/g, to: "bd_code_" },
+  {
+    name: "command hint",
+    pattern: new RegExp(
+      String.raw`(?<=\`)t3 (?=(?:serve|service|browser|triage|pair|up|doctor|import|trace|thread|project|push|policy|plugin)(?: protect| stop| install| uninstall)?\b)`,
+      "g",
+    ),
+    to: `${id.cliBinary} `,
+  },
+  { name: "command hint", pattern: /(?<![\w-])npx t3(?![\w@.-])/g, to: id.cliBinary },
   { name: "workflow global", pattern: /(?<![\w.])T3(?=\.workflow\b)/g, to: "BD" },
   { name: "runtime", pattern: /(?<![\w-])t3-runtime(?=["'.])/g, to: `${id.cliBinary}-runtime` },
 ];

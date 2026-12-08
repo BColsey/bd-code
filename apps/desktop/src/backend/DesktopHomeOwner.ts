@@ -109,13 +109,13 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
         return owner.serverVersion
           ? m(
               msg(
-                "The BD Code background service is using this BD Code home (PID {pid}, port {port}, version {version}). Stop it with `t3 service uninstall`, passing `--base-dir` with this BD Code home, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
+                "The BD Code background service is using this BD Code home (PID {pid}, port {port}, version {version}). Stop it with `bdcode service uninstall`, passing `--base-dir` with this BD Code home, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
               ),
               variables,
             )
           : m(
               msg(
-                "The BD Code background service is using this BD Code home (PID {pid}, port {port}). Stop it with `t3 service uninstall`, passing `--base-dir` with this BD Code home, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
+                "The BD Code background service is using this BD Code home (PID {pid}, port {port}). Stop it with `bdcode service uninstall`, passing `--base-dir` with this BD Code home, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
               ),
               variables,
             );
@@ -123,13 +123,13 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
       return owner.serverVersion
         ? m(
             msg(
-              "Another BD Code server (for example `t3 serve`, or one started over SSH) is using this BD Code home (PID {pid}, port {port}, version {version}). If a BD Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
+              "Another BD Code server (for example `bdcode serve`, or one started over SSH) is using this BD Code home (PID {pid}, port {port}, version {version}). If a BD Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
             ),
             variables,
           )
         : m(
             msg(
-              "Another BD Code server (for example `t3 serve`, or one started over SSH) is using this BD Code home (PID {pid}, port {port}). If a BD Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
+              "Another BD Code server (for example `bdcode serve`, or one started over SSH) is using this BD Code home (PID {pid}, port {port}). If a BD Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen BD Code. You can also set a separate BDCODE_HOME and pair with the running server.",
             ),
             variables,
           );
