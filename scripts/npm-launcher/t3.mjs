@@ -76,7 +76,7 @@ async function download(url, file) {
 }
 
 async function install(dir, key) {
-  const archive = `t3-${version}-${key}.${process.platform === "win32" ? "zip" : "tar.gz"}`;
+  const archive = `bdcode-${version}-${key}.${process.platform === "win32" ? "zip" : "tar.gz"}`;
   const base = (
     process.env.BDCODE_RELEASE_BASE_URL || "https://github.com/BColsey/bd-code/releases/download"
   ).replace(/\/+$/, "");

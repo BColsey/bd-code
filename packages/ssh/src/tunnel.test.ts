@@ -307,9 +307,9 @@ describe("ssh tunnel scripts", () => {
 
   it("reads archive checksums and remote platforms", () => {
     const hash = "a".repeat(64);
-    const sums = `${"b".repeat(64)}  t3-1.0.0-linux-x64.tar.gz\n${hash} *t3-1.0.0-linux-arm64.tar.gz\n`;
-    assert.strictEqual(SshTunnel.archiveChecksum(sums, "t3-1.0.0-linux-arm64.tar.gz"), hash);
-    assert.isNull(SshTunnel.archiveChecksum(sums, "t3-1.0.0-darwin-arm64.tar.gz"));
+    const sums = `${"b".repeat(64)}  bdcode-1.0.0-linux-x64.tar.gz\n${hash} *bdcode-1.0.0-linux-arm64.tar.gz\n`;
+    assert.strictEqual(SshTunnel.archiveChecksum(sums, "bdcode-1.0.0-linux-arm64.tar.gz"), hash);
+    assert.isNull(SshTunnel.archiveChecksum(sums, "bdcode-1.0.0-darwin-arm64.tar.gz"));
     assert.strictEqual(SshTunnel.remoteArchivePlatformKey("Linux aarch64\n"), "linux-arm64");
     assert.strictEqual(SshTunnel.remoteArchivePlatformKey("Darwin arm64"), "darwin-arm64");
     assert.strictEqual(SshTunnel.remoteArchivePlatformKey("Linux x86_64"), "linux-x64");
@@ -325,7 +325,7 @@ describe("ssh tunnel scripts", () => {
       const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-runner-" });
       const version = "1.2.3-mia.1";
       const uname = yield* spawner.string(ChildProcess.make("uname", ["-sm"]));
-      const archiveName = `t3-${version}-${SshTunnel.remoteArchivePlatformKey(uname)}.tar.gz`;
+      const archiveName = `bdcode-${version}-${SshTunnel.remoteArchivePlatformKey(uname)}.tar.gz`;
       const stage = path.join(home, "stage", "t3-root");
       yield* fs.makeDirectory(stage, { recursive: true });
       yield* fs.writeFileString(path.join(stage, "bdcode"), '#!/bin/sh\necho "fork $*"\n');
@@ -477,7 +477,7 @@ describe("ssh tunnel scripts", () => {
       const bin = NodePath.join(root, "bin");
       const release = NodePath.join(root, "release");
       const home = NodePath.join(root, "home\ncache");
-      const archive = `t3-${ARCHIVE.archiveVersion}-linux-x64.tar.gz`;
+      const archive = `bdcode-${ARCHIVE.archiveVersion}-linux-x64.tar.gz`;
       NodeFS.mkdirSync(bin);
       NodeFS.mkdirSync(home);
       NodeFS.mkdirSync(NodePath.join(release, "bdcode"), { recursive: true });

@@ -34,9 +34,9 @@ export function cliArchiveTarCommand(
   return `${systemRoot}\\System32\\tar.exe`;
 }
 
-/** The npm package's `t3` stem, which the release archives and every installer share. */
+/** The stem the release archives and every installer share. */
 export function cliArchiveFileName(version: string, platformKey: CliArchivePlatformKey): string {
-  return `t3-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
+  return `bdcode-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
 }
 
 export function parseChecksums(text: string): ReadonlyMap<string, string> {
