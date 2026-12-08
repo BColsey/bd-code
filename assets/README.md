@@ -4,10 +4,10 @@
 `lockup-light.svg` for dark ones. The icons below are generated from `bd/brand/` (ADR-0006).
 
 > **The tracked PNG and ICO files here no longer match what the three Icon Composer projects
-> (`dev/`, `nightly/` and `prod/` `app-icon.icon`) would export.** Those projects still hold T3's
+> (`dev/`, `nightly/` and `prod/` `app-icon.icon`) would export.** Those projects still hold upstream's
 > artwork and cannot be authored on Linux. Until they are redrawn from the kit on a Mac,
 > `vp run icons:check` fails on a Mac, and the macOS and iOS builds must not be distributed: an
-> iOS build takes its App Store icon from the projects, so it would ship T3's, and a macOS build
+> iOS build takes its App Store icon from the projects, so it would ship upstream's, and a macOS build
 > would ship the stand-in described below.
 
 ## Sources and the generator
@@ -52,11 +52,11 @@ Save the three exports to:
 - `prod/app-icon.icon` -> `prod/black-macos-1024.png`
 
 Do not resize, composite, or otherwise post-process the exported PNGs. Until the projects are
-redrawn, the iOS builds ship T3's icon.
+redrawn, the iOS builds ship upstream's icon.
 
 `vp run icons:export` and `vp run icons:check` (`scripts/export-brand-icons.ts`) still read the
 Icon Composer projects. Do not run the export before they are redrawn: it would overwrite the
-kit's files with T3's art. Even afterwards, `icons:check` compares bytes with Icon Composer's own
+kit's files with upstream's art. Even afterwards, `icons:check` compares bytes with Icon Composer's own
 re-encoding of the art, so it cannot vouch for the files the generator writes;
 `node bd/brand/generate.mjs --check` does. `icons:check` is for the `.icon` projects themselves.
 
@@ -76,4 +76,4 @@ ear:
   as the alpha.
 - `android-icon-legacy.png`: the app icon as it is.
 
-`scripts/export-android-icons.ts` renders T3's layers; do not run it.
+`scripts/export-android-icons.ts` renders upstream's layers; do not run it.

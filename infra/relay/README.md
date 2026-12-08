@@ -1,22 +1,22 @@
-# T3 Connect Relay
+# Cloud Relay
 
 > [!NOTE]
-> Sign in to T3 Connect from the app under Settings > Sharing & access.
+> Hosted cloud relay and Clerk account sign-in are disabled in BD Code (see [Your own relay](../../docs/user/own-relay.md) and [06_t3-connect.md](../../docs/internals/06_t3-connect.md)).
 
-The relay is the hosted control plane for T3 Connect. It helps clients discover and connect to
+The relay is the upstream hosted control plane. It helps clients discover and connect to
 remote environments, manages the cloud-side records needed for those connections, and delivers
 optional mobile notifications and Live Activities.
 
-The relay is intentionally not in the hot path for normal T3 Code traffic. After a client connects,
+The relay is intentionally not in the hot path for normal BD Code traffic. After a client connects,
 regular API and WebSocket traffic goes directly between that client and the selected environment.
-See the [T3 Connect architecture note](../../docs/internals/06_t3-connect.md) for the larger system
+See [06_t3-connect.md](../../docs/internals/06_t3-connect.md) for the larger system
 design.
 
 ## Responsibilities
 
 The relay currently owns:
 
-- Linking T3 Code environments to a cloud account.
+- Linking BD Code environments to a cloud account.
 - Provisioning and tracking managed environment endpoints.
 - Issuing short-lived credentials used to connect clients to linked environments.
 - Listing linked environments and registered mobile devices for an account.
@@ -154,9 +154,9 @@ The `production` GitHub environment must define these Actions secrets:
 - `CLERK_SECRET_KEY`
 - `APNS_PRIVATE_KEY`
 - `FCM_SERVICE_ACCOUNT` when Android push is enabled
-- `T3CHAT_LINK_SECRET`, optional, shared with T3 Chat's `BDCODE_LINK_SECRET`. Without it the
-  T3 Chat account link is off. Local and preview stages can set `T3CHAT_URL` to point
-  at another T3 Chat deployment; production uses `https://t3.chat`.
+- `T3CHAT_LINK_SECRET`, optional, shared with the external chat app's `BDCODE_LINK_SECRET`. Without it that
+  account link is off. Local and preview stages can set `T3CHAT_URL` to point
+  at another deployment; production defaults to `https://t3.chat`.
 
 The account-scoped repository credentials are consumed by Alchemy while provisioning relay stages; they
 are not bound into the relay Worker. The release workflow reads the production relay's
@@ -165,5 +165,5 @@ and hosted web builds.
 
 See:
 
-- [T3 Connect setup](../../docs/operations/connect-setup.md) for Clerk keys, JWT templates, and sign-up restrictions.
-- [T3 Connect architecture](../../docs/internals/t3-connect.md) for environment linking and trust boundaries.
+- [02_connect-setup.md](../../docs/operations/02_connect-setup.md) for Clerk/relay keys and setup notes.
+- [06_t3-connect.md](../../docs/internals/06_t3-connect.md) for environment linking and trust boundaries.
