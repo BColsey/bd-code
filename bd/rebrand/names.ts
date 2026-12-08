@@ -1,0 +1,167 @@
+// @effect-diagnostics nodeBuiltinImport:off globalConsole:off -- a synchronous scan that check-fork-invariants.sh runs before anything is installed or built.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+
+import { BD_BUILD_ENV_PREFIX, BD_IDENTITY as id } from "./identity.ts";
+
+/**
+ * The upstream names a person, an agent or an integration reads, and BD Code's for them
+ * (bd/specs/no-upstream-names.md, sections 3.1 and 3.2). `rebrand.ts` renames them in every text
+ * file and path outside `NAMES_KEPT`. Run this file to list any that remain.
+ */
+export interface NameRule {
+  readonly name: string;
+  /** Global, and matching only the part that is renamed. */
+  readonly pattern: RegExp;
+  readonly to: string;
+}
+
+const TOOL_GROUPS =
+  "thread|project|worktree|queue|pending_request|environment|theme|preview|attachment|background|submit|workflow";
+const VERSION = String.raw`(?:\$\{?[\w.]*(?:version|VERSION|Version)\w*\}?|<version>|\d+\.\d+\.\d+)`;
+
+export const NAME_RULES: readonly NameRule[] = [
+  { name: "environment variable", pattern: /\bT3CODE_(?=[A-Z0-9])/g, to: BD_BUILD_ENV_PREFIX },
+  { name: "environment variable", pattern: /\bT3_(?=[A-Z0-9])/g, to: "BD_" },
+  { name: "header", pattern: /(?<![\w/.-])x-t3code-(?=[a-z])/g, to: `x-${id.cliBinary}-` },
+  { name: "header", pattern: /(?<![\w/.-])x-t3-(?=[a-z])/g, to: "x-bd-" },
+  {
+    name: "well-known path",
+    pattern: /\/\.well-known\/t3\//g,
+    to: `/.well-known/${id.cliBinary}/`,
+  },
+  {
+    name: "MCP tool",
+    pattern: new RegExp(
+      String.raw`(?<![A-Za-z0-9])t3_(?=(?:queue|pending_request|workflow)(?![\w])|(?:${TOOL_GROUPS})_(?:[a-z]|\*))`,
+      "g",
+    ),
+    to: "bd_",
+  },
+  { name: "project file", pattern: /(?<![\w.-])t3\.json\b/g, to: `${id.cliBinary}.json` },
+  { name: "thread link", pattern: /(?<![\w-])t3-thread(?![\w-])/g, to: "bd-thread" },
+  {
+    name: "release archive",
+    pattern: new RegExp(String.raw`(?<![\w$-])t3-(?=${VERSION}-|\*\.(?:tar\.gz|zip)\b)`, "g"),
+    to: `${id.cliBinary}-`,
+  },
+  {
+    name: "resource monitor",
+    pattern: /(?<![\w-])t3-resource-monitor\b/g,
+    to: "bd-resource-monitor",
+  },
+  {
+    name: "template",
+    pattern: /(?<![\w-])t3code(?=\.admx\b|\.adml\b|\.mobileconfig\b|-url-handler\.desktop\b)/g,
+    to: id.cliBinary,
+  },
+  { name: "skill", pattern: /(?<![\w-])test-t3-(?=app\b|mobile\b)/g, to: "test-bd-" },
+  { name: "skill", pattern: /(?<![\w-])t3-workflows\b/g, to: "bd-workflows" },
+  { name: "icon asset", pattern: /(?<![\w-])t3-black-/g, to: "black-" },
+];
+
+/** Where the upstream names stay: section 4 of the spec. A trailing `/` or `*` is a prefix. */
+export const NAMES_KEPT: readonly string[] = [
+  // Acknowledgement of where the code started.
+  "LICENSE",
+  "TRADEMARK.md",
+  "README.md",
+  "MIA_CHANGELOG.md",
+  "bd/origin/",
+  "bd/adr/",
+  "bd/specs/implementation-guide.md",
+  "bd/specs/decisions/inherited-test-failures.md",
+  // The spec that lists the names, this tool, and the release scan and its test, which need them.
+  "bd/specs/no-upstream-names.md",
+  "bd/rebrand/",
+  "scripts/check-release-names.ts",
+  "scripts/check-release-names.test.ts",
+  // Migration and compatibility, until the owner's cutover is done.
+  "bd/cutover/",
+  "bd/specs/release-1-cutover.md",
+  "bd/specs/rehearsal-isolation.md",
+  "docs/operations/04_cutover-from-t3-code.md",
+  "apps/server/src/cli/import*",
+  "apps/server/src/bd/legacyProjectFile.ts",
+  "packages/shared/src/legacyThreadLink.ts",
+  "apps/server/src/orchestration-v2/testkit/fixtures/",
+  // Inside the source.
+  "patches/",
+  ".repos/",
+  "third-party-licenses/",
+  "third-party-licenses.config.json",
+  "pnpm-lock.yaml",
+];
+
+export function keepsNames(file: string): boolean {
+  return NAMES_KEPT.some((entry) =>
+    entry.endsWith("/") || entry.endsWith("*")
+      ? file.startsWith(entry.replace(/\*$/, ""))
+      : file === entry,
+  );
+}
+
+/** The text with every rule applied, and how many names were renamed. */
+export function renameUpstreamNames(text: string): {
+  readonly text: string;
+  readonly count: number;
+} {
+  let count = 0;
+  let renamed = text;
+  for (const rule of NAME_RULES) {
+    renamed = renamed.replace(rule.pattern, () => {
+      count += 1;
+      return rule.to;
+    });
+  }
+  return { text: renamed, count };
+}
+
+/** Every remaining upstream name as `file:line: match`, paths included, outside `NAMES_KEPT`. */
+export function findUpstreamNames(root: string): string[] {
+  const listed = NodeChildProcess.execFileSync(
+    "git",
+    ["ls-files", "-co", "--exclude-standard", "-z"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+    },
+  );
+  const found: string[] = [];
+  for (const file of new Set(listed.split("\0"))) {
+    if (file.length === 0 || keepsNames(file)) continue;
+    if (renameUpstreamNames(file).count > 0) found.push(`${file}: the path holds an upstream name`);
+    const full = NodePath.join(root, file);
+    let bytes: Buffer;
+    try {
+      if (!NodeFS.lstatSync(full).isFile()) continue;
+      bytes = NodeFS.readFileSync(full);
+    } catch {
+      continue;
+    }
+    if (bytes.subarray(0, 8000).includes(0)) continue;
+    const lines = bytes.toString("utf8").split("\n");
+    lines.forEach((line, index) => {
+      for (const rule of NAME_RULES) {
+        for (const match of line.matchAll(rule.pattern)) {
+          const end = (match.index ?? 0) + 40;
+          found.push(`${file}:${index + 1}: ${rule.name}: ${line.slice(match.index, end).trim()}`);
+        }
+      }
+    });
+  }
+  return found;
+}
+
+if (import.meta.main) {
+  const found = findUpstreamNames(NodePath.resolve(import.meta.dirname, "..", ".."));
+  for (const line of found) console.error(line);
+  if (found.length > 0) {
+    console.error(
+      `${found.length} upstream name(s) outside bd/rebrand/names.ts NAMES_KEPT. Run node bd/rebrand/rebrand.ts.`,
+    );
+    process.exit(1);
+  }
+}

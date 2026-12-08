@@ -20,7 +20,7 @@ export const BD_IDENTITY = {
   /** Open decision 2. `bd` is taken by the Beads issue tracker. */
   cliBinary: "bdcode",
 
-  /** Folder under the home directory. Never shared with T3 Code (`~/.t3`). */
+  /** Folder under the home directory, shared with no other app. */
   dataDir: ".bdcode",
   homeEnv: "BDCODE_HOME",
 

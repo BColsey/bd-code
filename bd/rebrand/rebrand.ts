@@ -11,12 +11,12 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { BD_IDENTITY as id } from "./identity.ts";
+import { keepsNames, renameUpstreamNames } from "./names.ts";
 
 /**
- * Rewrites the upstream product name and identity to BD Code's. Idempotent: run it on a fresh
- * checkout and again after every upstream merge (`node bd/rebrand/rebrand.ts`, `--check` to
- * verify). Every identity edit is an exact anchor, so an upstream change that moves one fails the
- * run and names the file instead of being skipped.
+ * Rewrites the upstream identity to BD Code's through exact anchors, then the names in `names.ts`
+ * in every file and path. Idempotent: run it after every upstream merge (`--check` to verify). An
+ * anchor that upstream moved fails the run and names the file instead of being skipped.
  */
 
 /** Files that keep upstream's names: legal text, attribution and this tool's own inputs. */
@@ -55,6 +55,8 @@ const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
 const firstWord = (name: string) => slug(name).split("-")[0] ?? "";
 const inFiles = (files: readonly string[], from: string, to: string): Anchor[] =>
   files.map((file) => ({ file, from, to }));
+
+const GNOME_EXTENSION_UUID = `snap-shot@${id.appId.split(".").toReversed().join(".")}`;
 
 const UNINSTALL_FILES = [
   "apps/desktop/src/app/DesktopUninstall.ts",
@@ -236,6 +238,14 @@ const ANCHORS: Anchor[] = [
       '      path.join(input.linuxApplicationsDir, "t3code-url-handler.desktop"),',
     ),
     to: `      path.join(input.linuxApplicationsDir, "${id.cliBinary}-url-handler.desktop"),`,
+  },
+  {
+    file: "apps/server/src/cli/uninstall.ts",
+    from: lines(
+      '      path.join(xdgDataHome, "applications", "m3code-url-handler.desktop"),',
+      '      path.join(xdgDataHome, "applications", "t3code-url-handler.desktop"),',
+    ),
+    to: `      path.join(xdgDataHome, "applications", "${id.cliBinary}-url-handler.desktop"),`,
   },
   {
     file: "apps/desktop/src/app/DesktopUninstall.ts",
@@ -665,77 +675,19 @@ const ANCHORS: Anchor[] = [
     to: `$context: "a ${id.productName} server to pick"`,
   },
 
-  // Identity runtime (bd/specs/identity-runtime.md). The home variable comes before T3 Code's, the
-  // command is named for what the user types, and nothing of ours points at another install's
-  // home. Left alone: the npm package `t3`, `T3CODE_*` variables, and the archive layout
-  // `runtime/versions/<version>/t3` and `t3-<version>-<platform>` that the release pipeline shares.
-  {
-    file: "apps/server/src/cli/config.ts",
-    from: lines(
-      '  host: Config.String("T3CODE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),',
-      '  t3Home: Config.String("T3CODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),',
-    ),
-    to: lines(
-      '  host: Config.String("T3CODE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),',
-      `  bdHome: Config.String("${id.homeEnv}").pipe(Config.option, Config.map(Option.getOrUndefined)),`,
-      '  t3Home: Config.String("T3CODE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),',
-    ),
-  },
-  {
-    file: "apps/server/src/cli/config.ts",
-    from: '"Explicit M3 Code data directory; runtime state is stored under userdata (equivalent to T3CODE_HOME).",',
-    to: `"Explicit ${id.productName} data directory; runtime state is stored under userdata (equivalent to ${id.homeEnv}; T3CODE_HOME is accepted).",`,
-  },
+  // Identity runtime (bd/specs/identity-runtime.md). The command is named for what the user types,
+  // and nothing of ours points at another install's home. The variables themselves are renamed by
+  // GLOBAL_RULES. Left alone: the npm package `t3` and the layout `runtime/versions/<version>/t3`.
   {
     file: "scripts/dev-runner.ts",
     from: '"Explicit M3 Code data directory; runtime state is stored under userdata (equivalent to T3CODE_HOME). Inside a git worktree this defaults to that worktree\'s own .t3 so dev state stays off the shared home.",',
-    to: `"Explicit ${id.productName} data directory; runtime state is stored under userdata (equivalent to ${id.homeEnv}; T3CODE_HOME is accepted). Inside a git worktree this defaults to that worktree's own ${id.dataDir} so dev state stays off the shared home.",`,
+    to: `"Explicit ${id.productName} data directory; runtime state is stored under userdata (equivalent to ${id.homeEnv}). Inside a git worktree this defaults to that worktree's own ${id.dataDir} so dev state stays off the shared home.",`,
   },
-  ...inFiles(
-    ["apps/server/src/serviceLauncher.ts"],
-    "  const baseDir = options.baseDir ?? process.env.T3CODE_HOME;",
-    `  const baseDir = options.baseDir ?? process.env.${id.homeEnv} ?? process.env.T3CODE_HOME;`,
-  ),
 
-  // The desktop app reads the same variables and keeps the Windows ones out of WSL.
-  {
-    file: "apps/desktop/src/app/DesktopConfig.ts",
-    from: '  t3Home: trimmedString("T3CODE_HOME"),',
-    to: lines(
-      "  t3Home: Config.all({",
-      `    ${id.cliBinary}: trimmedString("${id.homeEnv}"),`,
-      '    t3: trimmedString("T3CODE_HOME"),',
-      "  }).pipe(Config.map(({ " +
-        id.cliBinary +
-        ", t3 }) => Option.firstSomeOf([" +
-        id.cliBinary +
-        ", t3]))),",
-    ),
-  },
-  ...inFiles(
-    ["apps/desktop/src/app/DesktopEarlyElectronStartup.ts"],
-    "  const t3Home = Option.fromUndefinedOr(input.env.T3CODE_HOME);",
-    `  const t3Home = Option.fromUndefinedOr(input.env.${id.homeEnv}?.trim() || input.env.T3CODE_HOME);`,
-  ),
-  {
-    file: "apps/desktop/src/backend/DesktopBackendConfiguration.ts",
-    from: '    if (key === "T3CODE_HOME") continue;',
-    to: `    if (key === "${id.homeEnv}" || key === "T3CODE_HOME") continue;`,
-  },
-  {
-    file: "apps/desktop/src/backend/DesktopBackendConfiguration.ts",
-    from: "    // env already excludes T3CODE_HOME; merging the host env would restore it.",
-    to: `    // env already excludes ${id.homeEnv} and T3CODE_HOME; merging the host env would restore them.`,
-  },
   {
     file: "apps/desktop/src/wsl/DesktopWslEnvironment.ts",
     from: "    // A null t3Home means the distro's login shell has no absolute T3CODE_HOME, so ~/.t3 applies.",
-    to: `    // A null t3Home means the distro's login shell has no absolute ${id.homeEnv} or T3CODE_HOME, so ~/${id.dataDir} applies.`,
-  },
-  {
-    file: "apps/desktop/src/wsl/DesktopWslEnvironment.ts",
-    from: "const T3_HOME_LINE = `printf 't3Home:%s\\\\n' \"\\${T3CODE_HOME:-}\"`;",
-    to: `const T3_HOME_LINE = \`printf 't3Home:%s\\\\n' "\\\${${id.homeEnv}:-\\\${T3CODE_HOME:-}}"\`;`,
+    to: `    // A null t3Home means the distro's login shell has no absolute ${id.homeEnv}, so ~/${id.dataDir} applies.`,
   },
 
   // The command name: the package bin, the CLI's own name in help, the shim the desktop app
@@ -846,7 +798,7 @@ const ANCHORS: Anchor[] = [
   ),
   // The executable is bdcode wherever it is a file (bd/specs/identity-runtime.md, section 2): the
   // build output, the archive's member, <home>/runtime/versions/<version>/<exe>, and every script
-  // or launcher that runs it. The archive's own file name keeps the npm package's `t3` stem.
+  // or launcher that runs it. The archive's own file name is a rule in `names.ts`.
   ...inFiles(["apps/server/vite.config.ts"], 'fileName: "t3",', `fileName: "${id.cliBinary}",`),
   ...inFiles(
     ["scripts/build-cli-archive.ts"],
@@ -1501,7 +1453,7 @@ const ANCHORS: Anchor[] = [
       '  if (raw === "") return path.join(os.homedir(), ".t3");',
     ),
     to: lines(
-      `  const raw = (process.env.${id.homeEnv} || process.env.T3CODE_HOME || "").trim();`,
+      `  const raw = (process.env.${id.homeEnv} || "").trim();`,
       `  if (raw === "") return path.join(os.homedir(), "${id.dataDir}");`,
     ),
   },
@@ -1536,7 +1488,7 @@ const ANCHORS: Anchor[] = [
   ...inFiles(
     ["scripts/install.sh"],
     "#   T3CODE_HOME              T3 home directory (default: ~/.t3)",
-    `#   ${id.homeEnv}              ${id.productName} data directory (default: ~/${id.dataDir}); T3CODE_HOME is accepted`,
+    `#   ${id.homeEnv}              ${id.productName} data directory (default: ~/${id.dataDir})`,
   ),
   ...inFiles(
     ["scripts/install.sh"],
@@ -1547,7 +1499,7 @@ const ANCHORS: Anchor[] = [
   ...inFiles(
     ["scripts/install.sh"],
     't3_home="${T3CODE_HOME:-$HOME/.t3}"',
-    `t3_home="\${${id.homeEnv}:-\${T3CODE_HOME:-$HOME/${id.dataDir}}}"`,
+    `t3_home="\${${id.homeEnv}:-$HOME/${id.dataDir}}"`,
   ),
   ...inFiles(
     ["scripts/install.sh"],
@@ -1566,8 +1518,8 @@ const ANCHORS: Anchor[] = [
   ),
   ...inFiles(
     ["scripts/install.sh"],
-    'fail "t3 ${version} has no release archive',
-    `fail "${id.cliBinary} \${version} has no release archive`,
+    'fail "t3 ${version} has no release archive for ${platform}-${arch}; releases before the self-contained CLI can only be installed with \\`npm install -g t3@${version}\\`"',
+    `fail "${id.cliBinary} \${version} has no release archive for \${platform}-\${arch}"`,
   ),
   ...inFiles(
     ["scripts/install.sh"],
@@ -1672,7 +1624,7 @@ const ANCHORS: Anchor[] = [
   ...inFiles(
     ["scripts/install.ps1"],
     "#   T3CODE_HOME              T3 home directory (default: ~\\.t3)",
-    `#   ${id.homeEnv}              ${id.productName} data directory (default: ~\\${id.dataDir}); T3CODE_HOME is accepted`,
+    `#   ${id.homeEnv}              ${id.productName} data directory (default: ~\\${id.dataDir})`,
   ),
   ...inFiles(
     ["scripts/install.ps1"],
@@ -1692,7 +1644,7 @@ const ANCHORS: Anchor[] = [
   ...inFiles(
     ["scripts/install.ps1"],
     '$t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME ".t3" }',
-    `$t3Home = if ($env:${id.homeEnv}) { $env:${id.homeEnv} } elseif ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME "${id.dataDir}" }`,
+    `$t3Home = if ($env:${id.homeEnv}) { $env:${id.homeEnv} } else { Join-Path $HOME "${id.dataDir}" }`,
   ),
   ...inFiles(
     ["scripts/install.ps1"],
@@ -1716,8 +1668,8 @@ const ANCHORS: Anchor[] = [
   ),
   ...inFiles(
     ["scripts/install.ps1"],
-    'Fail "t3 $version has no release archive',
-    `Fail "${id.cliBinary} $version has no release archive`,
+    "Fail \"t3 $version has no release archive for win32-$arch; releases before the self-contained CLI can only be installed with 'npm install -g t3@$version'\"",
+    `Fail "${id.cliBinary} $version has no release archive for win32-$arch"`,
   ),
   ...inFiles(
     ["scripts/install.ps1"],
@@ -2344,6 +2296,132 @@ const ANCHORS: Anchor[] = [
     '"When true, T3 stops this action\'s terminal and child processes when its thread settles.",',
     `"When true, ${id.productName} stops this action's terminal and child processes when its thread settles.",`,
   ),
+  // The schema address named upstream's site; no schema is checked in here, so there is none.
+  ...inFiles(
+    ["packages/contracts/src/t3ProjectFile.ts"],
+    lines(
+      'export const T3_PROJECT_FILE_NAME = "t3.json";',
+      "",
+      'export const T3_PROJECT_FILE_SCHEMA_URL = "https://t3.codes/schema/t3.json";',
+    ),
+    'export const T3_PROJECT_FILE_NAME = "t3.json";',
+  ),
+  ...inFiles(
+    ["packages/contracts/src/t3ProjectFile.ts"],
+    'description: `URL of the JSON Schema for this file, typically "${T3_PROJECT_FILE_SCHEMA_URL}".`,',
+    'description: "URL of the JSON Schema for this file.",',
+  ),
+  ...inFiles(
+    ["packages/shared/src/t3ProjectFile.ts"],
+    'import { T3ProjectFile, T3_PROJECT_FILE_SCHEMA_URL } from "@t3tools/contracts";',
+    'import { T3ProjectFile } from "@t3tools/contracts";',
+  ),
+  ...inFiles(
+    ["packages/shared/src/t3ProjectFile.ts"],
+    lines(
+      '    $schema: "https://json-schema.org/draft/2020-12/schema",',
+      "    $id: T3_PROJECT_FILE_SCHEMA_URL,",
+    ),
+    '    $schema: "https://json-schema.org/draft/2020-12/schema",',
+  ),
+  // Managed policy is BD Code's own: an administrator's policy for T3 Code does not apply to it.
+  ...inFiles(
+    ["packages/shared/src/managedPolicyFile.ts"],
+    '  "/Library/Managed Preferences/com.t3tools.t3code.plist";',
+    `  "/Library/Managed Preferences/${id.appId}.plist";`,
+  ),
+  ...inFiles(
+    ["packages/shared/src/managedPolicyFile.ts"],
+    'const WINDOWS_POLICY_SUBKEY = "SOFTWARE\\\\Policies\\\\T3Tools\\\\T3Code";',
+    `const WINDOWS_POLICY_SUBKEY = "SOFTWARE\\\\Policies\\\\BDCode";`,
+  ),
+  ...inFiles(
+    ["apps/server/src/policy/policyTemplates.ts"],
+    '    <target prefix="t3code" namespace="T3Tools.Policies.T3Code" />',
+    `    <target prefix="${id.cliBinary}" namespace="BDCode.Policies" />`,
+  ),
+  ...inFiles(
+    ["apps/server/src/policy/policyTemplates.ts"],
+    "/** A device configuration profile that installs `document` for `com.t3tools.t3code`. */",
+    `/** A device configuration profile that installs \`document\` for \`${id.appId}\`. */`,
+  ),
+  ...inFiles(
+    ["apps/server/src/policy/policyTemplates.ts"],
+    "        PayloadIdentifier: `com.t3tools.t3code.policy.${uuids.payload}`,",
+    `        PayloadIdentifier: \`${id.appId}.policy.\${uuids.payload}\`,`,
+  ),
+  ...inFiles(
+    ["apps/server/src/policy/policyTemplates.ts"],
+    '        PayloadType: "com.t3tools.t3code",',
+    `        PayloadType: "${id.appId}",`,
+  ),
+  ...inFiles(
+    ["apps/server/src/policy/policyTemplates.ts"],
+    "    PayloadIdentifier: `com.t3tools.t3code.policy`,",
+    `    PayloadIdentifier: \`${id.appId}.policy\`,`,
+  ),
+  // The GNOME extension BD Code installs is its own, so it neither replaces nor collides with
+  // T3 Code's: a UUID under BD Code's own domain and a D-Bus name of its own.
+  ...inFiles(
+    ["apps/desktop/gnome-extension/metadata.json", "apps/desktop/gnome-extension/bundle.json"],
+    '  "uuid": "snap-shot@t3.codes",',
+    `  "uuid": "${GNOME_EXTENSION_UUID}",`,
+  ),
+  ...inFiles(
+    ["apps/desktop/gnome-extension/metadata.json"],
+    '  "url": "https://github.com/pingdotgg/t3code"',
+    `  "url": "https://github.com/${id.repository}"`,
+  ),
+  ...inFiles(
+    ["apps/server/src/cli/uninstall.ts"],
+    'const GNOME_SNAPSHOT_EXTENSION_UUID = "snap-shot@t3.codes";',
+    `const GNOME_SNAPSHOT_EXTENSION_UUID = "${GNOME_EXTENSION_UUID}";`,
+  ),
+  ...inFiles(
+    ["apps/desktop/gnome-extension/extension.js", "apps/desktop/src/snapShot/LinuxSnapShot.ts"],
+    '"org.gnome.Shell.Extensions.T3SnapShot";',
+    '"org.gnome.Shell.Extensions.BDSnapShot";',
+  ),
+  ...inFiles(
+    ["apps/desktop/gnome-extension/extension.js", "apps/desktop/src/snapShot/LinuxSnapShot.ts"],
+    '"/org/gnome/Shell/Extensions/T3SnapShot";',
+    '"/org/gnome/Shell/Extensions/BDSnapShot";',
+  ),
+  // The About page's store links went to T3 Code's mobile app. BD Code publishes none, so the row
+  // and its search entry are gone (and MobileAppSettingsRow.tsx with them).
+  ...inFiles(
+    ["apps/web/src/components/settings/SettingsPanels.tsx"],
+    lines(
+      'import { MobileAppSettingsRow } from "./MobileAppSettingsRow";',
+      'import { UninstallSettingsSection } from "./UninstallSettingsSection";',
+    ),
+    'import { UninstallSettingsSection } from "./UninstallSettingsSection";',
+  ),
+  ...inFiles(
+    ["apps/web/src/components/settings/SettingsPanels.tsx"],
+    lines("        <MobileAppSettingsRow />", "        {primaryEnvironmentId === null ? null : ("),
+    "        {primaryEnvironmentId === null ? null : (",
+  ),
+  ...inFiles(
+    ["apps/web/src/components/settings/settingsSearch.ts"],
+    lines(
+      "  {",
+      '    id: "mobile-app",',
+      '    title: msg("Mobile app"),',
+      '    to: "/settings/about",',
+      '    searchTerms: [msg("phone tablet iPhone iPad iOS Android App Store Google Play QR")],',
+      "  },",
+      "  {",
+      '    id: "welcome-page",',
+    ),
+    lines("  {", '    id: "welcome-page",'),
+  ),
+  // Comments in the server's source ship inside its executable.
+  ...inFiles(
+    ["packages/shared/src/FeatureFlags.ts"],
+    "  /** The public client ID of the T3 Code for GitHub app; unset turns its sign-in off. */",
+    "  /** The public client ID of the GitHub app to sign in with; unset turns its sign-in off. */",
+  ),
 ];
 
 /**
@@ -2802,6 +2880,19 @@ const SWEEPS: Sweep[] = [
   },
 ];
 
+/** The upstream plugin host serves BD Code's address. `bd/plugin-host/httpHandler.ts` keeps the
+ * old one as an alias. */
+const PLUGIN_ROUTES: Sweep = {
+  scope: [
+    "m3/plugin-host/",
+    "apps/server/src/m3PluginRoute.ts",
+    "apps/server/src/m3PluginRoute.test.ts",
+    "apps/web/src/components/M3PluginSlotHost.tsx",
+  ],
+  from: "/api/m3-plugins",
+  to: "/api/bd-plugins",
+};
+
 /**
  * Apps with translated copy. A catalog key hashes the source text, so renaming the product in a
  * string gives it a new key; the old key's translations are moved rather than translated again.
@@ -2835,7 +2926,7 @@ const ARTIFACT_NAMES: Sweep = {
 const METAINFO_OLD = "apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml";
 const METAINFO_NEW = `apps/desktop/resources/linux/${id.appId}.metainfo.xml`;
 
-/** Files upstream names after T3 that BD Code renames. Anchors use the new path. */
+/** Files upstream names after T3 that `names.ts` does not cover. Anchors use the new path. */
 const RENAMES = [{ from: METAINFO_OLD, to: METAINFO_NEW }] as const;
 
 interface Change {
@@ -3010,10 +3101,26 @@ const rebrand = Effect.fn("rebrand")(function* (
   const changes: Change[] = [];
   const problems: string[] = [];
 
+  const renames = [
+    ...RENAMES,
+    ...[...regularFiles]
+      .filter((file) => !keepsNames(file))
+      .map((file) => ({ from: file, to: renameUpstreamNames(file).text }))
+      .filter((rename) => rename.to !== rename.from),
+  ];
+  const pendingRenames = renames.filter((rename) => regularFiles.has(rename.from));
+  for (const rename of pendingRenames) {
+    if (regularFiles.has(rename.to)) {
+      problems.push(
+        `${rename.from}: ${rename.to} exists too; merge them by hand and delete this one`,
+      );
+    }
+  }
+
   // The path a canonical name is stored at, before and after its rename.
   const locate = (file: string): string => {
     if (regularFiles.has(file)) return file;
-    const rename = RENAMES.find((candidate) => candidate.to === file);
+    const rename = renames.find((candidate) => candidate.to === file);
     return rename && regularFiles.has(rename.from) ? rename.from : file;
   };
 
@@ -3068,14 +3175,14 @@ const rebrand = Effect.fn("rebrand")(function* (
     const count = yield* replaceAll(anchor.file, anchor.from, anchor.to);
     if (count > 0) {
       changes.push({ file: anchor.file, rule: "anchor", count });
-    } else if (!applies(text, anchor.to)) {
+    } else if (!applies(text, anchor.to) && !applies(text, renameUpstreamNames(anchor.to).text)) {
       problems.push(
         `${anchor.file}: anchor not found. Upstream changed it; re-curate it:\n${anchor.from}`,
       );
     }
   }
 
-  for (const sweep of [...SWEEPS, ARTIFACT_NAMES]) {
+  for (const sweep of [...SWEEPS, ARTIFACT_NAMES, PLUGIN_ROUTES]) {
     for (const file of regularFiles) {
       if (!inScope(file, sweep.scope)) continue;
       const count = yield* replaceAll(file, sweep.from, sweep.to);
@@ -3089,7 +3196,15 @@ const rebrand = Effect.fn("rebrand")(function* (
     if (count > 0) changes.push({ file, rule: "product name", count });
   }
 
-  const pendingRenames = RENAMES.filter((rename) => regularFiles.has(rename.from));
+  for (const file of regularFiles) {
+    if (keepsNames(file)) continue;
+    const renamed = renameUpstreamNames(yield* read(file));
+    const entry = contents.get(file);
+    if (renamed.count > 0 && entry !== undefined) {
+      entry.text = renamed.text;
+      changes.push({ file, rule: "upstream names", count: renamed.count });
+    }
+  }
 
   // The source catalogs were rewritten in memory like any other file. Their keys, and the same
   // keys in every locale, now have to follow the new source text.
@@ -3215,7 +3330,14 @@ const rebrand = Effect.fn("rebrand")(function* (
         }
       }
       for (const rename of pendingRenames) {
+        yield* fs.makeDirectory(path.dirname(path.join(root, rename.to)), { recursive: true });
         yield* fs.rename(path.join(root, rename.from), path.join(root, rename.to));
+        // A folder the rename emptied goes too, so it does not linger beside its new name.
+        let directory = path.dirname(path.join(root, rename.from));
+        while (directory !== root && (yield* fs.readDirectory(directory)).length === 0) {
+          yield* fs.remove(directory, { recursive: true });
+          directory = path.dirname(directory);
+        }
       }
       yield* Console.log(`rebrand: ${changes.length} changes.`);
     }
@@ -3223,6 +3345,8 @@ const rebrand = Effect.fn("rebrand")(function* (
 
   for (const change of changes)
     yield* Console.log(`  ${change.rule}: ${change.file} (${change.count})`);
+  for (const rename of pendingRenames)
+    yield* Console.log(`  rename: ${rename.from} -> ${rename.to}`);
 
   const stale = changes.length > 0 || pendingRenames.length > 0 || !regularFiles.has(METAINFO_NEW);
   if (checkOnly && stale) {
