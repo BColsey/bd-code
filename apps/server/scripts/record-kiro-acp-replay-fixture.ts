@@ -214,7 +214,7 @@ function wireToEntries(wire: ReadonlyArray<WireMessage>): {
   return { entries, droppedFrames };
 }
 
-const BD_INSTRUCTIONS_BODY = /<t3_code_instructions>\n[\s\S]*?\n<\/t3_code_instructions>/u;
+const BD_INSTRUCTIONS_BODY = /<bd_code_instructions>\n[\s\S]*?\n<\/bd_code_instructions>/u;
 // A turn on another model sends its own runtime info, which the filter below
 // keeps; its model stays pinned and the linking guidance does not.
 const PULL_REQUEST_LINKING_BODY = /<pull_request_linking>\n[\s\S]*?\n<\/pull_request_linking>/u;
@@ -258,7 +258,7 @@ function normalizeOutboundFrame(frame: Record<string, unknown>, runtimeInstructi
                   text: part.text
                     .replace(
                       BD_INSTRUCTIONS_BODY,
-                      "<t3_code_instructions>\n<any>\n</t3_code_instructions>",
+                      "<bd_code_instructions>\n<any>\n</bd_code_instructions>",
                     )
                     .replace(
                       PULL_REQUEST_LINKING_BODY,

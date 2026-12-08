@@ -93,8 +93,8 @@ describe("Pi orchestration prompt section", () => {
       { ui: { notify: assert.fail } },
     );
     assert.isUndefined(result);
-    assert.include(sections.t3_code_orchestration, "orchestrator_capabilities");
-    assert.include(sections.t3_code_orchestration, PULL_REQUEST_LINKING_INSTRUCTIONS);
+    assert.include(sections.bd_code_orchestration, "orchestrator_capabilities");
+    assert.include(sections.bd_code_orchestration, PULL_REQUEST_LINKING_INSTRUCTIONS);
   });
 });
 

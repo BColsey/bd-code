@@ -237,7 +237,7 @@ const captureCodex = async (scratch: string) => {
       cwd: project,
       model: MODEL,
       input: [{ type: "text", text: PROMPT, text_elements: [] }],
-      additionalContext: { t3_code_runtime: { kind: "application", value: MARKER } },
+      additionalContext: { bd_code_runtime: { kind: "application", value: MARKER } },
       summary: "detailed",
       approvalsReviewer: "user",
       approvalPolicy: "never",

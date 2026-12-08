@@ -46,7 +46,7 @@ describe("Codex runtime context", () => {
 describe("Codex orchestration context", () => {
   it("routes subagents native first, delegate_task for the rest", () => {
     const orchestration = Object.entries(buildCodexAdditionalContext({ model: "gpt-6.1-sol" }))
-      .filter(([key]) => key.startsWith("t3_code_orchestration_"))
+      .filter(([key]) => key.startsWith("bd_code_orchestration_"))
       .map(([, entry]) => entry.value)
       .join("\n");
 
@@ -70,7 +70,7 @@ describe("Codex orchestration context", () => {
 describe("Codex device context", () => {
   it("adds the shared device block only when the session holds device access", () => {
     const tools = (device: boolean) =>
-      buildCodexAdditionalContext({ model: "gpt-6.1-sol" }, { browser: true, device }).t3_code_tools
+      buildCodexAdditionalContext({ model: "gpt-6.1-sol" }, { browser: true, device }).bd_code_tools
         ?.value ?? "";
 
     NodeAssert.ok(tools(true).includes(BD_CODE_DEVICE_TOOL_INSTRUCTIONS));
@@ -80,5 +80,5 @@ describe("Codex device context", () => {
 });
 
 function runtimeInstructions(runtime: Parameters<typeof buildCodexAdditionalContext>[0]) {
-  return buildCodexAdditionalContext(runtime).t3_code_runtime!.value;
+  return buildCodexAdditionalContext(runtime).bd_code_runtime!.value;
 }

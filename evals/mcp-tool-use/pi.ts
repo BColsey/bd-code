@@ -55,7 +55,7 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 const valueText = (value: unknown) =>
   typeof value === "string" ? value : (JSON.stringify(value) ?? "");
 
-const SECTION = /<t3_code_orchestration>\n[\s\S]*?\n<\/t3_code_orchestration>/;
+const SECTION = /<bd_code_orchestration>\n[\s\S]*?\n<\/bd_code_orchestration>/;
 export const PI_CWD = "/home/user/app";
 
 /** Pi's system prompt with T3's section from this checkout, as the bridge adds it. */
@@ -65,12 +65,12 @@ export const piSystemPrompt = (template: PiTemplate) => {
   );
   const text = valueText(system?.content);
   if (!SECTION.test(text)) {
-    throw new Error("The Pi template needs Pi's <t3_code_orchestration> section.");
+    throw new Error("The Pi template needs Pi's <bd_code_orchestration> section.");
   }
   return text
     .replace(
       SECTION,
-      `<t3_code_orchestration>\n${BD_CODE_ORCHESTRATION_INSTRUCTIONS.trim()}\n</t3_code_orchestration>`,
+      `<bd_code_orchestration>\n${BD_CODE_ORCHESTRATION_INSTRUCTIONS.trim()}\n</bd_code_orchestration>`,
     )
     .replace(/<cwd>\n.*\n<\/cwd>/, `<cwd>\n${PI_CWD}\n</cwd>`);
 };

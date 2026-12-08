@@ -155,6 +155,7 @@ export const NAME_RULES: readonly NameRule[] = [
   },
   { name: "policy file", pattern: /(?<=\/etc\/)t3code(?=\/policy\.json)/g, to: id.cliBinary },
   { name: "D-Bus name", pattern: /com\.t3tools\.SnapShot/g, to: `${id.appId}.SnapShot` },
+  { name: "prompt tag", pattern: /(?<![\w-])t3_code_(?=[a-z])/g, to: "bd_code_" },
   { name: "workflow global", pattern: /(?<![\w.])T3(?=\.workflow\b)/g, to: "BD" },
   { name: "runtime", pattern: /(?<![\w-])t3-runtime(?=["'.])/g, to: `${id.cliBinary}-runtime` },
 ];

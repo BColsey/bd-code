@@ -95,14 +95,14 @@ it("puts this checkout's T3 section into Pi's prompt and grades Pi's tools by th
       {
         role: "developer",
         content:
-          "Pi.\n\n<cwd>\n/tmp/x\n</cwd>\n\n<t3_code_orchestration>\nold\n</t3_code_orchestration>",
+          "Pi.\n\n<cwd>\n/tmp/x\n</cwd>\n\n<bd_code_orchestration>\nold\n</bd_code_orchestration>",
       },
     ],
     tools: [],
   });
   assert.equal(
     system,
-    `Pi.\n\n<cwd>\n/home/user/app\n</cwd>\n\n<t3_code_orchestration>\n${BD_CODE_ORCHESTRATION_INSTRUCTIONS.trim()}\n</t3_code_orchestration>`,
+    `Pi.\n\n<cwd>\n/home/user/app\n</cwd>\n\n<bd_code_orchestration>\n${BD_CODE_ORCHESTRATION_INSTRUCTIONS.trim()}\n</bd_code_orchestration>`,
   );
   assert.deepStrictEqual(piParameters({}), { type: "object", properties: {} });
   assert.deepStrictEqual(
