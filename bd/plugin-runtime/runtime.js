@@ -7,8 +7,10 @@ export default String.raw`(function () {
   var root = document.documentElement;
   var dataset = root.dataset || {};
   var compat = dataset.bdCompat === "bd" ? "bd" : "m3-v1";
+  // A version 1 host knows only the m3: names.
+  var wire = compat === "bd" ? "bd:" : "m3:";
   var params = new URLSearchParams(window.location.search);
-  var paramId = params.get("m3_plugin_id");
+  var paramId = params.get("bd_plugin_id") || params.get("m3_plugin_id");
   var pluginId = compat === "bd" ? dataset.bdPlugin || paramId || "unknown" : paramId || "unknown";
 
   var status = document.querySelector(".bd-status");
@@ -35,7 +37,7 @@ export default String.raw`(function () {
       }, 15000);
       pending.set(id, { resolve: resolve, reject: reject, timer: timer });
       window.parent.postMessage(
-        { version: 1, type: "m3:command", id: id, pluginId: pluginId, command: name, payload: payload || {} },
+        { version: 1, type: wire + "command", id: id, pluginId: pluginId, command: name, payload: payload || {} },
         "*"
       );
     });
@@ -43,7 +45,7 @@ export default String.raw`(function () {
   if (!useSdk) {
     window.addEventListener("message", function (event) {
       var data = event.data;
-      if (!data || data.version !== 1 || data.type !== "m3:response") return;
+      if (!data || data.version !== 1 || data.type !== wire + "response") return;
       var entry = pending.get(data.id);
       if (!entry) return;
       pending.delete(data.id);

@@ -761,7 +761,7 @@ export class BdPluginHost {
       runtime.type === "static" ? runtime.entry.split("/").map(encodeURIComponent).join("/") : "";
     const id = encodeURIComponent(pluginId);
     return {
-      url: `/api/bd-plugin-frames/${id}/${token}/${entry}?m3_plugin_id=${id}`,
+      url: `/api/bd-plugin-frames/${id}/${token}/${entry}?bd_plugin_id=${id}`,
       token,
       expiresAt,
     };

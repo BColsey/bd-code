@@ -121,6 +121,16 @@ describe("plugin routes", () => {
     expect((await call(`${path}/settings`)).status).toBe(status);
   });
 
+  it.each(["/api/bd-plugins/sdk.js", "/api/m3-plugins/sdk.js"])(
+    "serves the SDK at %s",
+    async (path) => {
+      const { call } = fixture();
+      const response = await call(path);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain("window.BDPlugin = {");
+    },
+  );
+
   it("refuses a media ticket even beside a session that may maintain the environment", async () => {
     const { call } = fixture();
     expect((await call("/api/bd-plugins?wsTicket=ticket")).status).toBe(400);

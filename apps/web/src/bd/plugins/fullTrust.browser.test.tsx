@@ -35,7 +35,7 @@ const prepared: PrepareResult = {
 const installed: BdPluginRecord = {
   manifest: { ...OLD, slots: ["right-panel"], subscriptions: [] },
   enabled: true,
-  entryUrl: "/api/m3-plugins/static/old/index.html",
+  entryUrl: "/api/bd-plugins/static/old/index.html",
   bd: {
     apiVersion: 1,
     trust: "full-trust",
@@ -74,7 +74,7 @@ describe("a version 1 plugin", () => {
     const frame = page.getByTitle("Old notes");
     await expect
       .element(frame)
-      .toHaveAttribute("src", `${location.origin}/api/m3-plugins/static/old/index.html`);
+      .toHaveAttribute("src", `${location.origin}/api/bd-plugins/static/old/index.html`);
     await expect
       .element(frame)
       .toHaveAttribute("sandbox", "allow-scripts allow-forms allow-same-origin");

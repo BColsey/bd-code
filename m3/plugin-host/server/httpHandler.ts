@@ -101,11 +101,11 @@ export async function handleM3PluginHttpRequest(
   const pathname = parsedUrl.pathname;
   const method = request.method;
 
-  if (pathname === "/api/m3-plugins" && method === "GET") {
+  if (pathname === "/api/bd-plugins" && method === "GET") {
     return jsonResponse(await manager.list());
   }
 
-  if (pathname === "/api/m3-plugins/sdk.js" && method === "GET") {
+  if (pathname === "/api/bd-plugins/sdk.js" && method === "GET") {
     return {
       status: 200,
       headers: {
@@ -116,7 +116,7 @@ export async function handleM3PluginHttpRequest(
     };
   }
 
-  if (pathname === "/api/m3-plugins/install" && method === "POST") {
+  if (pathname === "/api/bd-plugins/install" && method === "POST") {
     const body = await readJsonBody(request);
     const source = typeof body.source === "string" ? body.source.trim() : "";
     if (!source) return errorResponse('Missing required field "source".', 400);
@@ -132,7 +132,7 @@ export async function handleM3PluginHttpRequest(
     }
   }
 
-  if (pathname === "/api/m3-plugins/uninstall" && method === "POST") {
+  if (pathname === "/api/bd-plugins/uninstall" && method === "POST") {
     const body = await readJsonBody(request);
     const pluginId = typeof body.pluginId === "string" ? body.pluginId.trim() : "";
     if (!pluginId) return errorResponse('Missing required field "pluginId".', 400);
@@ -140,7 +140,7 @@ export async function handleM3PluginHttpRequest(
     return jsonResponse({ ok: true, removed, pluginId });
   }
 
-  if (pathname === "/api/m3-plugins/toggle" && method === "POST") {
+  if (pathname === "/api/bd-plugins/toggle" && method === "POST") {
     const body = await readJsonBody(request);
     const pluginId = typeof body.pluginId === "string" ? body.pluginId.trim() : "";
     if (!pluginId || typeof body.enabled !== "boolean") {
@@ -154,12 +154,12 @@ export async function handleM3PluginHttpRequest(
     }
   }
 
-  if (pathname === "/api/m3-plugins/reload" && method === "POST") {
+  if (pathname === "/api/bd-plugins/reload" && method === "POST") {
     const result = await manager.reload();
     return jsonResponse({ ok: true, ...result });
   }
 
-  if (pathname === "/api/m3-plugins/event" && method === "POST") {
+  if (pathname === "/api/bd-plugins/event" && method === "POST") {
     const body = await readJsonBody(request);
     const eventName = typeof body.event === "string" ? body.event.trim() : "";
     const payload =
@@ -171,7 +171,7 @@ export async function handleM3PluginHttpRequest(
     return jsonResponse({ ok: true, message });
   }
 
-  const staticPrefix = "/api/m3-plugins/static/";
+  const staticPrefix = "/api/bd-plugins/static/";
   if (pathname.startsWith(staticPrefix) && method === "GET") {
     const rest = pathname.slice(staticPrefix.length);
     const slashIdx = rest.indexOf("/");
@@ -189,7 +189,7 @@ export async function handleM3PluginHttpRequest(
     };
   }
 
-  const sidecarPrefix = "/api/m3-plugins/sidecar/";
+  const sidecarPrefix = "/api/bd-plugins/sidecar/";
   if (pathname.startsWith(sidecarPrefix)) {
     const rest = pathname.slice(sidecarPrefix.length);
     const slashIdx = rest.indexOf("/");

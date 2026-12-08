@@ -52,8 +52,8 @@ export const routeLayer = Layer.unwrap(
     );
 
     return Layer.mergeAll(
-      HttpRouter.add("GET", "/api/m3-plugins", handler()),
-      HttpRouter.add("*", "/api/m3-plugins/*", handler()),
+      HttpRouter.add("GET", "/api/bd-plugins", handler()),
+      HttpRouter.add("*", "/api/bd-plugins/*", handler()),
       shutdownLayer,
     );
   }),

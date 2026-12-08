@@ -44,7 +44,7 @@ const fixture = (scopes: ReadonlyArray<AuthEnvironmentScope> | null) => {
 };
 
 const install = () =>
-  new Request("http://t3.test/api/m3-plugins/install", {
+  new Request("http://t3.test/api/bd-plugins/install", {
     method: "POST",
     headers: { "content-type": "text/plain" },
     body: JSON.stringify({ source: "https://example.test/plugin.git" }),
@@ -60,6 +60,6 @@ it.each([
 
 it("lists plugins for a session that may maintain the environment", async () => {
   const handler = fixture([AuthEnvironmentMaintainScope]);
-  const response = await handler(new Request("http://t3.test/api/m3-plugins"));
+  const response = await handler(new Request("http://t3.test/api/bd-plugins"));
   expect(response.status).toBe(200);
 });

@@ -58,7 +58,7 @@ const loaded = (element) => new Promise((resolve, reject) => {
   element.onerror = () => reject(new Error("error"));
 });
 const command = (id, name, payload, extra) =>
-  ({ version: 1, type: "m3:command", id, command: name, payload, ...extra });
+  ({ version: 1, type: "bd:command", id, command: name, payload, ...extra });
 `;
 
 const manifest = (id: string, fields: Readonly<Record<string, unknown>>) =>
@@ -489,7 +489,7 @@ describe.each(LAYOUTS)("a version 2 panel as a %s page", (layout) => {
       attacker(panels)
         .received(id)
         .find(
-          (data) => isRecord(data) && data.type === "m3:event" && data.event === "message:sent",
+          (data) => isRecord(data) && data.type === "bd:event" && data.event === "message:sent",
         );
     await vi.waitFor(() => {
       expect(sent("quiet")).toMatchObject({ payload: { threadId: "thread-1" } });
@@ -536,7 +536,7 @@ describe.each(LAYOUTS)("a version 2 panel as a %s page", (layout) => {
         attacker(panels)
           .received(id)
           .flatMap((data) =>
-            isRecord(data) && data.type === "m3:response" ? [[String(data.id), data]] : [],
+            isRecord(data) && data.type === "bd:response" ? [[String(data.id), data]] : [],
           ),
       );
     await vi.waitFor(() => {
@@ -568,7 +568,7 @@ describe.each(LAYOUTS)("a version 2 panel as a %s page", (layout) => {
     stranger.setAttribute("sandbox", "allow-scripts");
     stranger.srcdoc = `<script>parent.postMessage(${JSON.stringify({
       version: 1,
-      type: "m3:command",
+      type: "bd:command",
       id: "stranger",
       command: "prompt:inject",
       payload: { text: "hi" },

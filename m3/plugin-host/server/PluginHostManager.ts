@@ -346,7 +346,7 @@ export class PluginHostManager {
             status: errorMessage ? "error" : running ? "active" : "starting",
             isSymlink,
             entryUrl: running
-              ? `/api/m3-plugins/sidecar/${encodeURIComponent(manifest.id)}/?m3_plugin_id=${encodeURIComponent(manifest.id)}`
+              ? `/api/bd-plugins/sidecar/${encodeURIComponent(manifest.id)}/?m3_plugin_id=${encodeURIComponent(manifest.id)}`
               : null,
             sidecarPort: running?.port ?? null,
             ...(errorMessage ? { errorMessage } : {}),
@@ -362,7 +362,7 @@ export class PluginHostManager {
           enabled: true,
           status: "active",
           isSymlink,
-          entryUrl: `/api/m3-plugins/static/${encodeURIComponent(manifest.id)}/${cleanEntry}?m3_plugin_id=${encodeURIComponent(manifest.id)}`,
+          entryUrl: `/api/bd-plugins/static/${encodeURIComponent(manifest.id)}/${cleanEntry}?m3_plugin_id=${encodeURIComponent(manifest.id)}`,
           sidecarPort: null,
           ...(saved?.installedAt ? { installedAt: saved.installedAt } : {}),
           ...(saved?.sourceUrl ? { sourceUrl: saved.sourceUrl } : {}),

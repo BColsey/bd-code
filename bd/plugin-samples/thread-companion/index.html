@@ -121,11 +121,11 @@
           if (event.source !== parent) return;
           const data = event.data;
           if (!data || data.version !== 1) return;
-          if (data.type === "m3:response" && pending.has(data.id)) {
+          if (data.type === "bd:response" && pending.has(data.id)) {
             const settle = pending.get(data.id);
             pending.delete(data.id);
             settle(data);
-          } else if (data.type === "m3:event") {
+          } else if (data.type === "bd:event") {
             for (const listener of listeners.get(data.event) ?? []) listener(data.payload);
           }
         });
@@ -136,7 +136,7 @@
             pending.set(id, (data) =>
               data.ok ? resolve(data.result) : reject(new Error(data.error)),
             );
-            parent.postMessage({ version: 1, type: "m3:command", id, command, payload }, "*");
+            parent.postMessage({ version: 1, type: "bd:command", id, command, payload }, "*");
           });
 
         const on = (event, listener) => {

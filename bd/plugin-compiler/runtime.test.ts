@@ -269,7 +269,12 @@ const boot = (options: BootOptions): Harness => {
     command: (name) => posted.find((message) => message.command === name),
     respond: (id, outcome) =>
       windowListeners.get("message")?.({
-        data: { version: 1, type: "m3:response", id, ...outcome },
+        data: {
+          version: 1,
+          type: options.compat === "bd" ? "bd:response" : "m3:response",
+          id,
+          ...outcome,
+        },
       }),
   };
 };
@@ -318,7 +323,7 @@ describe("runtime", () => {
       expect.objectContaining({ command: "plugin:ready", payload: {} }),
       {
         version: 1,
-        type: "m3:command",
+        type: "bd:command",
         id: expect.any(String),
         pluginId: "release-checklist",
         command: "prompt:inject",
@@ -437,10 +442,18 @@ describe("runtime", () => {
     expect(
       boot({ compat: "m3-v1", search: "?m3_plugin_id=legacy" }).command("plugin:ready")?.pluginId,
     ).toBe("legacy");
+    expect(
+      boot({ compat: "m3-v1", search: "?bd_plugin_id=here" }).command("plugin:ready")?.pluginId,
+    ).toBe("here");
     expect(boot({ compat: "m3-v1" }).command("plugin:ready")?.pluginId).toBe("unknown");
     expect(
       boot({ compat: "bd", search: "?m3_plugin_id=other" }).command("plugin:ready")?.pluginId,
     ).toBe("release-checklist");
+  });
+
+  it("speaks bd: names in bd mode and version 1's m3: names in m3-v1 mode", () => {
+    expect(boot({ compat: "bd" }).command("plugin:ready")?.type).toBe("bd:command");
+    expect(boot({ compat: "m3-v1" }).command("plugin:ready")?.type).toBe("m3:command");
   });
 
   it("keeps working when browser storage is refused", () => {

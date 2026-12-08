@@ -1,5 +1,5 @@
-// Routes for plugin host version 2 (bd/specs/plugin-host-v2.md). `/api/bd-plugins` is an alias of
-// `/api/m3-plugins`; both reach this handler after the session check.
+// Routes for plugin host version 2 (bd/specs/plugin-host-v2.md). Version 1's address reaches the
+// same routes; both reach this handler after the session check.
 import {
   handleM3PluginHttpRequest,
   type M3PluginHttpRequest,
@@ -34,6 +34,9 @@ async function readBody(request: M3PluginHttpRequest): Promise<Record<string, un
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+const BASE = "/api/bd-plugins";
+const LEGACY_BASE = "/api/m3-plugins";
+
 /** `<first>/<rest>` after a prefix, with the first segment decoded. */
 function split(pathname: string, prefix: string): { readonly id: string; readonly rest: string } {
   const remainder = pathname.slice(prefix.length);
@@ -65,9 +68,9 @@ async function route(
   context: BdPluginRequestContext,
 ): Promise<M3PluginHttpResponse> {
   const url = new URL(request.url, "http://localhost");
-  const base = "/api/m3-plugins";
-  const pathname = url.pathname.startsWith("/api/bd-plugins")
-    ? `${base}${url.pathname.slice("/api/bd-plugins".length)}`
+  const base = BASE;
+  const pathname = url.pathname.startsWith(LEGACY_BASE)
+    ? `${base}${url.pathname.slice(LEGACY_BASE.length)}`
     : url.pathname;
   const method = request.method;
   const at = (path: string, verb: string) => pathname === `${base}${path}` && method === verb;

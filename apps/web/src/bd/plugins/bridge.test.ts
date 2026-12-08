@@ -52,7 +52,7 @@ function fakeWindow() {
 
 const command = (command: string, payload?: Record<string, unknown>, extra = {}) => ({
   version: 1,
-  type: "m3:command",
+  type: "bd:command",
   id: `id-${command}`,
   command,
   ...(payload === undefined ? {} : { payload }),
@@ -96,7 +96,7 @@ describe("createPluginBridge", () => {
       message(other.window, jailed(command("storage:get", { key: "k" }, { pluginId: "storing" }))),
     );
     expect(other.next()).toMatchObject({
-      type: "m3:response",
+      type: "bd:response",
       ok: false,
       error: 'This plugin does not have the "storage" permission.',
     });
@@ -119,7 +119,7 @@ describe("createPluginBridge", () => {
     await bridge.handleMessage(message(frame.window, jailed(command("plugin:ready"))));
     expect(frame.next()).toEqual({
       version: 1,
-      type: "m3:response",
+      type: "bd:response",
       id: "id-plugin:ready",
       ok: true,
       result: {
@@ -256,10 +256,12 @@ describe("createPluginBridge", () => {
     bridge.emit("thread:selected", () => ({ threadId: "t" }));
 
     expect(none.posted).toEqual([]);
+    // No frame here has spoken, so each also hears the event under version 1's name.
     const events = (posted: unknown[]) =>
-      posted.map((entry) => {
+      posted.flatMap((entry) => {
+        if ((entry as { type: string }).type !== "bd:event") return [];
         const { event, payload } = entry as { event: string; payload: unknown };
-        return [event, payload];
+        return [[event, payload]];
       });
     expect(events(thread.posted)).toEqual([
       ["message:sent", { messageId: "m" }],
@@ -274,6 +276,30 @@ describe("createPluginBridge", () => {
       ["thread:selected", { threadId: "t" }],
     ]);
     expect(events(narrowed.posted)).toEqual([["thread:selected", { threadId: "t" }]]);
+  });
+
+  it("answers each frame in the names it used, and sends it events in them once it has spoken", async () => {
+    const bridge = createPluginBridge(operations());
+    const frame = fakeWindow();
+    bridge.register(frame.window, {
+      plugin: plugin({ permissions: ["events:thread"] }),
+      jailed: true,
+      onNavigated: () => {},
+    });
+    const types = () => frame.posted.splice(0).map((entry) => (entry as { type: string }).type);
+
+    bridge.emit("thread:selected", () => ({ threadId: "t" }));
+    expect(types()).toEqual(["bd:event", "m3:event"]);
+
+    await bridge.handleMessage(
+      message(frame.window, jailed({ ...command("plugin:ready"), type: "m3:command" })),
+    );
+    bridge.emit("thread:selected", () => ({ threadId: "t" }));
+    expect(types()).toEqual(["m3:response", "m3:event"]);
+
+    await bridge.handleMessage(message(frame.window, jailed(command("plugin:ready"))));
+    bridge.emit("thread:selected", () => ({ threadId: "t" }));
+    expect(types()).toEqual(["bd:response", "bd:event"]);
   });
 
   it("does not answer a frame removed while its command ran", async () => {
@@ -303,17 +329,22 @@ describe("createPluginBridge", () => {
 });
 
 describe("parseBridgeCommand", () => {
-  it("accepts version 1 commands and nothing else", () => {
+  it("accepts bd: commands, version 1's m3: commands, and nothing else", () => {
     expect(parseBridgeCommand(command("plugin:ready"))).toEqual({
+      prefix: "bd",
       id: "id-plugin:ready",
       command: "plugin:ready",
       payload: {},
     });
+    expect(parseBridgeCommand({ ...command("plugin:ready"), type: "m3:command" })).toMatchObject({
+      prefix: "m3",
+      command: "plugin:ready",
+    });
     expect(parseBridgeCommand({ ...command("plugin:ready"), version: 2 })).toBeNull();
-    expect(parseBridgeCommand({ ...command("plugin:ready"), type: "m3:response" })).toBeNull();
+    expect(parseBridgeCommand({ ...command("plugin:ready"), type: "bd:response" })).toBeNull();
     expect(parseBridgeCommand({ ...command("plugin:ready"), id: "x".repeat(129) })).toBeNull();
     expect(parseBridgeCommand({ ...command("plugin:ready"), payload: [1] })).toBeNull();
-    expect(parseBridgeCommand("m3:command")).toBeNull();
+    expect(parseBridgeCommand("bd:command")).toBeNull();
   });
 });
 
@@ -321,7 +352,7 @@ describe("jail", () => {
   it("lets the jail load only the panel's own document", () => {
     expect(
       panelFrameSource(
-        "http://127.0.0.1:3773/api/bd-plugin-frames/notes/AbC-_9/index.html?m3_plugin_id=notes",
+        "http://127.0.0.1:3773/api/bd-plugin-frames/notes/AbC-_9/index.html?bd_plugin_id=notes",
       ),
     ).toBe("http://127.0.0.1:3773/api/bd-plugin-frames/notes/AbC-_9/index.html");
     for (const url of [

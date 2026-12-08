@@ -2,7 +2,7 @@ import { T, Var, useGT } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 const M3_PLUGIN_BRIDGE_VERSION = 1 as const;
-const API_BASE = "/api/m3-plugins";
+const API_BASE = "/api/bd-plugins";
 
 type M3PluginSlot = "sidebar-tab" | "right-panel" | "thread-toolbar" | "modal";
 

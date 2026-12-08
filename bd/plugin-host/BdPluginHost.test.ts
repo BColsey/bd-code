@@ -150,7 +150,7 @@ describe("install with consent", () => {
     const plugin = await install(legacy("old"), true);
     expect(plugin.bd).toMatchObject({ apiVersion: 1, trust: "full-trust", delivery: "full-trust" });
     expect(plugin.bd.grant.legacy).toBe(true);
-    expect(plugin.entryUrl).toContain("/api/m3-plugins/static/old/index.html");
+    expect(plugin.entryUrl).toContain("/api/bd-plugins/static/old/index.html");
   });
 });
 
@@ -214,7 +214,7 @@ describe("frames", () => {
     const { host, install } = await setup();
     expect((await install(multiFile("board"))).bd.delivery).toBe("frame");
     const { url, token } = await host.mintFrame("board");
-    expect(url).toBe(`/api/bd-plugin-frames/board/${token}/index.html?m3_plugin_id=board`);
+    expect(url).toBe(`/api/bd-plugin-frames/board/${token}/index.html?bd_plugin_id=board`);
     const response = await host.serveFrame("board", token, "app.js", request(), ORIGIN);
     expect(response.status).toBe(200);
     expect(response.headers["content-security-policy"]).toBe(

@@ -14,8 +14,10 @@ import { m } from "~/i18n/messages";
 
 import { readJailNotice } from "./jail";
 import {
+  BRIDGE_PREFIXES,
   type BridgeCommand,
   type BridgeOutcome,
+  type BridgePrefix,
   bridgeEvent,
   bridgeResponse,
   isRecord,
@@ -148,6 +150,8 @@ export function createPluginBridge(
   } = {},
 ): PluginBridge {
   const frames = new Map<MessageEventSource, BridgeFrame>();
+  // The names each frame last spoke. Until it speaks, it hears events in both.
+  const prefixes = new WeakMap<BridgeFrame, BridgePrefix>();
 
   const run = async (frame: BridgeFrame, request: BridgeCommand): Promise<BridgeOutcome> => {
     const { plugin } = frame;
@@ -230,6 +234,7 @@ export function createPluginBridge(
       options.onIgnored?.("not-a-command");
       return;
     }
+    prefixes.set(frame, request.prefix);
     await run(frame, request)
       .catch((error: unknown): BridgeOutcome => ({
         ok: false,
@@ -238,7 +243,7 @@ export function createPluginBridge(
       .then((outcome) => {
         // A frame removed while its command ran gets no answer.
         if (frames.get(source) !== frame) return;
-        (source as Window).postMessage(bridgeResponse(request.id, outcome), "*");
+        (source as Window).postMessage(bridgeResponse(request.prefix, request.id, outcome), "*");
       });
   };
 
@@ -256,7 +261,10 @@ export function createPluginBridge(
         if (!decision.deliver) continue;
         const body = payload(decision.content && mayReceiveContent(frame.plugin));
         if (!isRecord(body)) continue;
-        (source as Window).postMessage(bridgeEvent(event, body), "*");
+        const spoken = prefixes.get(frame);
+        for (const prefix of spoken === undefined ? BRIDGE_PREFIXES : [spoken]) {
+          (source as Window).postMessage(bridgeEvent(prefix, event, body), "*");
+        }
       }
     },
     hasFrames: () => frames.size > 0,
