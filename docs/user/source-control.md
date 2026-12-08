@@ -112,7 +112,7 @@ export BDCODE_BITBUCKET_API_TOKEN="your-token"
 
 For a background service, put these `KEY=VALUE` entries in
 [`service.env`](./background-service.md#configure-the-service-environment)
-under T3 home, then run `bdcode service restart`. Service installation and updates
+under BD Code home, then run `bdcode service restart`. Service installation and updates
 preserve that file.
 
 ### Azure DevOps
@@ -145,7 +145,7 @@ Merging a stack lands it through GitCafe, and updating a branch restacks the lay
 ### TanStack Source
 
 TanStack Source is in private beta, so the server shows it only when its environment turns the flag
-on: `export BDCODE_FEATURE_FLAGS=tanstack_source` in your shell profile, then restart T3 Code. Separate
+on: `export BDCODE_FEATURE_FLAGS=tanstack_source` in your shell profile, then restart BD Code. Separate
 several flags with commas. A value already set in the server's own environment, such as a service
 definition, is used instead of the profile. Install its CLI and sign in:
 
@@ -182,7 +182,7 @@ from GitHub keep their pull requests on GitHub; open those from the GitHub remot
 
 To start from nothing, choose **New project** in the command palette (`Cmd/Ctrl+K`), or
 **New project** under **Add Project** on any client, and type a name. BD Code makes a Git
-repository in `~/.bdcode/projects` (the `projects` folder of your T3 data directory) with a README,
+repository in `~/.bdcode/projects` (the `projects` folder of your BD Code data directory) with a README,
 an icon, and a first commit, then opens a new thread in it. Until the project has a thread, new
 threads work in its folder, even when your default is a new worktree. The folder is named after the project,
 like `pinball-stats` for "Pinball Stats". Turn on **Create private repository on GitHub** to also

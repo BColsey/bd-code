@@ -23,7 +23,7 @@ The desktop app includes the `bdcode` command; see [The `bdcode` command](./inst
 {
   "schemaVersion": 1,
   "organization": "Example Corp",
-  "supportUrl": "https://it.example.com/t3",
+  "supportUrl": "https://it.example.com/bdcode",
   "settings": {
     "defaultRuntimeMode": { "value": "approval-required", "locked": false },
     "enableAgentBrowserAccess": { "value": false, "locked": true }
@@ -63,12 +63,12 @@ administrators.
 become arrays. To make the payload from a policy file you checked, run
 `plutil -convert xml1 -o io.github.bcolsey.bdcode.plist policy.json` and upload the result, or run
 `bdcode policy templates <directory> --policy policy.json` to write a complete
-`macos/t3code.mobileconfig`. Install it as
+`macos/bdcode.mobileconfig`. Install it as
 a device profile, since BD Code ignores user profiles, and deploy only one profile for this domain.
 A profile cannot hold `null`, so use a policy file if a setting's value must be `null`.
 
 **Windows Group Policy.** Run `bdcode policy templates <directory>` and copy
-`windows/t3code.admx` and `windows/en-US/t3code.adml` into your `PolicyDefinitions` folder or
+`windows/bdcode.admx` and `windows/en-US/bdcode.adml` into your `PolicyDefinitions` folder or
 central store, or import them into Intune. The policies appear under Computer Configuration >
 Administrative Templates > BD Code. Set **Organization** whenever you set any other BD Code policy.
 Locks and provider fields go in the two JSON policies, as the same objects a policy file would hold.
@@ -177,7 +177,7 @@ A few settings need care:
         }
       }
     },
-    "updates": { "mode": "auto", "feedUrl": "https://updates.example.com/t3code/" }
+    "updates": { "mode": "auto", "feedUrl": "https://updates.example.com/bdcode/" }
   }
 }
 ```
@@ -215,7 +215,7 @@ The limit decides which modes BD Code asks the provider for. It is not a sandbox
 `clients` lists how the server may run:
 
 - `desktop`: as the desktop app's own server.
-- `local-browser`: as a server only browsers on this machine reach, such as `npx t3`.
+- `local-browser`: as a server only browsers on this machine reach, such as `bdcode serve` without network access.
 - `remote`: reachable from phones and other computers over the network.
 
 `remote` is the line that matters. A server reachable from the network also accepts browsers on
@@ -254,7 +254,7 @@ so restart BD Code after that.
   [Preview tunnel setting](./remote-access.md#browser-on-a-remote-environment).
 - `worktreeLayoutCommands: false`: BD Code does not run the
   [worktree layout commands](./multi-repo-projects.md#lay-the-folder-out-yourself) a project's
-  `t3.json` declares, whether or not a user approved them. Such a project gets no new worktree
+  `bdcode.json` declares, whether or not a user approved them. Such a project gets no new worktree
   threads; existing thread folders are restored as plain checkouts and removed without the
   project's `remove` command.
 
@@ -279,7 +279,7 @@ starts the binary you set.
 ### Updates
 
 BD Code never checks for, downloads or installs an update of itself, on any machine, so this limit
-has nothing to restrict. A policy file written for T3 Code may still carry `limits.updates`: its
+has nothing to restrict. An existing policy file may still carry `limits.updates`: its
 `mode`, `feedUrl` and `allowNightly` entries are accepted and ignored. To move machines to a new
 release, install it with your device management, as [Updating BD Code](./updating.md) describes.
 

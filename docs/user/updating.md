@@ -10,14 +10,13 @@ install the new release by hand. Release notes live on the releases page:
 Download the new build from the releases page and install it over the old one. Your threads,
 settings and data stay: they live in BD Code's data folder, not in the app.
 
-## A server you run by hand, or with `npx`
+## A server you run by hand
 
 Stop the server, install the release, then start it again with your usual options such as `--host`
 or `--tailscale-serve`.
 
-- **npm:** `npx t3@<version>` runs one version; `npm i -g t3@<version>` installs the `bdcode`
-  command at that version.
-- **Install script:** `BDCODE_VERSION=<version> sh scripts/install.sh` unpacks the release archive
+- **Install script:** `BDCODE_VERSION=<version> sh scripts/install.sh` downloads and unpacks
+  the release archive from GitHub Releases
   under `~/.bdcode/runtime/versions/<version>` and writes the `~/.local/bin/bdcode` launcher.
   `BDCODE_RELEASE_BASE_URL` selects a mirror.
 
@@ -68,13 +67,13 @@ use different update commands. Update those by hand, or point every instance of 
 same CLI. This runs the provider's own package manager; it never replaces BD Code.
 
 After a successful provider CLI update, BD Code refreshes model discovery for every enabled
-instance of that provider using its own configuration. Provider update checks must be on to
-download the latest BD Code model catalog; the setting is in **Settings → Maintenance**.
+instance of that provider using its own configuration. BD Code's built-in model manifest ships bundled with each release; **Provider update checks**
+in **Settings → Maintenance** governs only lookups for newer provider CLI releases.
 
 Provider updates do not restart running chats. An existing session can keep using the previous CLI
 until it ends. If discovery fails, check the provider status and refresh it again.
 
 ## Mobile app
 
-Install App Store or Google Play releases as usual. The app downloads no update itself. To update
+There is no App Store or Google Play release yet; install updated builds from the repository (or GitHub Releases when published). The app downloads no update itself. To update
 a server from your phone, use the commands above on that machine.

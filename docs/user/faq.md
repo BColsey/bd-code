@@ -4,20 +4,20 @@
 
 No. A harness is what turns an LLM into an agent: it gives the model tools, a way to call them, runs them, and hands the results back. Claude Code is kind of a harness. It is an interface (the TUI, the Code tab in the desktop app) plus a harness underneath (the Anthropic Agent SDK). Codex is the same split: the app plus the Codex App Server. BD Code uses those harnesses. It is not a harness, and it does not work without one.
 
-Chef = LLM. Kitchen = harness. BD Code = the restaurant that lets you bring whatever kitchen you want. Our MCP is a cookbook we hand the kitchen, but the chef won't open it unless you tell them to :) I wrote the long version here: [What is a harness?](https://t3.gg/blog/post/what-is-a-harness)
+Chef = LLM. Kitchen = harness. BD Code = the restaurant that lets you bring whatever kitchen you want. BD Code's MCP server is a cookbook handed to the kitchen, though the agent only opens it when asked.
 
 Bring your own: Claude Code, Codex, Cursor, Grok Build, OpenCode, Google Antigravity, Kiro, Pi, Muse Code, or fx. [Provider setup](./install.md#providers)
 
 ## Why use BD Code instead of Claude Code or the Codex app?
 
-We were inspired by the Codex desktop app, Conductor, Claude Desktop, and Cursor Glass, but none met our bar. What you get:
+What you get:
 
 - Bring your own sub. Claude, Codex, and whatever else you already have installed.
-- Best in class remote. Run `bdcode up` on any box and drive it from anywhere.
-- Best in class mobile app.
-- Truly 100% open source code (MIT). If we go the wrong direction, fork it under your own branding.
+- Remote access. Run `bdcode up` on any machine and connect from your desktop, browser, or phone.
+- Mobile companion app built from the repository.
+- MIT-licensed source code you can inspect, self-host, or fork under your own branding.
 
-Every harness feels nearly identical in here, so you can stop worrying about harnesses and focus on building :) [Install](./install.md)
+Every harness works behind the same interface, so you can focus on building. [Install](./install.md)
 
 ## Can I use BD Code with my Claude Code subscription?
 
@@ -25,15 +25,15 @@ Yes.
 
 ## How much does BD Code cost?
 
-Nothing. There's no way to pay us to use BD Code. You bring your own sub. It is free and open source (MIT). You still pay your provider like you already do. [Install](./install.md)
+Nothing. BD Code is free and open source (MIT); you bring your own provider subscription or API keys. [Install](./install.md)
 
 ## Why is my Claude 5-hour limit draining so fast?
 
-It shouldn't anymore. BD Code drives Claude through Anthropic's Agent SDK, and Anthropic's 5h meter used to charge Agent SDK usage about 1.7x more than using Claude Code directly. Weekly limits were never affected. Since v0.1.7, Claude in BD Code drains your 5h limit at the same rate as Claude Code. Still seeing it? [Update BD Code](./updating.md) on the machine that runs your agents. [My post on it](https://x.com/theo/status/2114166439813017873) ·
+It shouldn't anymore. BD Code drives Claude through Anthropic's Agent SDK, and Anthropic's 5h meter used to charge Agent SDK usage about 1.7x more than using Claude Code directly. Weekly limits were never affected. Since v0.1.7, Claude in BD Code drains your 5h limit at the same rate as Claude Code. Still seeing it? [Update BD Code](./updating.md) on the machine that runs your agents.
 
 ## How do I use BD Code remotely?
 
-Your agents run wherever BD Code runs: your desktop, a server, a VPS. You connect to it from anywhere. I do this constantly. Less than 5% of my prompts run on my laptop. Run `bdcode up` on that machine and you get really good remote support. Pair over the local network or Tailscale, or put a public address of your own in front of it. [Remote access](./remote-access.md)
+Your agents run wherever BD Code runs: your desktop, a server, or a VPS, and you connect from anywhere. Run `bdcode up` on that machine and pair over the local network or Tailscale, or put a public address of your own in front of it. [Remote access](./remote-access.md)
 
 ## How do I use BD Code on my phone?
 
@@ -41,15 +41,11 @@ Get the app from BD Code's [releases](https://github.com/BColsey/bd-code/release
 
 ## Will I get banned for using my subscription?
 
-No. We work with all of the labs and BD Code is within the TOS of Claude Code, Codex, and Google Antigravity. We worked directly with [SpaceXAI](https://x.com/SpaceXSI/status/2070195830192320600) to collaborate on the Grok Build and Cursor integrations. Everything else uses official ACP bindings.
-
-If it works in BD Code, you can trust it is safe.
+BD Code invokes each provider through its official CLI, SDK, or ACP binding (Claude Code via Anthropic's Agent SDK, Codex, Google Antigravity, Grok Build, Cursor, OpenCode, and ACP) using your own local authentication and configured endpoints.
 
 ## Can I add a bunch of accounts for one provider?
 
-I don't think BD Code is the right place to manage a pile of accounts. If we add an auto-switcher, we are risking TOS bans for our users.
-
-A separate work account is fine. Setup for two: [Codex](./providers-codex.md#use-multiple-accounts) · [Claude](./providers-claude.md#separate-accounts-or-configurations). For a bigger pool, manage them outside BD Code with a self-hosted proxy like [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI). I walked through how I use 6 Claude subs and 3 Codex subs in [this video](https://www.youtube.com/watch?v=D8PikZ1KhUo), and wrote up the setup in [this guide](https://gist.github.com/t3dotgg/59a521d2ee8d70aaf90e280c175072af). Hand it to your agent and it will walk you through it. Early apologies if it gets you banned 💀 After you set up a hub, BD Code can show its pooled limits under Usage. [Connect a hub](./usage.md#connect-a-cliproxyapi-hub)
+BD Code does not include an automatic multi-account switcher. A separate work account works through a second provider instance: [Codex](./providers-codex.md#use-multiple-accounts) · [Claude](./providers-claude.md#separate-accounts-or-configurations). For a larger pool, manage accounts outside BD Code with a self-hosted proxy such as [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI); BD Code can then show its pooled limits under Usage. [Connect a hub](./usage.md#connect-a-cliproxyapi-hub)
 
 ## Can I use an API key or OpenRouter instead of a subscription?
 
@@ -61,7 +57,7 @@ Yes, and this build puts them first. Point Pi, OpenCode, Claude, or Codex at Oll
 
 ## Does BD Code send my code anywhere else?
 
-No. Your code and prompts go from your machine to your provider (Anthropic, OpenAI, etc.), not to us. BD Code sends no product analytics at all. The same page lists the other calls BD Code makes by default, such as model catalog and update checks. [Network calls](./network-calls.md)
+No. Your code and prompts go from your machine directly to the provider you configured (Anthropic, OpenAI, a local inference server, and so on). BD Code sends no product analytics, crash reports, or update checks. The network-calls page lists every outbound request BD Code can make and which setting controls it. [Network calls](./network-calls.md)
 
 ## Worktrees are eating my disk. How do I clean them up?
 
@@ -79,6 +75,6 @@ Yes, all three. Desktop app, CLI, the works. One catch: there is no `bdcode` bin
 
 Almost always, the CLI is not installed or not on the `PATH` of the machine that runs the server. (Not your phone. The computer.) Log in on that machine first, like `codex login` or `claude auth login`. Still missing? Point **Binary path** at it in provider settings. Version managers love to cause this one. [Provider setup](./install.md#providers)
 
-## Can I fork or redistribute T3 Code?
+## Can I fork or redistribute BD Code?
 
-Yes, for the source code. The [MIT License](../../LICENSE) applies only to the source code, not to the T3 Code name, wordmark, logos, or branding. If you publish a fork or custom build, you must replace T3 Code's branding with your own and make it unmistakably clear that your project is unofficial and not affiliated with T3 Tools, Inc. Using the T3 Code name, wordmark, logo, or branding without being explicitly clear that your project is unofficial, or indicating that an unofficial project is an official version of T3 Code, is unlawful and will be pursued to the full extent of the law. See [TRADEMARK.md](../../TRADEMARK.md). BD Code is an unofficial fork and is not affiliated with T3 Tools, Inc.
+Yes, for the source code. The [MIT License](../../LICENSE) applies to the source code. See [TRADEMARK.md](../../TRADEMARK.md) and [origin notes](../../bd/origin/README.md) regarding branding and trademark terms.

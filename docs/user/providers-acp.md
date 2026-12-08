@@ -44,11 +44,11 @@ without expanding shell expressions.
 Registry agents always run on the machine that hosts your BD Code server. That stays true however you
 connect to the environment.
 
-Agents install under `tools/<agent-id>/<version>/` inside T3 home. BD Code verifies SHA-256 when the Registry entry
+Agents install under `tools/<agent-id>/<version>/` inside BD Code home. BD Code verifies SHA-256 when the Registry entry
 provides one; entries without a checksum retain the Registry's HTTPS distribution guarantee.
-Registry `npx` and `uvx` packages use T3-owned npm prefixes and Python tool directories at the exact
+Registry `npx` and `uvx` packages use BD Code-owned npm prefixes and Python tool directories at the exact
 version published by the Registry. Their commands are available in a new server terminal for
-sign-in and direct use. Removing an agent's last provider instance removes T3-managed binary files
+sign-in and direct use. Removing an agent's last provider instance removes BD Code-managed binary files
 but keeps package installs. To use an existing local binary, set **Executable override** explicitly.
 
 ## Signing in
@@ -93,7 +93,7 @@ running. Commands the agent names with a `$` prefix appear in BD Code's `$` skil
 ## Native sessions
 
 When an agent advertises ACP session listing and import support, expand its provider card,
-choose a project, and select **List sessions**. Importing one creates a deterministic T3 thread
+choose a project, and select **List sessions**. Importing one creates a deterministic BD Code thread
 backed by that native session. Importing the same agent session again returns the existing thread,
 including when another client performs the import.
 
@@ -121,7 +121,7 @@ Devin runs its commands through BD Code's terminals, and those commands follow t
 permission mode. For other agents, BD Code shows the command, output, and exit status the agent
 reports but does not run or stop their terminals.
 
-Registry agents can schedule work and use T3's MCP tools. Child-task presentation depends on what
+Registry agents can schedule work and use BD Code's MCP tools. Child-task presentation depends on what
 the agent exposes: ACP has no portable native subagent-lineage contract, so richer delegation views
 remain agent-specific.
 
@@ -134,7 +134,7 @@ conversation, without the turns you rolled back.
 Select an ACP model in **Settings → Threads → Text generation model** to use it for generated text,
 such as thread titles, commit messages, and pull request descriptions. Branch names use this model
 unless a source-control writer model is configured. Each request opens a separate session outside
-the project checkout. T3 requests session deletion when the agent supports it. The agent controls
+the project checkout. BD Code requests session deletion when the agent supports it. The agent controls
 whether it retains session history.
 
 ## Advanced configuration

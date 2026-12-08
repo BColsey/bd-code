@@ -57,7 +57,7 @@ malicious.
 
 ## Share a thread
 
-**Copy thread** copies a link such as `[Fix the login flow](t3-thread://v2/<environment>/<thread>)`.
+**Copy thread** copies a link such as `[Fix the login flow](bd-thread://v2/<environment>/<thread>)`.
 It opens the thread in BD Code, in any app signed in to the machine that runs it, and nowhere
 else. Paste it into a BD Code message or composer and it becomes a link to the thread there.
 Only someone connected to that machine can open it.

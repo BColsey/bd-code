@@ -35,7 +35,7 @@ pick up the new version. See [Updating BD Code](./updating.md).
 `bdcode uninstall` removes the background service, the `bdcode` launcher, and the
 downloaded versions after showing you the list and asking once. Your projects,
 threads, and settings under `~/.bdcode/userdata` are kept, along with `service.env`
-under T3 home. Pass `--yes` from a script.
+under BD Code home. Pass `--yes` from a script.
 
 ## Local network access
 
@@ -53,7 +53,7 @@ network. `bdcode status` says so, and `bdcode up --no-lan` turns it off. Any
 
 ## Configure the service environment
 
-Put custom environment variables in `service.env` under the service's T3 home
+Put custom environment variables in `service.env` under the service's BD Code home
 directory, normally `~/.bdcode/service.env`. This file survives service installation
 and updates. For example:
 
@@ -78,7 +78,7 @@ For a service installed before env-file support, run `bdcode service install` on
 with an up-to-date CLI.
 A missing file is ignored; other read failures stop service startup.
 If the file contains credentials, restrict access to that file with `chmod 600`
-(for the default T3 home, `chmod 600 ~/.bdcode/service.env`).
+(for the default BD Code home, `chmod 600 ~/.bdcode/service.env`).
 
 ## Platform support
 

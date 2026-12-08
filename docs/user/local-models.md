@@ -85,7 +85,7 @@ that start afterwards; a running session stays on the server and URL it started 
 
 A Pi instance linked to a server needs no `models.json` entry. BD Code registers the server in Pi
 as `t3-<server>` with every model the server reports, sized from what the server advertises, so
-pick a model such as `t3-rtx/your-model-id` in the model picker. These requests go through T3
+pick a model such as `t3-rtx/your-model-id` in the model picker. These requests go through BD
 Code's gateway, which:
 
 - sends at most **Max concurrent requests** to the server at once and queues the rest, so
@@ -111,8 +111,8 @@ only**. A text-only result applies to sessions that start afterwards. A day late
 returns as **Check images again**, in case the server now runs different weights under the same
 name.
 
-Linked Pi instances also offer Pi a lean set of T3 tools by default; see
-[T3 Tools](./providers-pi.md#t3-tools). They also compact long threads from the server's prompt
+Linked Pi instances also offer Pi a lean set of BD Code tools by default; see
+[BD Code tools](./providers-pi.md#bd-code-tools). They also compact long threads from the server's prompt
 cache; see [Compaction on Linked Servers](./providers-pi.md#compaction-on-linked-servers).
 
 ### See what your hardware did

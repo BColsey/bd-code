@@ -11,7 +11,7 @@ The project folder does not have to be a Git repository itself.
 
 ## Which repositories a project covers
 
-There is no list to keep. A project covers every repository inside its folder: T3 Code looks one
+There is no list to keep. A project covers every repository inside its folder: BD Code looks one
 level down, and one level further inside folders that are not repositories themselves, such as
 `src` or `packages`. It reads the disk each time, so a repository you clone there is part of the
 project straight away, and one you delete is gone from it. Worktrees of another repository are left
@@ -35,7 +35,7 @@ paths on one machine, so the same project on another machine has its own. A proj
 
 ### Leave a repository out
 
-To keep a repository inside the project folder out of the project, name it in the `t3.json` in the
+To keep a repository inside the project folder out of the project, name it in the `bdcode.json` in the
 project folder, relative to that folder:
 
 ```json
@@ -101,7 +101,7 @@ copies. Editing one changes it for every thread.
 
 If the default layout does not suit your project, for example because build output must be per
 thread, workspace metadata has to be generated, or submodules need preparing, the project can
-create the folder with its own command. Add this to the `t3.json` in the project folder:
+create the folder with its own command. Add this to the `bdcode.json` in the project folder:
 
 ```json
 {
@@ -125,12 +125,12 @@ place. It receives these environment variables:
 | `BD_WORKTREE_REPOSITORIES` | The repositories chosen for the thread, one path per line. |
 
 Every repository of the project that the command checks out at the same relative place becomes the
-thread's checkout of it. `remove` is optional and runs before T3 Code removes whatever is left.
+thread's checkout of it. `remove` is optional and runs before BD Code removes whatever is left.
 
 What the commands can rely on, and what they must do:
 
 - **Checkouts are linked worktrees on the thread's branch.** Make each one with
-  `git worktree add` from the repository it belongs to, on `BD_WORKTREE_BRANCH`. T3 Code later
+  `git worktree add` from the repository it belongs to, on `BD_WORKTREE_BRANCH`. BD Code later
   removes, restores, and renames these through Git, so it refuses a clone or a checkout on another
   branch and the thread does not start.
 - **`create` can run more than once.** It runs again when a thread's folder has gone missing, by
@@ -150,14 +150,14 @@ What the commands can rely on, and what they must do:
 
 #### Approve the commands
 
-T3 Code runs `create` and `remove` only after you have approved them. The first time you start a
+BD Code runs `create` and `remove` only after you have approved them. The first time you start a
 worktree thread in the project from the web or desktop app, it shows both commands in full and asks.
 **Approve and continue** records the approval and starts the thread; **Cancel** leaves your draft as
 it was. You can also review, approve, and revoke each command under **Worktree layout** in the
 project's settings. Approving needs a client that can use the terminal (`terminal:operate`).
 
 An approval is kept on the environment, not in the repository, and covers the exact text of one
-command for one project. When the text in `t3.json` changes, for example after a pull, the command
+command for one project. When the text in `bdcode.json` changes, for example after a pull, the command
 stops running until you approve the new text. An approval covers the command text only: when the
 command runs a script file, later changes to that file do not ask again.
 
@@ -207,7 +207,7 @@ restored:
 ## Limits
 
 - One Git action runs in one repository. There is no commit or push across several at once.
-- Only the project folder's `t3.json` is read. Setup scripts and actions inside one of its
+- Only the project folder's `bdcode.json` is read. Setup scripts and actions inside one of its
   repositories are not picked up.
 - The Diff pane's repository picker and the base branch field for a plain folder are on web and
   desktop only.

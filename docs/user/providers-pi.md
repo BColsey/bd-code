@@ -20,7 +20,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 If `pi` is not on the server's `PATH`, set Pi's binary path to the executable. Provider environment
 variables and launch arguments are also available for installations that need a custom agent
 directory, endpoint, or model configuration. `--provider` must be paired with `--model`. BD Code
-rejects launch arguments that change Pi's execution mode or select a session because T3 owns those
+rejects launch arguments that change Pi's execution mode or select a session because BD Code owns those
 parts of the process lifecycle.
 
 On a remote or headless server, connect to that machine over SSH and run `pi`, then `/login`.
@@ -55,9 +55,9 @@ Blocking `select`, `confirm`, `input`, and `editor` dialogs work in BD Code. Not
 the work log. Extensions can publish status text near the composer. Terminal titles and generic
 widgets do not have a BD Code equivalent.
 
-## T3 Tools
+## BD Code tools
 
-Pi's **T3 tools** setting chooses which BD Code tools Pi sees. **Full** offers all of them. **Lean**
+Pi's **BD Code tools** setting chooses which BD Code tools Pi sees. **Full** offers all of them. **Lean**
 offers only delegation, thread, project, worktree, secret and scheduling tools, which leaves a local
 model more context; Pi then cannot use the in-app browser, devices, HTML renders or pull request
 tools. **Automatic** uses Lean when the instance is linked to an enabled inference server and Full
