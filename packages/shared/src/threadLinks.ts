@@ -2,11 +2,17 @@ import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contract
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-export const THREAD_LINK_PROTOCOL = "t3-thread";
+import { LEGACY_THREAD_LINK_PROTOCOL } from "./legacyThreadLink.ts";
+
+const THREAD_LINK_PROTOCOL = "bd-thread";
+/** The schemes a link opens from; only the first is written. */
+export const THREAD_LINK_PROTOCOLS = [THREAD_LINK_PROTOCOL, LEGACY_THREAD_LINK_PROTOCOL] as const;
 const V1_PREFIX = `${THREAD_LINK_PROTOCOL}://v1/`;
 const V2_PREFIX = `${THREAD_LINK_PROTOCOL}://v2/`;
+const LEGACY_PREFIX = `${LEGACY_THREAD_LINK_PROTOCOL}://`;
 const HOSTED_SEGMENT = "[A-Za-z0-9_%-]+";
-const THREAD_HREF = String.raw`t3-thread:\/\/v[12]\/`;
+/** The start of a thread link's href, as a regular expression source. */
+export const THREAD_LINK_HREF = String.raw`(?:${THREAD_LINK_PROTOCOLS.join("|")}):\/\/v[12]\/`;
 // A label stops at any bracket, so a run of unclosed brackets is scanned once, not once per bracket.
 const LABEL = String.raw`[^[\]\n]*`;
 // Earlier alternatives claim text so later ones cannot match inside it: an escaped character opens
@@ -17,9 +23,9 @@ const THREAD_LINK_OUTSIDE_CODE = new RegExp(
     String.raw`(?<fence>(\`{3,}|~{3,})[\s\S]*?(?:\2|$))`,
     String.raw`(?<span>(\`+)[^\n]*?\4)`,
     // A labeled link's destination may be angle-bracketed, as CommonMark allows: [label](<href>).
-    String.raw`\[(?<label>${LABEL})\]\((?:<(?<angleHref>${THREAD_HREF}[^\s<>]+)>|(?<href>${THREAD_HREF}[^\s>)]+))\)`,
+    String.raw`\[(?<label>${LABEL})\]\((?:<(?<angleHref>${THREAD_LINK_HREF}[^\s<>]+)>|(?<href>${THREAD_LINK_HREF}[^\s>)]+))\)`,
     String.raw`\[${LABEL}\]\((?:<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?\)`,
-    String.raw`<(?<autolink>${THREAD_HREF}[^\s<>]+)>`,
+    String.raw`<(?<autolink>${THREAD_LINK_HREF}[^\s<>]+)>`,
   ].join("|"),
   "g",
 );
@@ -42,7 +48,7 @@ const hostedSegment = (id: string) =>
 
 /**
  * Opens the thread from anywhere through the web app at `origin`. BD Code has no hosted app to
- * default to, so a caller with none gives a `t3-thread` link (`formatThreadLink`) instead.
+ * default to, so a caller with none gives a `bd-thread` link (`formatThreadLink`) instead.
  */
 export function hostedThreadLink(ref: ScopedThreadRef, origin: string): string {
   const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
@@ -66,7 +72,10 @@ export function parseHostedThreadLink(href: string, origin: string): ThreadLink 
 }
 
 /** The ids as written. Thread ids can hold percent escapes of their own, so they are not decoded. */
-export function parseThreadLinkHref(href: string): ThreadLink | null {
+export function parseThreadLinkHref(written: string): ThreadLink | null {
+  const href = written.startsWith(LEGACY_PREFIX)
+    ? `${THREAD_LINK_PROTOCOL}${written.slice(LEGACY_THREAD_LINK_PROTOCOL.length)}`
+    : written;
   if (href.startsWith(V1_PREFIX)) {
     const threadId = Option.getOrNull(decodeThreadId(href.slice(V1_PREFIX.length)));
     return threadId === null ? null : { environmentId: null, threadId };
@@ -152,7 +161,7 @@ export function formatHostedThreadLink(
 }
 
 export function hasThreadLinks(markdown: string): boolean {
-  return markdown.includes(`${THREAD_LINK_PROTOCOL}://v`);
+  return THREAD_LINK_PROTOCOLS.some((protocol) => markdown.includes(`${protocol}://v`));
 }
 
 /** Every thread the markdown's links can name, so their titles are keyed reads. */

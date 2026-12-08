@@ -25,7 +25,7 @@ export interface ThreadReferenceCopyTarget {
 
 /**
  * What **Copy thread** copies: through `hostedAppUrl`, a web app's link that opens the thread from
- * anywhere; without one, a `t3-thread` link that opens it in BD Code. Either pastes back as a chip
+ * anywhere; without one, a `bd-thread` link that opens it in BD Code. Either pastes back as a chip
  * into any composer whose agent reads that thread's machine.
  */
 export function threadChipCopyTarget(
@@ -57,7 +57,7 @@ export function resolveThreadReferenceCopyTarget(
     readonly openPanelPullRequestUrl?: string | null | undefined;
     readonly pullRequests?: ReadonlyArray<ThreadPullRequestLink> | undefined;
     readonly linkedPullRequestUrl?: string | null;
-    /** A separately deployed web app's address; without one the copy is a `t3-thread` link. */
+    /** A separately deployed web app's address; without one the copy is a `bd-thread` link. */
     readonly hostedAppUrl?: string | undefined;
   },
   resolve: MFunctionType = mFallback,

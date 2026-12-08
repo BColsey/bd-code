@@ -32,17 +32,17 @@ it("links a thread on the address an outside client reached, and never on a host
   ).toBe("https://box.example.test/threads/environment-1/thread-1");
   // Without an address, and for a thread caller or a peer link, the link names no host.
   expect(McpInvocationContext.threadLinkFor(scope(outside), threadId, "Fix")).toBe(
-    "[Fix](t3-thread://v2/environment-1/thread-1)",
+    "[Fix](bd-thread://v2/environment-1/thread-1)",
   );
   expect(
     McpInvocationContext.threadLinkFor(scope(undefined, "https://box.example.test"), threadId),
-  ).toBe("<t3-thread://v2/environment-1/thread-1>");
+  ).toBe("<bd-thread://v2/environment-1/thread-1>");
   expect(
     McpInvocationContext.threadLinkFor(
       scope({ ...outside, linked: true }, "https://box.example.test"),
       threadId,
     ),
-  ).toBe("<t3-thread://v2/environment-1/thread-1>");
+  ).toBe("<bd-thread://v2/environment-1/thread-1>");
 });
 
 it.effect("reports other missing capabilities with the neutral error", () => {

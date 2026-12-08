@@ -16,7 +16,7 @@ import {
   formatComposerContextHref,
   parseComposerContextHref,
 } from "@t3tools/shared/composerContextReferences";
-import { hasThreadLinks, parseThreadLinkHref } from "@t3tools/shared/threadLinks";
+import { hasThreadLinks, parseThreadLinkHref, THREAD_LINK_HREF } from "@t3tools/shared/threadLinks";
 import { EXTENSIONLESS_FILE_NAMES } from "@t3tools/shared/markdownLinks";
 
 export function enrichedContextLinkPresentation(
@@ -63,7 +63,8 @@ export function threadChipTargets(
 ): ReadonlyArray<ThreadChipTarget> {
   const targets = new Map<string, ThreadChipTarget>();
   if (hasThreadLinks(markdown)) {
-    for (const [, href = ""] of markdown.matchAll(/\]\(<?(t3-thread:\/\/v[12]\/[^\s>)]+)>?\)/g)) {
+    const linkPattern = new RegExp(String.raw`\]\(<?(${THREAD_LINK_HREF}[^\s>)]+)>?\)`, "g");
+    for (const [, href = ""] of markdown.matchAll(linkPattern)) {
       const link = parseThreadLinkHref(href);
       if (link) {
         targets.set(href, {

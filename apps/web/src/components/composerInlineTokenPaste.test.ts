@@ -44,14 +44,14 @@ describe("importPastedComposerText", () => {
 
   it("makes a chip of a v2 link pasted without T3's clipboard format", () => {
     const text = importPastedComposerText(
-      clipboard({ "text/plain": "[Login](t3-thread://v2/env-1/thread-1)" }),
+      clipboard({ "text/plain": "[Login](bd-thread://v2/env-1/thread-1)" }),
       importAll([]),
     );
     expect(text).toBe(chip("Login"));
   });
 
   it("keeps the link when the composer cannot take the thread", () => {
-    const pasted = "<t3-thread://v2/env-1/thread-1>";
+    const pasted = "<bd-thread://v2/env-1/thread-1>";
     expect(importPastedComposerText(clipboard({ "text/plain": pasted }), () => new Map())).toBe(
       pasted,
     );

@@ -166,7 +166,7 @@ export interface McpInvocationScope {
 }
 
 /**
- * BD Code renders `t3-thread://` links as thread chips. Other MCP clients cannot open them, so
+ * BD Code renders `bd-thread://` links as thread chips. Other MCP clients cannot open them, so
  * one that reached this environment over HTTP gets a link on that address instead, never a
  * hosted app's. A known `title` labels the chip for clients that cannot load this environment's
  * threads.

@@ -10,8 +10,8 @@ import org.json.JSONArray
 
 internal object T3ComposerClipboard {
   // Pasted thread links become chips in JS; packages/shared/src/threadLinks.ts parses them, and it
-  // reads the t3-thread scheme only: no web address is a thread link.
-  fun hasThreadLink(text: String): Boolean = text.contains("t3-thread://v2/")
+  // reads the bd-thread scheme only: no web address is a thread link.
+  fun hasThreadLink(text: String): Boolean = text.contains("bd-thread://v2/")
 
   fun write(context: Context, text: String, fragment: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

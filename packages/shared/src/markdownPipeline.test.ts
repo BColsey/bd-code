@@ -5,6 +5,8 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import type { Link, Root, RootContent } from "mdast";
+
+import { LEGACY_THREAD_LINK_PROTOCOL } from "./legacyThreadLink.ts";
 import {
   CHAT_MARKDOWN_REHYPE_PLUGINS,
   CHAT_MARKDOWN_REMARK_PLUGINS,
@@ -415,7 +417,7 @@ it("preserves in-app thread links through the shared Markdown sanitizer", () => 
     .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
   const tree = processor.runSync(
     processor.parse(
-      '[Open thread](t3-thread://v1/thread)\n\n<t3-thread://v2/environment/thread:a%3A1>\n\n<a href="javascript:alert(1)">Unsafe</a>',
+      '[Open thread](bd-thread://v1/thread)\n\n<bd-thread://v2/environment/thread:a%3A1>\n\n<a href="javascript:alert(1)">Unsafe</a>',
     ),
   );
   expect(tree.children[0]).toMatchObject({
@@ -423,7 +425,7 @@ it("preserves in-app thread links through the shared Markdown sanitizer", () => 
     children: [
       {
         tagName: "a",
-        properties: { href: "t3-thread://v1/thread" },
+        properties: { href: "bd-thread://v1/thread" },
         children: [{ type: "text", value: "Open thread" }],
       },
     ],
@@ -433,12 +435,16 @@ it("preserves in-app thread links through the shared Markdown sanitizer", () => 
     children: [
       {
         tagName: "a",
-        properties: { href: "t3-thread://v2/environment/thread:a%3A1" },
-        children: [{ type: "text", value: "t3-thread://v2/environment/thread:a%3A1" }],
+        properties: { href: "bd-thread://v2/environment/thread:a%3A1" },
+        children: [{ type: "text", value: "bd-thread://v2/environment/thread:a%3A1" }],
       },
     ],
   });
   expect(JSON.stringify(tree)).not.toContain("javascript:");
+  const stored = `[Old](${LEGACY_THREAD_LINK_PROTOCOL}://v1/thread)`;
+  expect(JSON.stringify(processor.runSync(processor.parse(stored)))).toContain(
+    `"href":"${LEGACY_THREAD_LINK_PROTOCOL}://v1/thread"`,
+  );
 });
 
 it("builds the tree rehype-raw builds for markdown without HTML", () => {

@@ -100,7 +100,7 @@ describe("resolveThreadReferenceCopyTarget", () => {
     });
     // Without a hosted app, the plain text is the thread link BD Code renders, and it pastes back
     // as the copied record's chip.
-    expect(target!.value).toBe("[Fix the login flow](t3-thread://v2/env-1/thread-1)");
+    expect(target!.value).toBe("[Fix the login flow](bd-thread://v2/env-1/thread-1)");
     expect(threadLinkContextReferences(target!.value, pasted!.records, () => undefined)).toEqual({
       text: `[Fix the login flow](t3-context://v1/thread/${pasted!.records[0]!.contextId})`,
       records: pasted!.records,
