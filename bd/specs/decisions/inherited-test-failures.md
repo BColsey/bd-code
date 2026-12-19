@@ -130,6 +130,11 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   step. It required the preload to expose a Clerk passkeys global that no source in the base or here
   sets any more; the base's verifier and its test carry the same stale requirement. The requirement
   and the test's two references to it are removed.
+- The Codex cases in `ThreadFork.integration.test.ts` and `ThreadMergeBack.integration.test.ts`
+  stopped at `await_thread_idle` with the first run still `starting`. The merge-back case also
+  failed on the untouched base. On BD Code the replay driver rejected `initialize` at cursor 0:
+  both recordings expected T3 Code's client name and title. The rebrand tool now applies its
+  existing `clientInfo` anchor to both fixtures. The replay checks are unchanged.
 
 ## Skipped, cause not yet found
 
@@ -141,20 +146,17 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   which fails the untouched base with `OrchestratorV2ScenarioStepError: Invalid orchestrator
   scenario step await_thread_idle`, and may share the cause.
 - The `await_thread_idle` family: `apps/server/src/orchestration-v2/testkit/MuseReplayFixtures.integration.test.ts`
-  (all eight fixtures), `ThreadMergeBack.integration.test.ts` ("merges two sibling fork deltas into
-  the original codex thread"), `OrchestratorReplayRecovery.integration.test.ts` ("resumes a
-  provider-native Codex thread after recreating the orchestrator runtime") and, since the full
-  suite was run on `bd/p2-reliable-gate`, `ThreadFork.integration.test.ts` ("forks a Codex native
-  thread at the selected native turn boundary", the same step error). The scenario runner's
+  (all eight fixtures) and `OrchestratorReplayRecovery.integration.test.ts` ("resumes a
+  provider-native Codex thread after recreating the orchestrator runtime"). The scenario runner's
   `await_thread_idle` step in `OrchestratorScenario.ts` reports a run still in status `starting` with
-  no pending requests. `MuseReplayFixtures` "simple/muse" and the merge-back test fail the same way
-  on the untouched base, locally and outside CI; the recovery test was already known there. The same
+  no pending requests. `MuseReplayFixtures` "simple/muse" fails the same way on the untouched
+  base, locally and outside CI; the recovery test was already known there. The same
   step error failed 23 of the 26 cases in `CodexReplayFixtures.integration.test.ts` on `main`, and
   24 of the 26 in the full suite on `bd/p2-reliable-gate` (that file alone takes 24 minutes there,
   most of it waiting on the step). Not skipped: these tests should not
   disappear before the cause is known, because a turn that never leaves `starting` would be serious
-  in the app. Next action: a read-only scout finds what the run waits on in those five harnesses and
-  why the other providers' replays (Kiro's fifteen, for example) pass.
+  in the app. Next action: check each remaining replay driver's first mismatched frame, starting
+  with `initialize.clientInfo`, before investigating the idle wait.
 - The six web browser test files that import `apps/web/test/fakeEnvironment.ts` (`ChatView.browser.test.tsx`,
   `ChatView.handoffCompaction`, `ChatView.modelPick`, `Sidebar.drag`, `Sidebar.shortcuts`,
   `chat/DraftHeroHeadline`) die with an unhandled rejection inside vitest's browser mocker ("There was
