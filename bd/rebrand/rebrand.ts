@@ -1238,20 +1238,7 @@ const ANCHORS: Anchor[] = [
     'assert.include(t3SystemAppend("claude-sonnet-5-5"), "## T3 Code devices");',
     `assert.include(t3SystemAppend("claude-sonnet-5-5"), "## ${id.productName} devices");`,
   ),
-  // Codex replay fixtures record the `initialize` frame the product sends, and one the wrapper
-  // on a delegated message, so they name the product like the code that sends them. Recorded
-  // provider content keeps upstream's name.
-  ...inFiles(
-    [
-      "apps/server/src/orchestration-v2/testkit/fixtures/codex_model_reroute/codex_transcript.ndjson",
-      "apps/server/src/orchestration-v2/testkit/fixtures/command_output_streaming/codex_transcript.ndjson",
-      "apps/server/src/orchestration-v2/testkit/fixtures/delegated_task_status/codex_transcript.ndjson",
-      "apps/server/src/orchestration-v2/testkit/fixtures/thread_fork_native_prior_turn/codex_transcript.ndjson",
-      "apps/server/src/orchestration-v2/testkit/fixtures/thread_merge_back_siblings/codex_transcript.ndjson",
-    ],
-    '"clientInfo":{"name":"T3 Code","title":"T3 Code"',
-    `"clientInfo":{"name":"${id.productName}","title":"${id.productName}"`,
-  ),
+  // Only the outbound delegated message wrapper names this client, not recorded provider text.
   ...inFiles(
     [
       "apps/server/src/orchestration-v2/testkit/fixtures/delegated_task_status/codex_transcript.ndjson",
@@ -3097,7 +3084,26 @@ const rebrand = Effect.fn("rebrand")(function* (
     if (entry.text !== disk) changes.push({ file: generated.file, rule: "generated", count: 1 });
   }
 
-  for (const anchor of ANCHORS) {
+  // Check the client identity in every replay, including recordings added by an upstream sync.
+  const transcripts = (provider: string) =>
+    [...regularFiles].filter(
+      (file) =>
+        file.startsWith("apps/server/src/orchestration-v2/testkit/fixtures/") &&
+        file.endsWith(`/${provider}_transcript.ndjson`),
+    );
+  for (const anchor of [
+    ...ANCHORS,
+    ...inFiles(
+      transcripts("codex"),
+      '"clientInfo":{"name":"T3 Code","title":"T3 Code"',
+      `"clientInfo":{"name":"${id.productName}","title":"${id.productName}"`,
+    ),
+    ...inFiles(
+      transcripts("muse"),
+      '"clientInfo":{"name":"t3_code","title":"T3 Code"',
+      `"clientInfo":{"name":"${slug(id.productName).replaceAll("-", "_")}","title":"${id.productName}"`,
+    ),
+  ]) {
     // An anchor whose search text survives its own replacement can never be recognised as
     // applied, and applying it again would duplicate the block.
     if (anchor.to.includes(anchor.from)) {
@@ -3117,6 +3123,20 @@ const rebrand = Effect.fn("rebrand")(function* (
       problems.push(
         `${anchor.file}: anchor not found. Upstream changed it; re-curate it:\n${anchor.from}`,
       );
+    }
+  }
+
+  // Muse echoes the runtime instructions back in recorded provider events. Only edit requests.
+  for (const file of transcripts("muse")) {
+    for (const line of (yield* read(file)).split("\n")) {
+      if (!line.startsWith('{"type":"expect_outbound"') || !line.includes("<runtime_info>"))
+        continue;
+      const renamed = line.replace(/<runtime_info>.*?<\/runtime_info>/g, (info) =>
+        info.replaceAll("T3 Code", id.productName),
+      );
+      if (renamed === line) continue;
+      const count = yield* replaceAll(file, line, renamed);
+      changes.push({ file, rule: "Muse runtime instructions", count });
     }
   }
 
