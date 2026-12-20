@@ -6,7 +6,8 @@ import {
 import { createModelCapabilities } from "@t3tools/shared/model";
 import * as Predicate from "effect/Predicate";
 
-// xhigh/max require per-model thinkingLevelMap opt-in; global advertising makes set_thinking_level fail.
+// xhigh/max require per-model opt-in (`thinking.efforts` on OMP, `thinkingLevelMap` on Pi);
+// global advertising makes set_thinking_level fail.
 const PI_THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 
 export type PiThinkingLevel = (typeof PI_THINKING_LEVELS)[number];
@@ -115,6 +116,11 @@ function clampPiThinkingLevel(
 
 function supportedPiThinkingLevelsFromModel(model: unknown): ReadonlyArray<PiThinkingLevel> {
   if (recordField(model, "reasoning") !== true) return [];
+  const efforts = recordField(recordField(model, "thinking"), "efforts");
+  if (Array.isArray(efforts)) {
+    const supported = PI_THINKING_LEVELS.filter((level) => efforts.includes(level));
+    if (supported.length > 0) return supported[0] === "off" ? supported : ["off", ...supported];
+  }
   const thinkingLevelMap = thinkingLevelMapFromModel(model);
   return PI_THINKING_LEVELS.filter((level) => {
     const mapped = thinkingLevelMap?.[level];
