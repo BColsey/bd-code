@@ -140,6 +140,8 @@ function registerT3CacheCompaction(pi: ExtensionAPI) {
     const model = ctx.model;
     const previous = lastRequest;
     if (!isManagedModel(model) || previous === undefined || event.signal.aborted) return;
+    // Pi takes the last compaction result. Leave explicit /pi-vcc commands to their owner.
+    if (/^__pi_vcc__(?: |$)/.test(event.customInstructions?.trim() ?? "")) return;
     const projection = ctx.sessionManager.buildSessionProjection();
     const entries = projection.entries as unknown as ProjectedEntry[];
     const boundary = keptBoundaryIndex(entries, event.preparation.firstKeptEntryId);

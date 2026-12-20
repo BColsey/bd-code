@@ -6,6 +6,7 @@ import {
   PI_T3_CACHE_COMPACTION_SNIPPET,
   PI_T3_COMPACTION_INSTRUCTION,
 } from "./cacheCompactionExtensionSource.ts";
+import { PI_T3_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
 
 type Message = { readonly role: string; readonly content?: unknown };
 type Handler = (event: unknown, ctx: unknown) => Promise<unknown> | unknown;
@@ -52,6 +53,7 @@ async function compactWith(
   options: {
     readonly model?: typeof managedModel;
     readonly recorded?: unknown;
+    readonly instructions?: string;
     readonly tokensBefore?: number;
     readonly reply?: ReadonlyArray<{ type: string; text?: string }>;
   } = {},
@@ -80,7 +82,7 @@ async function compactWith(
       branchEntries: [
         { type: "compaction", details: { readFiles: ["old.ts"], modifiedFiles: ["src/a.ts"] } },
       ],
-      customInstructions: "Focus on tests.",
+      customInstructions: options.instructions ?? "Focus on tests.",
       signal: controller.signal,
     },
     {
@@ -124,6 +126,13 @@ async function compactWith(
 }
 
 describe("Pi prefix-reusing compaction", () => {
+  it("imports the Pi converter supplied by the test harness", () => {
+    assert.match(
+      NodeModule.stripTypeScriptTypes(PI_T3_MCP_EXTENSION_SOURCE),
+      /^import \{[^}]*\bconvertToLlm\b[^}]*\} from "@earendil-works\/pi-coding-agent";/m,
+    );
+  });
+
   it("sends the last request plus one instruction and keeps the latest turns", async () => {
     const { result, sent } = await compactWith();
     assert.equal(sent.length, 1);
@@ -186,6 +195,11 @@ describe("Pi prefix-reusing compaction", () => {
       sends: false,
     },
     { name: "no request recorded in this process", options: { recorded: undefined }, sends: false },
+    {
+      name: "an explicit pi-vcc request",
+      options: { instructions: "__pi_vcc__ keep:1" },
+      sends: false,
+    },
     {
       name: "a rendered request that does not extend the recorded one",
       options: { recorded: payloadFor(transcript.slice(0, 3), "high") },
