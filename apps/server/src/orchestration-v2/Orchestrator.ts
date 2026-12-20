@@ -69,6 +69,7 @@ import {
   type OrchestrationV2ModelSwitch,
   type OrchestrationV2Run,
   type OrchestrationV2RunAttempt,
+  type OrchestrationV2RuntimeRequest,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2ThreadShellSnapshot,
   type OrchestrationV2StoredEvent,
@@ -660,6 +661,14 @@ export function threadHasUnfinishedWork(records: {
         run.status !== "interrupted" &&
         run.status !== "rolled_back",
     ) || records.runtimeRequests.some((request) => request.status === "pending")
+  );
+}
+
+// A question answered by a follow-up message is not holding a provider callback open.
+function isBlockingRuntimeRequest(request: OrchestrationV2RuntimeRequest) {
+  return (
+    request.status === "pending" &&
+    (request.kind !== "user_input" || request.responseCapability.type !== "message")
   );
 }
 
@@ -4819,9 +4828,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const pendingRequests = projection.runtimeRequests.filter(
         (request) => request.status === "pending",
       );
-      const blockingRequestExists = pendingRequests.some(
-        (request) => request.kind !== "user_input" || request.responseCapability.type !== "message",
-      );
+      const blockingRequestExists = pendingRequests.some(isBlockingRuntimeRequest);
       // Settling detaches the provider session, which ends the work running inside it. Hold for
       // the work auto-settle waits on. Delegated tasks run in their own thread and survive.
       const awaitedSessionWorkExists =
@@ -7778,7 +7785,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     if (
       command.deliveryIntent === "auto" &&
       (dispatchMode.type === "steer_active" || dispatchMode.type === "restart_active") &&
-      (yield* stopReachedRun(command, command.threadId, dispatchMode.targetRunId))
+      (projection.runtimeRequests.some(isBlockingRuntimeRequest) ||
+        (yield* stopReachedRun(command, command.threadId, dispatchMode.targetRunId)))
     ) {
       dispatchMode = { type: "queue_after_active" };
     }
@@ -8007,7 +8015,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             (id) =>
               projection.subagents.find((task) => task.id === id)?.completionWake === "always",
           )
-        : noticeKind === "delegated_task" || commandNotice)
+        : noticeKind === "delegated_task" || commandNotice) &&
+      !projection.runtimeRequests.some(isBlockingRuntimeRequest)
     ) {
       const active = projection.runs.find((run) => run.status === "running");
       const providerThread = projection.providerThreads.find(
@@ -8031,6 +8040,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           .pipe(Effect.orElseSucceed(() => Option.none()));
         if (
           Option.isSome(session) &&
+          session.value.queueAutomaticNotices !== true &&
           session.value.providerSession.capabilities.turns.supportsActiveSteering &&
           session.value.providerSession.capabilities.turns.activeSteeringInterruptsTools !== true &&
           !(yield* stopReachedRun(command, command.threadId, active.id))
@@ -12267,6 +12277,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         commandId: command.commandId,
         commandType: command.type,
         cause: "Automatic completion deliveries cannot be promoted to Steer.",
+      });
+    }
+    if (projection.runtimeRequests.some(isBlockingRuntimeRequest)) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: "Resolve the pending runtime request before steering the current turn.",
       });
     }
 

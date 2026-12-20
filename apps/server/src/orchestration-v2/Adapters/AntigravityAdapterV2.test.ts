@@ -1332,6 +1332,8 @@ const openSessionWithRunningCommand = Effect.fn("openSessionWithRunningCommand")
   options?: {
     readonly profileDirectory?: string;
     readonly initialToolCalls?: ReadonlyArray<EffectAcpSchema.SessionUpdate>;
+    readonly failPrompt?: Deferred.Deferred<void>;
+    readonly onCancel?: Effect.Effect<void>;
   },
 ) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -1343,6 +1345,7 @@ const openSessionWithRunningCommand = Effect.fn("openSessionWithRunningCommand")
   type RuntimeService = AcpSessionRuntime.AcpSessionRuntime["Service"];
   let sessionUpdate: Parameters<RuntimeService["handleSessionUpdate"]>[0] | undefined;
   let requestPermission: Parameters<RuntimeService["handleRequestPermission"]>[0] | undefined;
+  let requestElicitation: Parameters<RuntimeService["handleElicitation"]>[0] | undefined;
   const send = (update: EffectAcpSchema.SessionUpdate) =>
     sessionUpdate === undefined
       ? Effect.die("the adapter must handle session updates")
@@ -1392,7 +1395,7 @@ const openSessionWithRunningCommand = Effect.fn("openSessionWithRunningCommand")
           ...runtime,
           cancel: Effect.sync(() => {
             cancels += 1;
-          }),
+          }).pipe(Effect.andThen(options?.onCancel ?? Effect.void)),
           handleSessionUpdate: (handler) =>
             Effect.sync(() => {
               sessionUpdate = handler;
@@ -1401,6 +1404,10 @@ const openSessionWithRunningCommand = Effect.fn("openSessionWithRunningCommand")
             Effect.sync(() => {
               requestPermission = handler;
             }).pipe(Effect.andThen(runtime.handleRequestPermission(handler))),
+          handleElicitation: (handler) =>
+            Effect.sync(() => {
+              requestElicitation = handler;
+            }).pipe(Effect.andThen(runtime.handleElicitation(handler))),
           prompt: (payload, promptOptions) =>
             Effect.gen(function* () {
               prompts.push({ prompt: payload.prompt, released: promptOptions?.released });
@@ -1436,6 +1443,13 @@ const openSessionWithRunningCommand = Effect.fn("openSessionWithRunningCommand")
               });
               yield* send(usage);
               if (steering?.holdsFirstPrompt === true) yield* Deferred.await(steered);
+              if (options?.failPrompt !== undefined) {
+                yield* Deferred.await(options.failPrompt);
+                return yield* new EffectAcpErrors.AcpTransportError({
+                  detail: "test prompt failure",
+                  cause: undefined,
+                });
+              }
               return { stopReason: "end_turn" as const };
             }),
         })),
@@ -1563,6 +1577,10 @@ const openSessionWithRunningCommand = Effect.fn("openSessionWithRunningCommand")
       requestPermission === undefined
         ? Effect.die("the adapter must handle permission requests")
         : requestPermission(...args),
+    requestElicitation: (...args: Parameters<NonNullable<typeof requestElicitation>>) =>
+      requestElicitation === undefined
+        ? Effect.die("the adapter must handle elicitation requests")
+        : requestElicitation(...args),
     cancels: () => cancels,
     prompts,
     releaseSteer: Deferred.succeed(releaseSteer, undefined),
@@ -1758,6 +1776,103 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
       );
       assert.lengthOf(offers, 0);
     }).pipe(Effect.provide(layerSession)),
+  );
+
+  it.effect(
+    "releases a pending reply and rejects late requests during failed prompt finalization",
+    () =>
+      Effect.gen(function* () {
+        const failPrompt = yield* Deferred.make<void>();
+        const requestReplied = yield* Deferred.make<void>();
+        const cancelFinished = yield* Deferred.make<void>();
+        let checkLateRequests: Effect.Effect<void> = Effect.die("late requests not configured");
+        const opened = yield* openSessionWithRunningCommand(
+          {},
+          undefined,
+          { agentVersion: "1.5.11", holdsFirstPrompt: false },
+          {
+            failPrompt,
+            onCancel: Effect.suspend(() => checkLateRequests).pipe(
+              Effect.andThen(Deferred.await(requestReplied)),
+              Effect.onExit((exit) => Deferred.done(cancelFinished, exit)),
+            ),
+          },
+        );
+        const params = {
+          sessionId: "mock-session-1",
+          toolCall: { toolCallId: "interaction_1", kind: "other", title: "Which port?" },
+          options: [
+            { optionId: "3000", name: "3000", kind: "allow_once" },
+            { optionId: "8080", name: "8080", kind: "allow_once" },
+          ],
+        } satisfies EffectAcpSchema.RequestPermissionRequest;
+        checkLateRequests = Effect.gen(function* () {
+          const permission = yield* opened.requestPermission(
+            { ...params, toolCall: { ...params.toolCall, toolCallId: "write-1", kind: "edit" } },
+            { requestId: "late-permission", method: "session/request_permission" },
+          );
+          assert.deepEqual(permission, { outcome: { outcome: "cancelled" } });
+          const elicitation = yield* opened.requestElicitation(
+            {
+              mode: "form",
+              sessionId: params.sessionId,
+              message: "Which port?",
+              requestedSchema: { type: "object", properties: { port: { type: "string" } } },
+            },
+            { requestId: "late-elicitation", method: "session/elicitation/create" },
+          );
+          assert.deepEqual(elicitation, { action: "cancel" });
+        }).pipe(Effect.orDie);
+        yield* opened.startTurn(1, false);
+        const question = yield* opened
+          .requestPermission(params, {
+            requestId: "question-1",
+            method: "session/request_permission",
+          })
+          .pipe(
+            Effect.tap(() => Deferred.succeed(requestReplied, undefined)),
+            Effect.forkScoped({ startImmediately: true }),
+          );
+        const pending = (yield* opened.until(
+          (event) =>
+            event.type === "runtime_request.updated" && event.runtimeRequest.status === "pending",
+        )).at(-1);
+        assert.ok(
+          pending?.type === "runtime_request.updated" &&
+            pending.threadId &&
+            pending.runtimeRequest.providerTurnId,
+        );
+        const declined = yield* opened.session
+          .steerTurn({
+            threadId: pending.threadId,
+            runId: RunId.make("run-antigravity-wake-1"),
+            providerThread: opened.providerThread,
+            providerTurnId: pending.runtimeRequest.providerTurnId,
+            message: {
+              messageId: MessageId.make("message-during-request"),
+              text: "Follow up",
+              attachments: [],
+              createdBy: "user",
+              creationSource: "web",
+            },
+          })
+          .pipe(Effect.flip);
+        assert.equal(declined._tag, "ProviderAdapterSteerDeclinedError");
+        assert.lengthOf(opened.prompts, 1);
+        yield* Deferred.succeed(failPrompt, undefined);
+        const events = yield* opened.throughTerminal;
+        const terminal = events.at(-1);
+        assert.isTrue(
+          events.some(
+            (event) =>
+              event.type === "runtime_request.updated" &&
+              event.runtimeRequest.status === "cancelled",
+          ),
+        );
+        assert.equal(terminal?.type === "turn.terminal" && terminal.status, "failed");
+        assert.deepEqual(yield* Fiber.join(question), { outcome: { outcome: "cancelled" } });
+        yield* Deferred.await(cancelFinished);
+      }).pipe(Effect.provide(layerSession)),
   );
 
   it.effect("keeps an unanswered question open past the command hold bound", () =>
@@ -2129,6 +2244,7 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
       });
       const { session, providerThread, command, usage, send, startTurn, until } = opened;
       assert.isTrue(session.providerSession.capabilities.turns.supportsActiveSteering);
+      assert.isTrue(session.queueAutomaticNotices);
       yield* startTurn(1, false);
       const started = yield* until(
         (event) =>

@@ -62,9 +62,13 @@ it.effect.each(
       [false, "during delivery"],
       [false, "before dispatch"],
       [true, "after delivery"],
+      [true, "with a question answered by follow-up message"],
       [true, "without native steering"],
       [true, "with interrupting native steering"],
       [true, "settled only"],
+      [true, "with a pending runtime request"],
+      [false, "with a pending runtime request"],
+      [true, "with notice steering disabled"],
       [false, "during continuation"],
       ["question", "during delivery"],
     ] as const
@@ -77,6 +81,9 @@ it.effect.each(
   })),
 )("delivers $label when completion wins $timing", ({ mailbox, question, timing }) =>
   Effect.gen(function* () {
+    const pendingRequest = timing === "with a pending runtime request";
+    const asyncQuestion = timing === "with a question answered by follow-up message";
+    const afterDelivery = timing === "after delivery" || asyncQuestion;
     const cwd = yield* checkpointWorkspace(`steering-completion-${timing.replaceAll(" ", "-")}`);
     const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterV2Event>();
     const started: ProviderAdapter.ProviderAdapterV2TurnInput[] = [];
@@ -102,6 +109,7 @@ it.effect.each(
           return {
             instanceId,
             driver,
+            queueAutomaticNotices: timing === "with notice steering disabled",
             providerSessionId: input.providerSessionId,
             providerSession: {
               id: input.providerSessionId,
@@ -161,7 +169,7 @@ it.effect.each(
             steerTurn: (turn) =>
               Effect.gen(function* () {
                 steerCalls += 1;
-                if (timing === "after delivery" || timing === "during continuation") return;
+                if (afterDelivery || timing === "during continuation") return;
                 yield* Deferred.succeed(steerEntered, undefined);
                 yield* Deferred.await(rejectSteer);
                 return yield* new ProviderAdapter.ProviderAdapterSteerRunError({
@@ -313,6 +321,7 @@ it.effect.each(
           mailbox || question
             ? { type: "queue_after_active" }
             : { type: "steer_active", targetRunId: first.runId },
+        ...(pendingRequest && !mailbox ? { deliveryIntent: "auto" as const } : {}),
         createdBy: mailbox || question ? "agent" : "user",
         creationSource: mailbox || question ? "server" : "web",
         ...(question
@@ -334,7 +343,53 @@ it.effect.each(
             }
           : {}),
       });
+      if (pendingRequest || asyncQuestion) {
+        const { providerSessions, providerTurns } =
+          yield* orchestrator.getThreadProjection(threadId);
+        const now = yield* DateTime.now;
+        yield* (yield* EventSink.EventSinkV2).write({
+          events: [
+            {
+              id: EventId.make("pending-approval"),
+              type: "runtime-request.updated",
+              threadId,
+              occurredAt: now,
+              payload: {
+                id: RuntimeRequestId.make("request:approval"),
+                nodeId: first.rootNodeId,
+                providerTurnId: providerTurns[0]!.id,
+                nativeRequestRef: null,
+                kind: asyncQuestion ? "user_input" : "command",
+                status: "pending",
+                responseCapability: asyncQuestion
+                  ? { type: "message" }
+                  : { type: "live", providerSessionId: providerSessions[0]!.id },
+                createdAt: now,
+                resolvedAt: null,
+              },
+            },
+          ],
+        });
+      }
       if (timing !== "before dispatch") yield* dispatchSteer;
+      if (pendingRequest || timing === "with notice steering disabled") {
+        const projection = yield* orchestrator.getThreadProjection(threadId);
+        const queued = projection.runs.find((run) => run.userMessageId === messageId);
+        assert.equal(queued?.status, "queued");
+        if (!mailbox) {
+          const refused = yield* orchestrator
+            .dispatch({
+              type: "queued-message.promote-to-steer",
+              commandId: CommandId.make("promote-during-approval"),
+              threadId,
+              queuedRunId: queued!.id,
+              targetRunId: first.runId,
+            })
+            .pipe(Effect.flip);
+          assert.include(userFacingDispatchErrorMessage(refused) ?? "", "pending runtime request");
+        }
+        if (pendingRequest) return;
+      }
       if (timing === "during continuation") {
         const projection = yield* orchestrator.getThreadProjection(threadId);
         const turn = projection.providerTurns[0]!;
@@ -358,7 +413,7 @@ it.effect.each(
         );
         return;
       }
-      if (timing === "after delivery") yield* worker.drain();
+      if (afterDelivery) yield* worker.drain();
       const delivery =
         timing === "during delivery" ? yield* worker.runOnce().pipe(Effect.forkScoped) : null;
       if (delivery !== null) yield* Deferred.await(steerEntered);
@@ -410,7 +465,7 @@ it.effect.each(
       yield* worker.drain();
       yield* orchestrator.resumeQueuedRuns;
       yield* worker.drain();
-      if (timing === "after delivery") {
+      if (afterDelivery) {
         assert.equal(steerCalls, 1);
         assert.equal(started.length, 1);
         if (mailbox) {
