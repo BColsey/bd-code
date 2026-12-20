@@ -4736,6 +4736,68 @@ describe("parseAgentSessionTranscript", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("reads OpenCode 2.4 reply parts in order, once, within the session byte budget", () =>
+    Effect.gen(function* () {
+      const at = Date.parse("2026-08-24T12:00:00.000Z");
+      yield* TestClock.setTime(at);
+      const dataHome = yield* makeTempDir("opencode-home-");
+      const workspace = yield* makeTempDir("opencode-workspace-");
+      const messages = [
+        { type: "user", data: { text: "Plan", time: { created: at } } },
+        { type: "assistant", data: { content: [], time: { created: at } } },
+        { type: "assistant", data: { content: [{ type: "text", text: "Inline" }] } },
+        { type: "assistant", data: { content: [{ type: "text", text: "Duplicate" }] } },
+      ];
+      yield* writeOpenCodeDatabase({
+        dataHome,
+        sessions: [{ id: "ses", directory: workspace, timeUpdated: at, messages }],
+      });
+      const db = NodePath.join(dataHome, "opencode", "opencode.db");
+      using database = new NodeSqlite.DatabaseSync(db);
+      database.exec(`CREATE TABLE session_part (
+        session_id TEXT, message_id TEXT, ordinal INTEGER, type TEXT, data TEXT
+      )`);
+      const insert = database.prepare("INSERT INTO session_part VALUES (?, ?, ?, ?, ?)");
+      let bytes = messages.reduce(
+        (sum, row) => sum + Buffer.byteLength(JSON.stringify(row.data)),
+        0,
+      );
+      for (const [message, ordinal, text] of [
+        ["ses-1", 2, "Second 界"],
+        ["ses-1", 1, "First"],
+        ["ses-3", 0, "Last"],
+      ] as const) {
+        const data = JSON.stringify({ text });
+        insert.run("ses", message, ordinal, "text", data);
+        bytes += Buffer.byteLength(data);
+      }
+      insert.run("ses", "ses-1", 0, "reasoning", '{"text":"hidden"}');
+      insert.run("other", "ses-1", 0, "text", '{"text":"unrelated"}');
+
+      const threads = yield* runRecentThreads({
+        claudeHomePath: yield* makeTempDir("claude-home-"),
+        codexHomePath: yield* makeTempDir("codex-home-"),
+        workspaceRoot: workspace,
+        providerInstances: openCodeInstance(dataHome),
+      });
+      expect(threads[0]?.messages.map((message) => message.text)).toEqual([
+        "Plan",
+        "First\nSecond 界",
+        "Inline",
+        "Last",
+      ]);
+      const atLimit = AgentSessionScanner.readOpenCodeSession(db, "ses", bytes);
+      expect(atLimit.bytesRead).toBe(bytes);
+      expect(atLimit.session).not.toBeNull();
+      expect(AgentSessionScanner.readOpenCodeSession(db, "ses", bytes - 1)).toEqual({
+        bytesRead: bytes,
+        session: null,
+      });
+      database.exec("ALTER TABLE session_part RENAME COLUMN ordinal TO position");
+      expect(() => AgentSessionScanner.readOpenCodeSession(db, "ses", bytes)).toThrow(/ordinal/);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("charges the exact stored bytes of OpenCode rows before accepting a session", () =>
     Effect.gen(function* () {
       const dataHome = yield* makeTempDir("t3code-opencode-home-");
