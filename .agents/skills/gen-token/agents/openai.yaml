@@ -1,0 +1,4 @@
+interface:
+  display_name: "Gen Token"
+  short_description: "Generate a token to pair with a BD Code server"
+  default_prompt: "Use $gen-token to generate a pairing token for my BD Code server."
