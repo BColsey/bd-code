@@ -339,7 +339,7 @@ const config: ExpoConfig = {
   android: {
     package: variant.androidPackage,
     // Sideloaded releases must raise this: Android refuses to install an equal or lower code.
-    versionCode: 2,
+    versionCode: 3,
     ...(repoEnv[GOOGLE_SERVICES_FILE_VARIABLE]
       ? { googleServicesFile: repoEnv[GOOGLE_SERVICES_FILE_VARIABLE] }
       : {}),
