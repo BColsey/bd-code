@@ -307,10 +307,25 @@ const ANCHORS: Anchor[] = [
     to: `/usr/share/doc/${id.cliBinary}/copyright`,
   },
   {
+    file: "scripts/build-desktop-artifact.ts",
+    from: '    name: "t3code",',
+    to: `    name: "${id.cliBinary}",`,
+  },
+  {
     file: "apps/desktop/resources/linux/io.github.bcolsey.bdcode.metainfo.xml",
     from: '<developer id="com.t3tools">',
     to: '<developer id="io.github.bcolsey">',
   },
+  ...inFiles(
+    [`apps/desktop/resources/linux/${id.appId}.metainfo.xml`],
+    "<name>T3 Tools Inc.</name>",
+    `<name>${id.productName}</name>`,
+  ),
+  ...inFiles(
+    [`apps/desktop/resources/linux/${id.appId}.metainfo.xml`],
+    ">t3code",
+    `>${id.cliBinary}`,
+  ),
   // The packaged app registers its link schemes with the OS (Info.plist and the desktop entry).
   ...inFiles(
     ["scripts/build-desktop-artifact.ts"],

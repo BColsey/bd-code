@@ -36,6 +36,14 @@ describe("renameUpstreamNames", () => {
     );
   });
 
+  it("matches the Linux helper names in both the packager and the runtime", () => {
+    const helpers =
+      "release/t3-${input.backend}-snap-shot t3-kde-snap-shot t3-hyprland-snap-shot t3-browser-secret";
+    expect(renameUpstreamNames(helpers).text).toBe(
+      "release/bd-${input.backend}-snap-shot bd-kde-snap-shot bd-hyprland-snap-shot bd-browser-secret",
+    );
+  });
+
   it("renames the MCP server in every form an agent sees, and leaves the theme and icon id", () => {
     const server = [
       `"mcp__t3-code__bd_thread_read" "mcp__t3_code" mcp_t3-code_x mcp__editor_t3_code_f6129534__x`,

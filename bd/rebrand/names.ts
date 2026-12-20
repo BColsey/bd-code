@@ -138,10 +138,10 @@ export const NAME_RULES: readonly NameRule[] = [
   { name: "build variable", pattern: /(?<=VITE_)T3CODE_(?=[A-Z0-9])/g, to: "BDCODE_" },
   { name: "build variable", pattern: /(?<=EXPO_PUBLIC_)T3_(?=[A-Z0-9])/g, to: "BD_" },
   {
-    name: "capture helper",
+    name: "Linux desktop helper",
     pattern: namePattern(
       String.raw`[\w-]`,
-      String.raw`t3-(?=hyprland-snap-shot\b|kde-snap-shot\b)`,
+      String.raw`t3-(?=(?:(?:hyprland|kde|\$\{input\.backend\})-snap-shot|browser-secret)\b)`,
     ),
     to: "bd-",
   },
