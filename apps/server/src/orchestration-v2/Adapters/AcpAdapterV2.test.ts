@@ -1940,6 +1940,9 @@ describe("AcpAdapterV2", () => {
         const instanceId = ProviderInstanceId.make(`idle-error-${details}`);
         const threadId = ThreadId.make(`thread-idle-error-${details}`);
         const childSessionId = "mock-child-session-idle-error";
+        let notify:
+          | Parameters<AcpSessionRuntime.AcpSessionRuntime["Service"]["handleSessionUpdate"]>[0]
+          | undefined;
         const adapter = yield* makeAcpAdapterV2({
           instanceId,
           selfInvocation: yield* resolveSelfInvocation(),
@@ -1967,6 +1970,13 @@ describe("AcpAdapterV2", () => {
               childProcessSpawner: yield* ChildProcessSpawner.ChildProcessSpawner,
               mockAgentPath: yield* bundledMockAgentPath,
               environment: { BD_ACP_IDLE_ERROR: details },
+              wrapRuntime: (service) => ({
+                ...service,
+                handleSessionUpdate: (handler) => {
+                  notify = handler;
+                  return service.handleSessionUpdate(handler);
+                },
+              }),
             }),
           },
         });
@@ -2015,15 +2025,24 @@ describe("AcpAdapterV2", () => {
           failed.childTurnsContinue,
           "the run keeps ingesting work that outlives the failed prompt",
         );
+        // The completion must follow the terminal, even if the runner stalls during the prompt.
+        assert.ok(notify && providerThread.nativeThreadRef?.nativeId);
+        yield* notify({
+          sessionId: providerThread.nativeThreadRef.nativeId,
+          update: {
+            sessionUpdate: "tool_call_update",
+            toolCallId: "tool-call-idle-error-subagent",
+            status: "completed",
+          },
+        });
         const lateSubagent = yield* runtime.events.pipe(
           Stream.filter(
             (event) => event.type === "subagent.updated" && event.subagent.status === "completed",
           ),
           Stream.runHead,
-          Effect.timeoutOption("2 seconds"),
         );
         assert.isTrue(
-          Option.isSome(lateSubagent) && Option.isSome(lateSubagent.value),
+          Option.isSome(lateSubagent),
           "a subagent finishing after the failed prompt still reports to the run",
         );
         assert.deepEqual(
