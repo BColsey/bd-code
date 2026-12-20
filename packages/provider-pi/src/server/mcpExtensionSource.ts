@@ -435,7 +435,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
   const registerTools = () => {
     // Preserve public names for saved loadouts and tool selectors. The alias,
     // Pi's own MCP name for T3, reserves it against Pi's configured MCP servers.
-    // model-only keeps it out of codemode; it hides its own declaration.
+    // model-only keeps the alias out of codemode.
     const prefixes = supportsExposure ? ["mcp__bd-code__", ALIAS_PREFIX] : ["mcp__bd-code__"];
     readOnlyMcpTools.clear();
     for (const tool of catalog) {
@@ -453,9 +453,13 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
           // T3's server still validates the arguments.
           description: isAlias ? "Same as mcp__bd-code__" + name + "." : (tool.description ?? name),
           parameters: jsonSchemaToTypebox(isAlias ? { type: "object" } : tool.inputSchema),
-          ...(supportsExposure ? { outputSchema: mcpOutputSchema(tool) } : {}),
-          ...(supportsExposure ? { exposure } : {}),
-          ...(isAlias ? { prepareLoadout: () => ({ hiddenDeclarations: [toolName] }) } : {}),
+          ...(supportsExposure ? {
+            outputSchema: mcpOutputSchema(tool),
+            exposure,
+            // Pi filters the whole transcript with the current loadout. Keep the alias
+            // hidden even after the public tool takes over, including its removal.
+            prepareLoadout: () => ({ hiddenDeclarations: [ALIAS_PREFIX + name] }),
+          } : {}),
           async execute(_toolCallId, params, signal) {
             // Another extension may switch the public tool off after reconciliation.
             if (
@@ -539,6 +543,24 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     const added = aliases.filter((name) => !loaded.includes(name));
     if (added.length > 0 || kept.length !== loaded.length) pi.setActiveTools([...kept, ...added]);
   };
+
+  // Pi searches only inactive tools. On repeat searches, distinguish exact names
+  // already callable from other tools the builtin just loaded.
+  pi.on("tool_result", (event) => {
+    if (event.toolName !== "tool_search" || event.isError || !supportsExposure || !hasBuiltinToolSearch()) return;
+    const query = event.input.query;
+    const loaded = (event.details as { loaded?: unknown } | undefined)?.loaded;
+    if (typeof query !== "string" || !Array.isArray(loaded)) return;
+    const terms = new Set(query.match(/[\\w-]+/g));
+    const active = pi.getActiveTools();
+    const already = catalog
+      .filter(({ name }) => terms.has(name) || terms.has("mcp__bd-code__" + name) || terms.has(ALIAS_PREFIX + name))
+      .map(({ name }) => "mcp__bd-code__" + name)
+      .filter((name) => active.includes(name) && !loaded.includes(name));
+    if (already.length === 0) return;
+    const text = "Already loaded and callable: " + already.join(", ") + ".\\nSearch of other tools:";
+    return { content: [{ type: "text", text }, ...event.content] };
+  });
 
   // Pi runs a message's tool calls after message_end handlers replace it.
   pi.on("message_end", (event) => {

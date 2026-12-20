@@ -64,6 +64,7 @@ export async function loadMcpBridge(
     readonly runtimeMode?: string;
     readonly toolProfile?: string;
     readonly inputSchema?: Record<string, unknown>;
+    readonly extraTools?: ReadonlyArray<string>;
   } = {},
 ) {
   const handlers = new Map<string, AgentStartHook>();
@@ -90,6 +91,7 @@ export async function loadMcpBridge(
       annotations: { readOnlyHint: false },
     },
     { name: "preview_snapshot", description: "Inspect the collaborative browser." },
+    ...(options.extraTools ?? []).map((name) => ({ name, description: name })),
   ].map((tool) => ({
     ...tool,
     inputSchema: options.inputSchema ?? { type: "object", properties: {} },
@@ -192,7 +194,7 @@ export async function loadMcpBridge(
         ["codemode", "deferred"].includes(exposureOf(tool.name)) ||
         (exposureOf(tool.name) === "direct" && activeTools.includes(tool.name)),
     );
-  const declaredTools = () => {
+  const declaredTools = (transcript?: ReadonlyArray<string>) => {
     const active = modelTools();
     const loadout = {
       declared: active,
@@ -203,7 +205,8 @@ export async function loadMcpBridge(
     const hidden = new Set(
       active.flatMap((tool) => tool.prepareLoadout?.(loadout)?.hiddenDeclarations ?? []),
     );
-    return active.map((tool) => tool.name).filter((name) => !hidden.has(name));
+    // Pi filters past additions and removals using the current loadout's hidden names.
+    return (transcript ?? active.map((tool) => tool.name)).filter((name) => !hidden.has(name));
   };
   return {
     handlers,
