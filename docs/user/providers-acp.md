@@ -39,6 +39,23 @@ credentials and skills remain managed by the installed agent or its wrapper. Mod
 options come from ACP, including model IDs that contain JSON. BD Code launches the executable directly
 without expanding shell expressions.
 
+### FreeHand
+
+[FreeHand](https://github.com/microsoft/FreeHand) is Microsoft's agent harness. It is not in the ACP Registry, so
+add it as a local command: the executable is `freehand` and its only argument is `acp`. Install it on the machine
+that runs the BD Code server with [its installer](https://github.com/microsoft/FreeHand#install), then run
+`freehand login` in a terminal on that machine. If `~/.local/bin` is not on the server's `PATH`, enter the path
+that `command -v freehand` prints.
+
+FreeHand offers no sign-in over ACP, so BD Code cannot sign in for it and its card shows **Available** without an
+account. It offers no models or modes either: the model picker shows **Default**, and each thread uses the model in
+`~/.freehand/config.json`. To run another model, add FreeHand's own options before `acp`, for example `--model` and
+the model's ID as the first two arguments.
+
+FreeHand has no sandbox and never asks for approval. Its commands run with the server account's permissions in
+every [permission mode](./permission-modes.md), and BD Code shows each command, its output, and its exit status.
+Each thread is a FreeHand session that `freehand` and `freehand web` open in the same folder.
+
 ## Where agents run
 
 Registry agents always run on the machine that hosts your BD Code server. That stays true however you
