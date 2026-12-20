@@ -31,3 +31,9 @@ tasks.withType(Test).configureEach {
     languageVersion = JavaLanguageVersion.of(21)
   }
 }
+
+// shortcut: genai-speech-recognition 1.0.0-alpha2 is published with Kotlin 2.4 metadata, which SDK 58's
+// Kotlin 2.2 reads only with this check skipped (its stdlib 2.4 still ships); upgrade Kotlin once Expo does.
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+  compilerOptions.freeCompilerArgs.add('-Xskip-metadata-version-check')
+}
