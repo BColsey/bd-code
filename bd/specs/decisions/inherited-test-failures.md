@@ -130,11 +130,14 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   step. It required the preload to expose a Clerk passkeys global that no source in the base or here
   sets any more; the base's verifier and its test carry the same stale requirement. The requirement
   and the test's two references to it are removed.
-- The Codex cases in `ThreadFork.integration.test.ts` and `ThreadMergeBack.integration.test.ts`
-  stopped at `await_thread_idle` with the first run still `starting`. The merge-back case also
-  failed on the untouched base. On BD Code the replay driver rejected `initialize` at cursor 0:
-  both recordings expected T3 Code's client name and title. The rebrand tool now applies its
-  existing `clientInfo` anchor to both fixtures. The replay checks are unchanged.
+- The Codex and Muse replays stalled at `await_thread_idle` or waiting for the first tool request.
+  The mismatch was earlier: the recordings expected T3 Code's `initialize.clientInfo`, and Muse
+  expected its name in the runtime instructions too. The rebrand tool checks the client identity
+  in all of these fixtures and rewrites the instructions only in outbound requests. The recorded
+  provider replies and replay comparisons stay intact.
+- `ServerEnvironment.test.ts` modelled a `t3` executable and a desktop-managed updater. The
+  launcher is `bdcode` and [ADR-0009](../../adr/0009-no-program-downloads-update-code-stubbed.md)
+  disables self-update in both modes, independently of install ownership.
 
 ## Skipped, cause not yet found
 
@@ -142,21 +145,7 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   `kiro_model_switch` fixture. It hangs until the 120 s test and hook timeouts, locally and on the
   self-hosted runners, on the untouched base as well. The other fifteen Kiro fixtures pass. It is
   skipped through `itRunsReplayFixtures`'s `skip` option, which leaves it visible in the output.
-  Next action: find which step the replay waits on. Start from `OrchestratorReplayRecovery.integration.test.ts`,
-  which fails the untouched base with `OrchestratorV2ScenarioStepError: Invalid orchestrator
-  scenario step await_thread_idle`, and may share the cause.
-- The `await_thread_idle` family: `apps/server/src/orchestration-v2/testkit/MuseReplayFixtures.integration.test.ts`
-  (all eight fixtures) and `OrchestratorReplayRecovery.integration.test.ts` ("resumes a
-  provider-native Codex thread after recreating the orchestrator runtime"). The scenario runner's
-  `await_thread_idle` step in `OrchestratorScenario.ts` reports a run still in status `starting` with
-  no pending requests. `MuseReplayFixtures` "simple/muse" fails the same way on the untouched
-  base, locally and outside CI; the recovery test was already known there. The same
-  step error failed 23 of the 26 cases in `CodexReplayFixtures.integration.test.ts` on `main`, and
-  24 of the 26 in the full suite on `bd/p2-reliable-gate` (that file alone takes 24 minutes there,
-  most of it waiting on the step). Not skipped: these tests should not
-  disappear before the cause is known, because a turn that never leaves `starting` would be serious
-  in the app. Next action: check each remaining replay driver's first mismatched frame, starting
-  with `initialize.clientInfo`, before investigating the idle wait.
+  Next action: check the first mismatched frame in the Kiro model-switch replay.
 - The six web browser test files that import `apps/web/test/fakeEnvironment.ts` (`ChatView.browser.test.tsx`,
   `ChatView.handoffCompaction`, `ChatView.modelPick`, `Sidebar.drag`, `Sidebar.shortcuts`,
   `chat/DraftHeroHeadline`) die with an unhandled rejection inside vitest's browser mocker ("There was
@@ -206,11 +195,7 @@ failures are in files byte-identical to `main`'s and fail alone on this machine;
 on the untouched base, so they are recorded here as inherited or environment-dependent by what they
 depend on, not by a base run. None was caused by the fork's work since `main`.
 
-- Environment-dependent, installed tools and launch: `apps/server/src/environment/ServerEnvironment.test.ts`,
-  "advertises desktop app updates only when the desktop can install them" (both cases) and
-  "publishes proven install ownership only for manually updated servers". The first two expect a
-  `serverSelfUpdate` the server does not advertise when run through Vite+'s bundled Node, and the
-  third expects install ownership `{ kind: 'npm-global', prefix }` where this launch reports none.
+- Environment-dependent, installed tools and launch:
   `apps/web/src/components/settings/localModelSetup.logic.test.ts`, "prefers an unchecked Pi over
   an installed Codex" and "recommends an installed Pi or OpenCode": the choices read the agents on
   this machine's PATH (pi, opencode and codex are installed here, and the expected order assumes

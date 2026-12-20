@@ -3,6 +3,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeUtil from "node:util";
 
 import * as NodeEffectCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -187,7 +188,7 @@ describe("bdcode push", () => {
     Effect.gen(function* () {
       const harness = makeHarness();
       const flagsOf = (output: Output) => {
-        const text = output.log.join("\n");
+        const text = NodeUtil.stripVTControlCharacters(output.log.join("\n"));
         const section = text.slice(text.indexOf("\nFLAGS\n"), text.indexOf("\nGLOBAL FLAGS\n"));
         return [...section.matchAll(/^\s{2}(--[a-z-]+)/gm)].map((match) => match[1]).toSorted();
       };
