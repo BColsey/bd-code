@@ -1246,6 +1246,8 @@ const ANCHORS: Anchor[] = [
       "apps/server/src/orchestration-v2/testkit/fixtures/codex_model_reroute/codex_transcript.ndjson",
       "apps/server/src/orchestration-v2/testkit/fixtures/command_output_streaming/codex_transcript.ndjson",
       "apps/server/src/orchestration-v2/testkit/fixtures/delegated_task_status/codex_transcript.ndjson",
+      "apps/server/src/orchestration-v2/testkit/fixtures/thread_fork_native_prior_turn/codex_transcript.ndjson",
+      "apps/server/src/orchestration-v2/testkit/fixtures/thread_merge_back_siblings/codex_transcript.ndjson",
     ],
     '"clientInfo":{"name":"T3 Code","title":"T3 Code"',
     `"clientInfo":{"name":"${id.productName}","title":"${id.productName}"`,

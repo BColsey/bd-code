@@ -238,6 +238,54 @@ describe("Pi MCP tool exposure", () => {
     assert.equal(bridge.requests.at(-1)?.method, "tools/call");
   });
 
+  it("keeps loaded tools discoverable on resume without announcing alias removals", async () => {
+    const bridge = await loadMcpBridge({
+      modern: true,
+      activatesOnRegistration: true,
+      toolSearchAvailable: true,
+      extraTools: ["board_read", "board_post"],
+      allowsTool: (name) => name !== "mcp__bd-code__board_post",
+    });
+    const ctx = { ...discoveryContext, model: { api: "openai-codex-responses" } };
+    const event = { systemPrompt: "" };
+    const name = "mcp__bd-code__board_read";
+    const alias = "mcp__bd_code__board_read";
+    const searchResult = (query: string, loaded: string[]) => {
+      const result = {
+        toolName: "tool_search",
+        input: { query },
+        details: { loaded },
+        content: [{ type: "text", text: "Pi search results" }],
+        isError: false,
+      };
+      const hook = bridge.handlers.get("tool_result") as unknown as
+        | ((input: typeof result) => { content: typeof result.content } | undefined)
+        | undefined;
+      return hook?.(result)?.content ?? result.content;
+    };
+
+    await bridge.handlers.get("session_start")!(event, ctx);
+    const initial = bridge.getActiveTools();
+    assert.include(initial, alias);
+    assert.notInclude(initial, name);
+    assert.lengthOf(searchResult("board_read", []), 1);
+    // Pi loads the public tool on the first search, then restores that set on resume.
+    bridge.restoreActiveTools([...initial, name]);
+    assert.lengthOf(searchResult("board_read", [name]), 1);
+    await bridge.handlers.get("before_agent_start")!(event, ctx);
+    const removed = initial.filter((tool) => !bridge.getActiveTools().includes(tool));
+    assert.deepEqual(bridge.declaredTools(removed), []);
+    assert.include(bridge.declaredTools(), name);
+    const mixed = searchResult("board_read", ["mcp__bd-code__preview_snapshot"]);
+    assert.include(mixed[0]?.text, name);
+    assert.equal(mixed.at(-1)?.text, "Pi search results");
+    for (const spelling of [name, alias]) {
+      assert.include(searchResult(spelling, [])[0]?.text, name);
+      assert.isUndefined((await bridge.callModelTool(spelling, {})).isError);
+    }
+    assert.lengthOf(searchResult("board_post", []), 1);
+  });
+
   it("restores gateway declarations after model switches and older tree loadouts without excluded tools", async () => {
     const bridge = await loadMcpBridge({
       modern: true,
