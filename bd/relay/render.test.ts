@@ -678,7 +678,10 @@ it.effect.skipIf(SYSTEMD_ANALYZE === undefined)(
       const file = path.join(dir, "bdcode-relay-studio.service");
       yield* fs.writeFileString(file, files["machine/studio/bdcode-relay-studio.service"]!);
       const child = yield* spawner.spawn(
-        ChildProcess.make(SYSTEMD_ANALYZE ?? "systemd-analyze", ["--user", "verify", file]),
+        ChildProcess.make(SYSTEMD_ANALYZE ?? "systemd-analyze", ["--user", "verify", file], {
+          // A headless runner has no login session to create a user runtime directory.
+          env: { XDG_RUNTIME_DIR: dir },
+        }),
       );
       const output = yield* Stream.runCollect(
         Stream.merge(child.stdout, child.stderr).pipe(Stream.decodeText()),
