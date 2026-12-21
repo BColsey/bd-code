@@ -680,19 +680,18 @@ it.effect.skipIf(SYSTEMD_ANALYZE === undefined)(
       const child = yield* spawner.spawn(
         ChildProcess.make(SYSTEMD_ANALYZE ?? "systemd-analyze", ["--user", "verify", file], {
           // A headless runner has no login session to create a user runtime directory.
-          env: { XDG_RUNTIME_DIR: dir },
+          env: { XDG_RUNTIME_DIR: dir, LC_ALL: "C" },
         }),
       );
       const output = yield* Stream.runCollect(
         Stream.merge(child.stdout, child.stderr).pipe(Stream.decodeText()),
       );
-      const exitCode = yield* child.exitCode;
-      assert.deepStrictEqual(
-        { output: Array.from(output).join(""), exitCode: Number(exitCode) },
-        {
-          output: "",
-          exitCode: 0,
-        },
-      );
+      const diagnostics = Array.from(output).join("");
+      assert.strictEqual(Number(yield* child.exitCode), 0, diagnostics);
+      // systemd 255 reports the container's absent bus even on success. Unit warnings also exit 0.
+      assert.oneOf(diagnostics, [
+        "",
+        "Failed to connect to system bus: No such file or directory\n",
+      ]);
     }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
