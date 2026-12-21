@@ -11,7 +11,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { BD_IDENTITY as id } from "./identity.ts";
-import { keepsNames, renameUpstreamNames } from "./names.ts";
+import { isReplayTranscript, keepsNames, renameUpstreamNames } from "./names.ts";
 
 /**
  * Rewrites the upstream identity to BD Code's through exact anchors, then the names in `names.ts`
@@ -3100,12 +3100,9 @@ const rebrand = Effect.fn("rebrand")(function* (
   }
 
   // Check the client identity in every replay, including recordings added by an upstream sync.
+  const replayFiles = [...regularFiles].filter(isReplayTranscript);
   const transcripts = (provider: string) =>
-    [...regularFiles].filter(
-      (file) =>
-        file.startsWith("apps/server/src/orchestration-v2/testkit/fixtures/") &&
-        file.endsWith(`/${provider}_transcript.ndjson`),
-    );
+    replayFiles.filter((file) => file.endsWith(`/${provider}_transcript.ndjson`));
   for (const anchor of [
     ...ANCHORS,
     ...inFiles(
@@ -3141,17 +3138,20 @@ const rebrand = Effect.fn("rebrand")(function* (
     }
   }
 
-  // Muse echoes the runtime instructions back in recorded provider events. Only edit requests.
-  for (const file of transcripts("muse")) {
+  // Providers echo prompts in recorded events. Only rename the instructions we send.
+  const acpInstructions = String.raw`<t3_code_instructions>\n<any>\n</t3_code_instructions>`;
+  const renamedInstructions = renameUpstreamNames(acpInstructions).text;
+  for (const file of replayFiles) {
     for (const line of (yield* read(file)).split("\n")) {
-      if (!line.startsWith('{"type":"expect_outbound"') || !line.includes("<runtime_info>"))
-        continue;
-      const renamed = line.replace(/<runtime_info>.*?<\/runtime_info>/g, (info) =>
-        info.replaceAll("T3 Code", id.productName),
-      );
+      if (!line.startsWith('{"type":"expect_outbound"')) continue;
+      const renamed = line
+        .replaceAll(acpInstructions, renamedInstructions)
+        .replace(/<runtime_info>.*?<\/runtime_info>/g, (info) =>
+          info.replaceAll("T3 Code", id.productName),
+        );
       if (renamed === line) continue;
       const count = yield* replaceAll(file, line, renamed);
-      changes.push({ file, rule: "Muse runtime instructions", count });
+      changes.push({ file, rule: "replay instructions", count });
     }
   }
 

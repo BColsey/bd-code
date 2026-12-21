@@ -193,7 +193,6 @@ export const NAMES_KEPT: readonly string[] = [
   "apps/server/src/bd/legacyProjectFile.ts",
   "packages/shared/src/legacyThreadLink.ts",
   "packages/shared/src/legacyMcpServerName.ts",
-  "apps/server/src/orchestration-v2/testkit/fixtures/",
   // Inside the source.
   "patches/",
   ".repos/",
@@ -202,7 +201,15 @@ export const NAMES_KEPT: readonly string[] = [
   "pnpm-lock.yaml",
 ];
 
+export function isReplayTranscript(file: string): boolean {
+  return (
+    file.startsWith("apps/server/src/orchestration-v2/testkit/fixtures/") &&
+    file.endsWith("_transcript.ndjson")
+  );
+}
+
 export function keepsNames(file: string): boolean {
+  if (isReplayTranscript(file)) return true;
   return NAMES_KEPT.some((entry) =>
     entry.endsWith("/") || entry.endsWith("*")
       ? file.startsWith(entry.replace(/\*$/, ""))

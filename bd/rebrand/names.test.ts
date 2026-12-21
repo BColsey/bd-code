@@ -75,6 +75,18 @@ describe("findUpstreamNames", () => {
     ]);
   });
 
+  it("checks replay assertions but keeps recorded provider replies", () => {
+    const fixture = "apps/server/src/orchestration-v2/testkit/fixtures/kiro_compaction";
+    const dir = repo({
+      [`${fixture}/kiro_transcript.ndjson`]:
+        '{"type":"emit_inbound","frame":{"title":"<t3_code_instructions>"}}',
+      [`${fixture}/output.ts`]: 'prompt.startsWith("<t3_code_instructions>")',
+    });
+    expect(findUpstreamNames(dir)).toEqual([
+      expect.stringContaining(`${fixture}/output.ts:1: prompt tag`),
+    ]);
+  });
+
   it("passes a path the rebrand has moved before the move is staged", () => {
     const dir = repo({ "skills/t3-workflows/SKILL.md": "---\nname: bd-workflows\n---\n" });
     NodeFS.mkdirSync(NodePath.join(dir, "skills", "bd-workflows"));

@@ -141,11 +141,6 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
 
 ## Skipped, cause not yet found
 
-- `apps/server/src/orchestration-v2/testkit/KiroReplayFixtures.integration.test.ts`, the
-  `kiro_model_switch` fixture. It hangs until the 120 s test and hook timeouts, locally and on the
-  self-hosted runners, on the untouched base as well. The other fifteen Kiro fixtures pass. It is
-  skipped through `itRunsReplayFixtures`'s `skip` option, which leaves it visible in the output.
-  Next action: check the first mismatched frame in the Kiro model-switch replay.
 - The six web browser test files that import `apps/web/test/fakeEnvironment.ts` (`ChatView.browser.test.tsx`,
   `ChatView.handoffCompaction`, `ChatView.modelPick`, `Sidebar.drag`, `Sidebar.shortcuts`,
   `chat/DraftHeroHeadline`) die with an unhandled rejection inside vitest's browser mocker ("There was
