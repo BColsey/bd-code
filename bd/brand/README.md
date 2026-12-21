@@ -31,6 +31,7 @@ The logo is a living cloud of about 9,000 points: the cat's head, densest along 
 |---|---|---|
 | `logo/bd-code-logo.js` | The living logo as code. No dependencies. | Anywhere the logo can move: the app's splash, about screen, website hero. |
 | `logo/living-logo.html` | A page that shows the living logo. | Seeing it move, and copying the setup. |
+| `logo/icon.svg` | The tile with dotted outlines and lime eyes. The strokes simplify at small sizes. | Web and favicon source. |
 | `logo/png/app-icon-*.png` | The cat on a `#171C26` square, full bleed, from 16 to 1024 px. | App stores and launchers. They round the corners themselves. |
 | `logo/png/app-icon-rounded-512.png` | The same with rounded corners. | Web pages, avatars. |
 | `logo/png/favicon.ico` | 16, 32 and 48 px. | Browser tabs. |
@@ -40,15 +41,16 @@ The logo is a living cloud of about 9,000 points: the cat's head, densest along 
 | `logo/video/living-logo-720.mp4`, `living-logo-320.gif` | 12 seconds of the living logo, which covers one breath, one blink and both ear flicks. | Previews, READMEs, slides. |
 | `wordmark/wordmark-light.svg`, `wordmark-dark.svg` | "bd code" drawn as lines, in blanket or night slate. | Headers. Light lettering on dark, dark on light. |
 | `wordmark/lockup-light.svg`, `lockup-dark.svg` | The wordmark with "a tool by nebnet". | Footers, about screens, the social card. |
-| `social/social-card.png` | 1280 × 640. | GitHub's social preview and link previews. |
+| `social/social-card.png` | 1280 × 640. | GitHub’s social preview. |
+| `social/share.png`, `social/banner.png` | 1200 × 630 and 1500 × 500. | Nebnet link previews and profile headers. |
 
-The wordmark is drawn as lines, not set in a font, so it looks the same everywhere. The "a tool by" in the lockup is text, set in Figtree, then Inter, then the system font. Every PNG in this folder was rendered from `bd-code-logo.js`, so they all match the living logo.
+The wordmark is drawn as lines, not set in a font, so it looks the same everywhere. The "a tool by" in the lockup is text, set in Figtree, then Inter, then the system font. The large marks come from `bd-code-logo.js`. Render the app icons from `logo/icon.svg` without the tile’s corner radius for platforms that apply their own masks.
 
 Rules:
 
 - **Use the files as they are.** Scale the whole mark. Do not crop the ears, recolour single parts, add an outline or a drop shadow, or put it in a frame other than the app icon square.
 - **Dark backgrounds.** The points are lit and add up where they overlap. On light backgrounds they disappear.
-- **Small sizes.** At 16 and 32 px the points blur into an outline with two eyes. That is accepted.
+- **Small sizes.** At 24 px and below the whiskers disappear and the outline becomes continuous so the ears and eyes stay clear.
 - **The cat stays this cat.** Grey fur, yellow-green eyes, white chin, pink nose. New artwork starts from the cat or the points, not from other animals or code symbols.
 
 ## The living logo
@@ -64,7 +66,7 @@ Rules:
 | Option | Default | What it does |
 |---|---|---|
 | `points` | 9000 | Fewer for small canvases: about 1,200 at 64 px and 500 at 32 px. |
-| `span` | 74 | 74 shows the orbit ring. 58 to 60 crops to the head, as the app icon does. |
+| `span` | 74 | 74 shows the orbit ring. 58 to 60 crops to the head. |
 | `bg`, `radius` | none | Fill a background first. With `radius: 0.22` it is an app icon. |
 | `mode` | `'bd'` | `'mono'` for starlight only. |
 | `still`, `time` | false, 0 | Draw one frame. `time: 0` is front-facing with the eyes open. |

@@ -142,9 +142,11 @@ const WEB_PUBLIC = [
   ["apple-touch-icon.png", "blueprint-web-apple-touch-180.png"],
   ["icon-192x192.png", "blueprint-web-icon-192x192.png"],
   ["icon-512x512.png", "blueprint-web-icon-512x512.png"],
-].map(([name, source]) =>
-  copiedFile(`apps/web/public/${name}`, NodePath.join(repositoryRoot, "assets", "dev", source)),
-);
+].flatMap(([name, source]) => {
+  const file = NodePath.join(repositoryRoot, "assets", "dev", source);
+  const apps = name.startsWith("icon-") ? ["web"] : ["web", "marketing"];
+  return apps.map((app) => copiedFile(`apps/${app}/public/${name}`, file));
+});
 
 // Android masks the central two thirds of both canvases: 72dp of the 108dp adaptive icon and
 // 192dp of the 288dp splash. The art sits in that zone, so the mask never cuts an ear.

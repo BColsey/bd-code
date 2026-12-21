@@ -8,9 +8,8 @@ reaches the build, and what is still owed.
 
 `bd/brand/` is the owner's kit, copied as it is; its `README.md` carries the rules (use the files
 as they are, scale the whole mark, never crop or recolour, dark backgrounds only, the eyes'
-yellow-green is the one accent). It was expected as SVG sources. It is PNGs rendered from
-`logo/bd-code-logo.js`, plus the wordmark and lockups as SVG, the living logo as code, and the
-colour tokens. The build takes:
+yellow-green is the one accent). The kit’s app icons come from `logo/icon.svg`; the full
+marks come from `logo/bd-code-logo.js`. The build takes:
 
 - `logo/png/app-icon-{16,32,48,64,128,180,192,256,512,1024}.png`: the cat on the `#171C26`
   square, full bleed. App icons, favicons and the Windows `.ico`.
@@ -30,7 +29,7 @@ photograph the logo was drawn from).
 | --------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------- |
 | Per channel: web favicon set, iOS and Linux 1024 PNGs, Windows `.ico` | `app-icon-*.png`, `favicon.ico`   | `bd/brand/generate.mjs`                                                            | Linux                              |
 | macOS 1024 PNG (a stand-in: 824 centred on a transparent 1024)        | `app-icon-1024.png`               | `bd/brand/generate.mjs`                                                            | Linux; the real export needs a Mac |
-| `apps/web/public` icons                                               | the development web set           | `bd/brand/generate.mjs`; `scripts/apply-web-brand-assets.ts` copies the same bytes | Linux                              |
+| Web and marketing favicons, web app icons                             | the development web set           | `bd/brand/generate.mjs`; `scripts/apply-web-brand-assets.ts` copies the same bytes | Linux                              |
 | Android adaptive, splash, notification, legacy                        | the three marks, the panel colour | `bd/brand/generate.mjs`                                                            | Linux                              |
 | iOS `.icon` projects in `assets/*/` and the macOS export              | the kit's art                     | Icon Composer 2                                                                    | macOS: **still owed**              |
 | Wordmark in the UI                                                    | `wordmark/*.svg`                  | by hand, in `M3Wordmark.tsx` under `apps/web` and `apps/mobile`                    | Linux                              |

@@ -23,6 +23,7 @@ recolour. `bd/brand/generate.mjs` writes, from it:
 - `assets/prod/logo.svg`: the kit's dark lockup. Nothing in the app reads it.
 - The browser icons in `apps/web/public`: the same bytes `scripts/apply-web-brand-assets.ts`
   copies from the development web set.
+- The same favicons and Apple touch icon in `apps/marketing/public`.
 - The Android artwork in `apps/mobile/assets`.
 
 Run `node bd/brand/generate.mjs` to rewrite them, `--check` to verify without writing (it names

@@ -22,6 +22,14 @@
  */
 (function (root) {
 'use strict';
+function orbit(p, R, g) {
+  p.a = R() * 6.2832;
+  p.dim = R() < 0.2;
+  p.rad = 29 + g() * (p.dim ? 2.2 : 0.55);
+  p.h = g() * (p.dim ? 0.9 : 0.45);
+  p.w = 0.16 * 29 / p.rad;
+}
+
 class Renderer {
 constructor() {
 this.COLS = {
@@ -54,16 +62,16 @@ return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
 };
 var earOf = function (x, y) { return headIn(x, y) ? 0 : inTri(x, y, EARS[0]) ? -1 : inTri(x, y, EARS[1]) ? 1 : 0; };
 var surf = function (x, y) { return 5 * Math.sqrt(Math.max(0, 1 - (x / 17) * (x / 17) - ((y - 2) / 15) * ((y - 2) / 15))); };
-var inEyeBox = function (x, y) { return Math.abs(y - 1) < 2.6 && Math.abs(x) > 2.6 && Math.abs(x) < 10.6; };
+var inEyeBox = function (x, y) { return Math.abs(y - 1) < 3 && Math.abs(x) > 3 && Math.abs(x) < 10.6; };
 for (i = 0; i < n; i++) {
 var roll = R(), k, x = 0, y = 0, z = 0, p = {}, c = 0, guard = 0;
-if (roll < 0.14) {
+if (roll < 0.11) {
 k = 0;
 do { x = R() * 34 - 17; y = R() * 37 - 22; guard++; }
 while (guard < 60 && (!(headIn(x, y) || inTri(x, y, EARS[0]) || inTri(x, y, EARS[1])) || inEyeBox(x, y)));
 z = surf(x, y) * (R() < 0.75 ? 1 : -0.6) + g() * 0.3;
 c = R() < 0.6 ? 0 : R() < 0.6 ? 5 : 2;
-} else if (roll < 0.5) {
+} else if (roll < 0.43) {
 k = 4;
 do {
 guard++;
@@ -72,26 +80,24 @@ var an = R() * 6.2832, ca = Math.cos(an), sa = Math.sin(an);
 x = 16 * (ca < 0 ? -1 : 1) * Math.pow(Math.abs(ca), 2 / 2.4);
 y = 2 + 13 * (sa < 0 ? -1 : 1) * Math.pow(Math.abs(sa), 2 / 2.2);
 if (inTri(x, y, EARS[0]) || inTri(x, y, EARS[1])) { x = NaN; }
-p.es = 0;
 } else {
 var e = EARS[R() < 0.5 ? 0 : 1], u = R();
-p.es = e === EARS[0] ? -1 : 1;
 if (R() < 0.55) { x = e[0] + (e[2] - e[0]) * u; y = e[1] + (e[3] - e[1]) * u; }
 else { x = e[2] + (e[4] - e[2]) * u; y = e[3] + (e[5] - e[3]) * u; }
 if (headIn(x, y)) { x = NaN; }
 }
 } while (isNaN(x) && guard < 60);
 if (isNaN(x)) { x = 0; y = 15; }
-x += g() * 0.25; y += g() * 0.25; z = g() * 1.1;
+x += g() * 0.2; y += g() * 0.2; z = g() * 0.85;
 c = R() < 0.45 ? 1 : R() < 0.7 ? 0 : 2;
-} else if (roll < 0.62) {
+} else if (roll < 0.53) {
 k = 1;
 p.side = R() < 0.5 ? -1 : 1;
 var lid = R();
 p.v = lid < 0.22 ? 0 : lid < 0.4 ? 1 : R();
 do { p.u = R(); } while (p.v > 0 && p.v < 1 && Math.abs(p.u - 0.5) < 0.07);
-c = p.v === 0 ? (R() < 0.6 ? 1 : 0) : (R() < 0.88 ? 3 : 1);
-} else if (roll < 0.76) {
+c = p.v === 0 && R() < 0.4 ? 1 : 3;
+} else if (roll < 0.64) {
 k = 5;
 var f = R();
 if (f < 0.16) {
@@ -103,7 +109,7 @@ var m = R();
 if (m < 0.3) { x = 0; y = 7 + m / 0.3 * 1.3; }
 else { var s2 = m < 0.65 ? -1 : 1, w2 = ((m < 0.65 ? m - 0.3 : m - 0.65) / 0.35); x = s2 * 2.3 * w2; y = 8.3 + 1.1 * Math.sin(w2 * 1.4); }
 c = R() < 0.7 ? 1 : 0;
-} else if (f < 0.5) {
+} else if (f < 0.35) {
 var ra = Math.sqrt(R()), th = R() * 6.2832;
 if (R() < 0.5) { x = ra * 4.6 * Math.cos(th); y = 10 + ra * 2.8 * Math.sin(th); }
 else { var sd = R() < 0.5 ? -1 : 1; x = sd * 2.3 + ra * 2.4 * Math.cos(th); y = 8.3 + ra * 1.6 * Math.sin(th); }
@@ -125,8 +131,8 @@ x = cx0 + (px - cx0) * 0.55; y = cy0 + (py - cy0) * 0.55 + 1; c = R() < 0.7 ? 4 
 z = surf(x, y) + 0.4;
 } else if (roll < 0.94) {
 k = 2;
-p.a = R() * 6.2832; p.rad = 26 + g() * 1.4; p.h = g() * 0.45; p.w = 0.25 * 26 / p.rad;
-var rc = R(); c = rc < 0.4 ? 2 : rc < 0.7 ? 0 : rc < 0.9 ? 5 : 3;
+orbit(p, R, g);
+var rc = R(); c = rc < 0.5 ? 2 : rc < 0.8 ? 0 : rc < 0.95 ? 5 : 3;
 } else {
 k = 3;
 x = R() * 72 - 36; y = R() * 72 - 36; z = R() * 72 - 36;
@@ -135,9 +141,9 @@ var sc2 = R(); c = sc2 < 0.4 ? 0 : sc2 < 0.7 ? 2 : sc2 < 0.85 ? 3 : 1;
 }
 var len = Math.sqrt(x * x + y * y + z * z) || 1;
 p.k = k; p.x = x; p.y = y; p.z = z; p.c = c;
-p.ear = k === 4 ? (p.es || 0) : (k === 0 || k === 5) ? earOf(x, y) : 0;
+p.ear = (k === 0 || k === 4 || k === 5) ? earOf(x, y) : 0;
 p.dx = x / len * 0.7 + g() * 0.3; p.dy = y / len * 0.7 + g() * 0.3; p.dz = z / len * 0.7 + g() * 0.3;
-p.s = p.thin ? 0.4 + R() * 0.25 : R() < 0.04 ? 1.6 + R() * 0.8 : k === 2 ? 0.45 + R() * 0.4 : 0.55 + R() * 0.5;
+p.s = p.thin ? 0.56 + R() * 0.25 : R() < 0.025 ? 1.4 + R() * 0.7 : k === 2 ? 0.45 + R() * 0.4 : 0.55 + R() * 0.5;
 p.ph = R() * 6.2832;
 if (!p.w) { p.w = 0.6 + R() * 1.8; }
 P.push(p);
@@ -149,7 +155,7 @@ var c = v.c, ctx = v.ctx, i, p, b;
 var dpr = Math.min(window.devicePixelRatio || 1, 2);
 var W = v.fixed || Math.round((c.clientWidth || c.width) * dpr);
 if (W < 8) { return; }
-if (c.width !== W) { c.width = W; c.height = W; }
+if (c.width !== W || c.height !== W) { c.width = W; c.height = W; }
 ctx.setTransform(1, 0, 0, 1, 0, 0);
 ctx.globalCompositeOperation = 'source-over';
 ctx.globalAlpha = 1;
@@ -166,15 +172,15 @@ ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2, 0, 6.2832); ctx.fill();
 ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2 - 0.5, 0, 6.2832); ctx.clip();
 }
 var k = W / v.span, cx = W / 2, cy = W / 2 + 0.03 * W, cam = 120;
-var yaw = 0.35 * Math.sin(t * 0.23), pitch = 0.1 * Math.sin(t * 0.16 + 1), rollA = 0.06 * Math.sin(t * 0.3);
+var yaw = 0.24 * Math.sin(t * 0.23), pitch = 0.08 * Math.sin(t * 0.16 + 1), rollA = 0.06 * Math.sin(t * 0.3);
 var cyw = Math.cos(yaw), syw = Math.sin(yaw), cpt = Math.cos(pitch), spt = Math.sin(pitch), crl = Math.cos(rollA), srl = Math.sin(rollA);
 var bp = (t % 12) / 12, sc = bp < 0.2 ? Math.sin(bp / 0.2 * Math.PI) : 0;
-sc = sc * sc * 1.6;
+sc = sc * sc * 1.1;
 var bl = t % 9, open = bl < 0.6 ? 0.5 + 0.5 * Math.cos(bl / 0.6 * 6.2832) : 1;
 var tw1 = t % 7, twR = tw1 < 0.35 ? Math.sin(tw1 / 0.35 * Math.PI) : 0;
 var tw2 = (t + 4) % 11, twL = tw2 < 0.35 ? Math.sin(tw2 / 0.35 * Math.PI) : 0;
-var cra = Math.cos(1.05), sra = Math.sin(1.05), crz = Math.cos(-0.45), srz = Math.sin(-0.45);
-var dot = Math.max(1, W * 0.0028);
+var cra = Math.cos(0.38), sra = Math.sin(0.38), crz = Math.cos(-0.45), srz = Math.sin(-0.45);
+var dot = Math.max(dpr, W * 0.003);
 var proj = function (x, y, z) {
 var xl = x * crl - y * srl, yl = x * srl + y * crl;
 var xr = xl * cyw + z * syw, zr = -xl * syw + z * cyw;
@@ -190,16 +196,16 @@ p = v.pts[i];
 var x, y, z;
 if (p.k === 2) {
 var a = p.a + t * p.w, x0 = p.rad * Math.cos(a), z0 = p.rad * Math.sin(a), y0 = p.h;
-var y2 = y0 * cra - z0 * sra;
-z = y0 * sra + z0 * cra;
+var y2 = y0 * cra + z0 * sra;
+z = z0 * cra - y0 * sra;
 x = x0 * crz - y2 * srz;
-y = x0 * srz + y2 * crz + 1;
+y = x0 * srz + y2 * crz - 3.5;
 } else if (p.k === 3) {
 x = wrap(p.x + p.vx * t); y = wrap(p.y + p.vy * t); z = wrap(p.z + p.vz * t);
 } else if (p.k === 1) {
 var sd = p.side, xi = sd * 3.2, xo = sd * 10;
 x = xi + (xo - xi) * p.u;
-var up = 0.9 - 1.6 * p.u, lo = 1.1 + 2.1 * Math.sin(Math.PI * p.u) - 0.6 * p.u;
+var up = 0.6 - 1.6 * p.u, lo = 1.1 + 2.1 * Math.sin(Math.PI * p.u) - 0.6 * p.u;
 y = lo - (1 - p.v) * (lo - up) * open;
 z = 4.4 + 0.18 * Math.sin(t * p.w + p.ph);
 } else {
@@ -209,16 +215,19 @@ var pv = p.ear * (p.ear > 0 ? twR : twL) * -0.28, bx = p.ear * 9, by = -9;
 var ex = x - bx, ey = y - by, cs = Math.cos(pv), sn = Math.sin(pv);
 x = bx + ex * cs - ey * sn; y = by + ex * sn + ey * cs;
 }
-x += 0.2 * Math.sin(t * p.w + p.ph) + p.dx * sc;
-y += 0.2 * Math.cos(t * p.w * 0.8 + p.ph * 1.3) + p.dy * sc;
+x += 0.12 * Math.sin(t * p.w + p.ph) + p.dx * sc;
+y += 0.12 * Math.cos(t * p.w * 0.8 + p.ph * 1.3) + p.dy * sc;
 z += p.dz * sc;
 }
 var q = proj(x, y, z);
 var depth = (q[2] + 30) / 60;
 var lvl = p.k === 3 ? 0 : depth < 0.33 ? 0 : depth < 0.6 ? 1 : 2;
-if (p.k === 0 || p.thin) { lvl = Math.min(lvl, 1); }
+if (p.k === 0 || p.dim) { lvl = 0; }
+if (p.k === 4) { lvl = depth < 0.5 ? 1 : 2; }
 var s = p.s * q[3] * dot;
-if (Math.sin(t * p.w * 2.3 + p.ph * 5) > 0.985) { lvl = 2; s *= 1.9; }
+if (Math.sin(t * p.w * 2.3 + p.ph * 5) > 0.985) { lvl = 2; s *= 1.65; }
+// Keep the turning ring behind the eyes and whiskers.
+if (p.k === 2) { s *= Math.min(1, Math.pow(Math.abs(q[0] - cx) / (16 * k), 4)); }
 this.bk[p.c * 3 + lvl].push(q[0], q[1], s);
 }
 ctx.globalCompositeOperation = 'lighter';
@@ -230,8 +239,7 @@ ctx.fillStyle = cols[(b / 3) | 0];
 ctx.globalAlpha = al[b % 3];
 for (i = 0; i < list.length; i += 3) {
 h = list[i + 2];
-if (h > 2.2) { ctx.beginPath(); ctx.arc(list[i], list[i + 1], h / 2, 0, 6.2832); ctx.fill(); }
-else { ctx.fillRect(list[i] - h / 2, list[i + 1] - h / 2, h, h); }
+ctx.fillRect(list[i] - h / 2, list[i + 1] - h / 2, h, h);
 }
 }
 for (i = -1; i <= 1; i += 2) {
@@ -239,7 +247,7 @@ var eg = proj(i * 6.6, 1.4, 4.4), rad = 5 * k;
 var gr = ctx.createRadialGradient(eg[0], eg[1], 0, eg[0], eg[1], rad);
 gr.addColorStop(0, cols[3]);
 gr.addColorStop(1, 'rgba(0,0,0,0)');
-ctx.globalAlpha = 0.32 * open;
+ctx.globalAlpha = 0.55 * open;
 ctx.fillStyle = gr;
 ctx.fillRect(eg[0] - rad, eg[1] - rad, rad * 2, rad * 2);
 }
@@ -274,7 +282,7 @@ fixed: opts.pixels || 0, pts: null
 };
 v.pts = r.build(opts.points || 9000, opts.seed || 11);
 var reduced = typeof window !== 'undefined' && window.matchMedia &&
-window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.matchMedia('(prefers-reduced-motion: reduce)');
 var speed = opts.speed > 0 ? opts.speed : 1, T = opts.time || 0, dead = false, raf = 0;
 var last = performance.now();
 function loop(now) {
@@ -285,10 +293,24 @@ T += dt * speed;
 r.draw(v, T);
 raf = requestAnimationFrame(loop);
 }
-if (opts.still || reduced) { r.draw(v, opts.time || 0); }
-else { raf = requestAnimationFrame(loop); }
+function start() {
+if (raf) { cancelAnimationFrame(raf); raf = 0; }
+if (opts.still || (reduced && reduced.matches)) {
+T = opts.time == null ? 0 : opts.time;
+r.draw(v, T);
+} else {
+last = performance.now();
+raf = requestAnimationFrame(loop);
+}
+}
+if (!opts.still && reduced && reduced.addEventListener) { reduced.addEventListener('change', start); }
+start();
 return {
-stop: function () { dead = true; cancelAnimationFrame(raf); },
+stop: function () {
+dead = true;
+if (raf) { cancelAnimationFrame(raf); }
+if (reduced && reduced.removeEventListener) { reduced.removeEventListener('change', start); }
+},
 drawAt: function (t) { r.draw(v, t); }
 };
 }
