@@ -49,7 +49,7 @@ export interface LocalModelAgentChoice {
 /**
  * Every agent, in preference order. An agent with no instance yet has not been checked, so it is
  * offered rather than reported missing. The recommendation prefers an installed agent, then an
- * unchecked one, and Codex only when neither Pi nor OpenCode can be used.
+ * unchecked one, with experimental Codex as the last resort.
  */
 export function localModelAgentChoices(
   server: Pick<InferenceDiscoveredServer, "apiProtocols">,

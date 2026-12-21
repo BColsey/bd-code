@@ -183,25 +183,7 @@ Failures that BD Code's own changes caused are listed apart, under "Caused by th
   while its file still runs still aborts the run (checked), so no real failure is swallowed. Drop the
   patch when vitest ships a fix.
 
-## Seen on `bd/p2-reliable-gate`, unchanged from `main`, not fixed
+## Seen on `bd/p2-reliable-gate` and `main`
 
-The full suites were run once on that branch (see the local-gate report for the timings). These
-failures are in files byte-identical to `main`'s and fail alone on this machine; they were not run
-on the untouched base, so they are recorded here as inherited or environment-dependent by what they
-depend on, not by a base run. None was caused by the fork's work since `main`.
-
-- Environment-dependent, installed tools and launch:
-  `apps/web/src/components/settings/localModelSetup.logic.test.ts`, "prefers an unchecked Pi over
-  an installed Codex" and "recommends an installed Pi or OpenCode": the choices read the agents on
-  this machine's PATH (pi, opencode and codex are installed here, and the expected order assumes
-  another set). `apps/mobile/src/features/settings/SettingsServerControlsRouteScreen.test.tsx` dies
-  at import with `ReferenceError: __DEV__ is not defined` from `expo-modules-core` in the `react`
-  project, by load order. `apps/desktop`: the suite needs the built
-  `src/backend/backend/DesktopBackendRecoveryWorker.cjs`, which CI's job builds first.
-- Inherited, unchanged from `main`: `apps/web/src/cloud/publicConfig.test.ts` (4 cases under
-  "browser origins"), `apps/web/src/state/npmRelease.test.ts` (3 cases, `SchemaError: Missing
-  key`), `packages/client-runtime/src/authorization/layer.test.ts` ("reuses a same-account persisted
-  environment token without contacting the relay") and `packages/client-runtime/src/connection/diagnosis.test.ts`
-  ("blames this device, not the host, while its own M3 Connect sign-in loads": the help link lost
-  its `sign-in-account-or-link-problems` anchor when the rebrand rewrote it). Each needs its own
-  read-only scout; none is a load timeout.
+The desktop tests can log a missing `apps/desktop/src/backend/backend/DesktopBackendRecoveryWorker.cjs`
+when running from source. This also appeared in CI before the desktop suite passed.

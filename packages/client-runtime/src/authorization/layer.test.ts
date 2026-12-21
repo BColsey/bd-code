@@ -636,8 +636,10 @@ describe("RemoteEnvironmentAuthorization", () => {
         });
       }).pipe(Effect.provide(harness.layer));
 
-      expect(authorized.socketUrl).toContain("wsTicket=cached-ticket");
-      expect(authorized.socketUrl).toContain("connectionMethod=relay");
+      const socket = new URL(authorized.socketUrl);
+      expect(socket.searchParams.get("wsTicket")).toBe("cached-ticket");
+      expect(socket.searchParams.get("dpop")).toBe("proof:https://environment.example.test/ws");
+      expect(socket.searchParams.has("connectionMethod")).toBe(false);
       expect(yield* Ref.get(harness.bootstrapCalls)).toBe(0);
       // The descriptor is read beside the ticket, so the connect needs no later read.
       expect(authorized.descriptor).toMatchObject({ environmentId: ENVIRONMENT_ID });

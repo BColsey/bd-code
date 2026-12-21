@@ -10,11 +10,12 @@ import {
 } from "./localModelSetup.logic";
 
 const pi = ProviderDriverKind.make("pi");
+const omp = ProviderDriverKind.make("omp");
 const codex = ProviderDriverKind.make("codex");
 const rtx = InferenceServerId.make("rtx");
 
 describe("localModelAgentChoices", () => {
-  it("recommends an installed Pi or OpenCode, offers unchecked ones, and says why others cannot", () => {
+  it("recommends an installed agent, offers unchecked ones, and says why others cannot", () => {
     const choices = localModelAgentChoices(
       { apiProtocols: ["chat-completions"] },
       [
@@ -25,6 +26,7 @@ describe("localModelAgentChoices", () => {
     );
     expect(choices).toEqual([
       { driver: pi, label: "Pi", unchecked: false, experimental: false, recommended: true },
+      { driver: omp, label: "OMP", unchecked: true, experimental: false, recommended: false },
       {
         driver: ProviderDriverKind.make("opencode"),
         label: "OpenCode",
@@ -48,6 +50,7 @@ describe("localModelAgentChoices", () => {
     const recommended = (providers: Parameters<typeof localModelAgentChoices>[1]) =>
       localModelAgentChoices(both, providers, "rtx").find((choice) => choice.recommended)?.label;
     expect(recommended([{ driver: codex, installed: true, enabled: true }])).toBe("Pi");
+    expect(recommended([{ driver: omp, installed: true, enabled: true }])).toBe("OMP");
     expect(
       localModelAgentChoices(both, [{ driver: pi, installed: false, enabled: true }], "rtx")[0]
         ?.unavailableReason,
@@ -57,6 +60,7 @@ describe("localModelAgentChoices", () => {
     expect(
       recommended([
         { driver: pi, installed: false, enabled: true },
+        { driver: omp, installed: false, enabled: true },
         { driver: ProviderDriverKind.make("opencode"), installed: false, enabled: true },
         { driver: codex, installed: true, enabled: true },
       ]),

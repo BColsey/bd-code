@@ -140,11 +140,10 @@ describe("presentConnectionDiagnosis", () => {
     expect(diagnosis?.headline).not.toContain("did not answer");
     expect(diagnosis?.hops.find((hop) => hop.result === "failed")?.hop).toBe("device");
     expect(diagnosis?.steps.join(" ")).not.toContain("Mac mini");
-    expect(diagnosis?.moreInfoUrl).toContain("sign-in-account-or-link-problems");
+    const relayGuide = "https://github.com/BColsey/bd-code/blob/main/docs/user/own-relay.md";
+    expect(diagnosis?.moreInfoUrl).toBe(relayGuide);
     // A host with a LAN route as well uses the direct route, still authorized through M3 Connect.
-    expect(diagnose(backoff(failure), "direct")?.moreInfoUrl).toContain(
-      "sign-in-account-or-link-problems",
-    );
+    expect(diagnose(backoff(failure), "direct")?.moreInfoUrl).toBe(relayGuide);
   });
 
   it("asks for approval on the host instead of reporting it unreachable", () => {

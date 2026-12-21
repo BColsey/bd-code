@@ -50,6 +50,13 @@ const configFor = (environmentId: EnvironmentId | null, supported = true) =>
     keybindings: [],
     issues: [],
     providers: [],
+    observability: {
+      logsDirectoryPath: "/test/logs",
+      localTracingEnabled: false,
+      otlpTracesEnabled: false,
+      otlpMetricsEnabled: false,
+      otlpLogsEnabled: false,
+    },
     availableEditors: [],
     settings: {},
   });
